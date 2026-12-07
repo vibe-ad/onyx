@@ -115,6 +115,25 @@ test("a skill synced from a marketplace is grouped by its marketplace, not its o
   expect(groups.marketplace.map(idOf)).toEqual(["synced"]);
 });
 
+test("a built-in plugin's skills are Built-in, not From plugins", () => {
+  const research = builtinFixture({
+    id: "research",
+    name: "deep-research",
+    kind: "plugin",
+    plugin: {
+      manifest: null,
+      needs: [],
+      skills: [{ path: "skills/run", name: "run", description: "Research." }],
+    },
+  });
+  const groups = groupSkills(
+    { builtins: [research], customs: [] },
+    { ...OPTIONS, chatBuiltInIds: new Set(["research"]) }
+  );
+  expect(groups.builtin.map(idOf)).toEqual(["research/skills/run"]);
+  expect(groups.plugins).toEqual([]);
+});
+
 test("an installed plugin's skills are From plugins; an uninstalled one's are with its source", () => {
   const plugin = (id: string, enabled: boolean) =>
     customFixture({

@@ -20,7 +20,11 @@ import {
   pluginsHref,
 } from "@/lib/customize/paths";
 import MemberPluginDetailPage from "@/sections/plugins/MemberPluginDetailPage";
-import { pluginSwitch, type MemberPluginEntry } from "@/lib/plugins/directory";
+import {
+  isCustomSkill,
+  pluginSwitch,
+  type MemberPluginEntry,
+} from "@/lib/plugins/directory";
 import {
   useNameInUseCopy,
   usePluginEnablement,
@@ -29,7 +33,7 @@ import {
 import { useMarketplaceAdded, useMarketplaces } from "@/lib/marketplaces/hooks";
 import { needsAttention } from "@/lib/plugins/needs";
 import { canManageSkill } from "@/lib/skills/sharing";
-import type { CustomSkill, Skill } from "@/lib/skills/types";
+import type { Skill } from "@/lib/skills/types";
 import { useUser } from "@/providers/UserProvider";
 import { useListCrumb } from "@/sections/customize/useListCrumb";
 import AddSkillMenu from "@/sections/customize/AddSkillMenu";
@@ -75,7 +79,7 @@ export default function CustomizePluginsPage() {
   const { skills, entries, userEmail } = usePluginEntries(panel);
   const [query, setQuery] = useState("");
   const [source, setSource] = useState<string | null>(null);
-  const [sharing, setSharing] = useState<CustomSkill | null>(null);
+  const [sharing, setSharing] = useState<Skill | null>(null);
   const [turnedOn, setTurnedOn] = useState<Skill | null>(null);
   const searchParams = useSearchParams();
   const marketplacesView = parseMarketplacesView(
@@ -83,6 +87,12 @@ export default function CustomizePluginsPage() {
   );
   const creating = searchParams.get("create") !== null;
   const pluginsCrumb = useListCrumb("plugins");
+  // A member installs none of the built-ins, so they do not count as the
+  // member's plugins. The admin table lists them as rows.
+  const listedCount =
+    panel === "admin"
+      ? entries.length
+      : entries.filter((entry) => entry.section !== "builtin").length;
   const openPlugin = (id: string) =>
     navigation.go(pluginHref(id, undefined, panel));
   function openMarketplaces(view: MarketplacesView) {
@@ -107,11 +117,13 @@ export default function CustomizePluginsPage() {
     ];
   }, [entries, userEmail, query, locale, panel]);
 
-  // A plugin from a marketplace comes from that marketplace; every other one
-  // is the organization's.
+  // A plugin from a marketplace comes from that marketplace and a built-in
+  // from Onyx. Every other one is the organization's.
   const organization = adminTableCopy("organizationLibrary");
   const sourceOf = (entry: MemberPluginEntry) =>
-    entry.marketplace?.name ?? organization;
+    entry.section === "builtin"
+      ? t("skills.groups.builtin")
+      : (entry.marketplace?.name ?? organization);
 
   // The table keeps the entries' order: by name.
   const shownIds = new Set(
@@ -127,7 +139,7 @@ export default function CustomizePluginsPage() {
     .map((entry) => entry.skill)
     .filter(groupFilter.matches);
   const bulk = usePluginBulkActions({
-    items: adminRows,
+    items: adminRows.filter(isCustomSkill),
     enablement,
     noun: "plugin",
   });
@@ -203,17 +215,17 @@ export default function CustomizePluginsPage() {
     <CustomizeEmpty
       illustration={SvgNoResult}
       title={
-        entries.length > 0
+        listedCount > 0
           ? t("plugins.noMatches.title")
           : t("plugins.empty.title")
       }
       description={
-        entries.length > 0
+        listedCount > 0
           ? t("skills.noMatches.description")
           : t("plugins.empty.description")
       }
       action={
-        entries.length > 0 ? (
+        listedCount > 0 ? (
           <Button prominence="secondary" onClick={() => setQuery("")}>
             {t("plugins.noMatches.clear")}
           </Button>
@@ -298,7 +310,9 @@ export default function CustomizePluginsPage() {
             bulk={bulk}
             onOpen={(skill) => openPlugin(skill.id)}
             onShare={setSharing}
-            onDelete={(skill) => bulk.confirmDelete([skill])}
+            onDelete={(skill) => {
+              if (isCustomSkill(skill)) bulk.confirmDelete([skill]);
+            }}
             canSelect={canManageSkill}
           />
         )}
@@ -387,7 +401,7 @@ export default function CustomizePluginsPage() {
       adminLink={isAdmin}
       controls={addMenu}
       empty={
-        entries.length === 0 || query.trim() ? (
+        listedCount === 0 || query.trim() ? (
           emptyState
         ) : (
           <Text as="p" font="main-ui-body" color="text-03">

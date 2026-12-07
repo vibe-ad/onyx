@@ -8,7 +8,10 @@ import {
 import type { MemberIntegration } from "@/lib/integrations/types";
 import type { PluginNeed } from "@/lib/plugins/types";
 import MemberPluginDetailPage from "@/sections/plugins/MemberPluginDetailPage";
-import { customFixture } from "@/lib/skills/__fixtures__/picker";
+import {
+  builtinFixture,
+  customFixture,
+} from "@/lib/skills/__fixtures__/picker";
 import { mockFetch } from "@tests/setup/integrationTestUtils";
 
 const PLUGIN_ID = "11111111-1111-4111-8111-111111111111";
@@ -312,6 +315,39 @@ test("the owner shares, uploads a new version and deletes the plugin from its pa
         init?.method === "DELETE"
     )
   ).toBe(true);
+});
+
+test("a built-in plugin's page is read-only", async () => {
+  window.history.replaceState(null, "", `/app/customize/plugins/${PLUGIN_ID}`);
+  const plugin = builtinFixture({
+    id: PLUGIN_ID,
+    name: "deep-research",
+    kind: "plugin",
+    can_delete: false,
+    plugin: {
+      manifest: null,
+      skills: [{ path: "skills/run", name: "run", description: "Research." }],
+      needs: [],
+    },
+  });
+  mockFetch({
+    "/api/plugins": { builtins: [plugin], customs: [] },
+    [`/api/plugins/${PLUGIN_ID}`]: plugin,
+  });
+  render(<MemberPluginDetailPage pluginId={PLUGIN_ID} />);
+
+  expect(await screen.findByText("Built into Onyx")).toBeInTheDocument();
+  expect(
+    screen.getByText("This plugin is built into Onyx. It is always on.")
+  ).toBeInTheDocument();
+  expect(
+    await screen.findByRole("tab", { name: /Skills/ })
+  ).toBeInTheDocument();
+  for (const name of ["Share", "Install", "Uninstall", "More actions"])
+    expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("tab", { name: "Versions" })
+  ).not.toBeInTheDocument();
 });
 
 test("the Skills tab opens the instructions of one skill", async () => {

@@ -16305,7 +16305,8 @@
         "mine": "我的上传",
         "shared": "与你共享",
         "marketplace": "来自市场",
-        "private": "其他用户私有"
+        "private": "其他用户私有",
+        "builtin": "Onyx 内置"
       },
       "detail": {
         "title": "插件",
@@ -16333,12 +16334,15 @@
           "sourceUploaded": "属于 {plugin} · 已上传的插件",
           "sourceSynced": "属于 {plugin} · 从 GitHub 同步",
           "editUploaded": "属于 {plugin}。如需更改，请上传 {plugin} 的新版本。",
-          "editSynced": "从 GitHub 上的 {repository} 同步。请在那里更改。"
+          "editSynced": "从 GitHub 上的 {repository} 同步。请在那里更改。",
+          "sourceBuiltIn": "属于 {plugin} · Onyx 内置",
+          "editBuiltIn": "属于 Onyx 内置的 {plugin}。你无法更改。"
         },
         "switch": {
           "title": "使用此插件",
           "required": "管理员已将此插件设为必需。你无法将其关闭。",
-          "unavailable": "你无法开启或关闭此插件。"
+          "unavailable": "你无法开启或关闭此插件。",
+          "builtin": "此插件是 Onyx 的内置插件，始终开启。"
         },
         "actions": {
           "share": "分享",

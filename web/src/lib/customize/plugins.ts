@@ -7,6 +7,7 @@ export const PLUGIN_GROUPS = [
   "organization",
   "shared",
   "private",
+  "builtin",
 ] as const;
 
 type PluginGroup = (typeof PLUGIN_GROUPS)[number];
@@ -64,6 +65,7 @@ export function groupPlugins(
     organization: [],
     shared: [],
     private: [],
+    builtin: [],
   };
   for (const entry of entries)
     if (matches(entry, options))

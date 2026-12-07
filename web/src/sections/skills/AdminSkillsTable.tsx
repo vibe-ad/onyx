@@ -13,23 +13,23 @@ import { SvgArrowUpRight, SvgShare, SvgXCircle } from "@opal/icons";
 import { useSkillAudience } from "@/sections/skills/useSkillAudience";
 import useScreenSize from "@/hooks/useScreenSize";
 import { canShareSkill, hasUnpublishedChanges } from "@/lib/skills/sharing";
-import type { CustomSkill } from "@/lib/skills/types";
+import type { CustomSkill, Skill } from "@/lib/skills/types";
 import { skillIcon } from "@/sections/customize/skillIcon";
 import type { PluginBulkActions } from "@/sections/skills/usePluginBulkActions";
 
-interface AdminSkillsTableProps {
-  skills: CustomSkill[];
+interface AdminSkillsTableProps<T extends Skill> {
+  skills: T[];
   bulk: Pick<PluginBulkActions, "selectedIds" | "select" | "busy">;
-  onOpen: (skill: CustomSkill) => void;
-  onShare: (skill: CustomSkill) => void;
-  onDelete: (skill: CustomSkill) => void;
+  onOpen: (skill: T) => void;
+  onShare: (skill: T) => void;
+  onDelete: (skill: T) => void;
   /** The table's name. @default "Custom skills" */
   label?: string;
   /** Whether a row can be selected. @default every row */
-  canSelect?: (skill: CustomSkill) => boolean;
+  canSelect?: (skill: T) => boolean;
   /** The plugin of a row that is one skill of a plugin; that row only
    * opens, and its plugin page shares and uninstalls it. */
-  pluginOf?: (skill: CustomSkill) => string | null;
+  pluginOf?: (skill: T) => string | null;
   /** The search bar above the rows, with its filters and bulk actions. */
   search: SearchableTableSearch;
   filters?: ReactNode;
@@ -37,7 +37,7 @@ interface AdminSkillsTableProps {
   emptyState?: ReactNode;
 }
 
-export default function AdminSkillsTable({
+export default function AdminSkillsTable<T extends Skill = CustomSkill>({
   skills,
   bulk,
   onOpen,
@@ -50,7 +50,7 @@ export default function AdminSkillsTable({
   filters,
   actions,
   emptyState,
-}: AdminSkillsTableProps) {
+}: AdminSkillsTableProps<T>) {
   const t = useTranslations("skills.adminTable");
   const tagCopy = useTranslations("customize.skills.tag");
   const cardCopy = useTranslations("cards");
@@ -59,7 +59,7 @@ export default function AdminSkillsTable({
   const sourceCopy = useTranslations("customize.skills");
   const { isMobile } = useScreenSize();
 
-  const columns: TableColumn<CustomSkill>[] = [
+  const columns: TableColumn<T>[] = [
     {
       kind: "qualifier",
       selectLabel: (skill) => t("select", { name: skill.name }),
@@ -72,10 +72,10 @@ export default function AdminSkillsTable({
       title: t("columns.name"),
       weight: 42,
       truncate: true,
-      cell: (name, skill) => (
+      cell: (_name: unknown, skill: T) => (
         <AdminNameCell
           icon={skillIcon(skill)}
-          title={name}
+          title={skill.name}
           description={withPlugin(skill)}
           badge={
             skill.is_valid === false
@@ -169,7 +169,7 @@ export default function AdminSkillsTable({
       ),
     },
   ];
-  function withPlugin(skill: CustomSkill): string {
+  function withPlugin(skill: T): string {
     const plugin = pluginOf(skill);
     return plugin === null
       ? skill.description

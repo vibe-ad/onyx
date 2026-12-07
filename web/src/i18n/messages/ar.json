@@ -16305,7 +16305,8 @@
         "mine": "ملفاتي المرفوعة",
         "shared": "تمت مشاركتها معك",
         "marketplace": "من سوق",
-        "private": "خاص بمستخدم آخر"
+        "private": "خاص بمستخدم آخر",
+        "builtin": "مدمج في Onyx"
       },
       "detail": {
         "title": "إضافة",
@@ -16333,12 +16334,15 @@
           "sourceUploaded": "جزء من {plugin} · إضافة مرفوعة",
           "sourceSynced": "جزء من {plugin} · متزامن من GitHub",
           "editUploaded": "جزء من {plugin}. لتغييره، ارفع إصدارًا جديدًا من {plugin}.",
-          "editSynced": "متزامن من {repository} على GitHub. غيّره هناك."
+          "editSynced": "متزامن من {repository} على GitHub. غيّره هناك.",
+          "sourceBuiltIn": "جزء من {plugin} · مدمج في Onyx",
+          "editBuiltIn": "جزء من {plugin} المدمج في Onyx. لا يمكنك تغييره."
         },
         "switch": {
           "title": "استخدام هذا المكوّن الإضافي",
           "required": "جعل المسؤول هذا المكوّن الإضافي مطلوبًا. لا يمكنك إيقافه.",
-          "unavailable": "لا يمكنك تشغيل هذا المكوّن الإضافي أو إيقافه."
+          "unavailable": "لا يمكنك تشغيل هذا المكوّن الإضافي أو إيقافه.",
+          "builtin": "هذا المكوّن الإضافي مدمج في Onyx. وهو مفعّل دائمًا."
         },
         "actions": {
           "share": "مشاركة",

@@ -16305,7 +16305,8 @@
         "mine": "Meine Uploads",
         "shared": "Mit Ihnen geteilt",
         "marketplace": "Aus einem Marketplace",
-        "private": "Privat für einen anderen Benutzer"
+        "private": "Privat für einen anderen Benutzer",
+        "builtin": "In Onyx integriert"
       },
       "detail": {
         "title": "Plugin",
@@ -16333,12 +16334,15 @@
           "sourceUploaded": "Teil von {plugin} · Hochgeladenes Plugin",
           "sourceSynced": "Teil von {plugin} · Von GitHub synchronisiert",
           "editUploaded": "Teil von {plugin}. Laden Sie zum Ändern eine neue Version von {plugin} hoch.",
-          "editSynced": "Von {repository} auf GitHub synchronisiert. Ändern Sie es dort."
+          "editSynced": "Von {repository} auf GitHub synchronisiert. Ändern Sie es dort.",
+          "sourceBuiltIn": "Teil von {plugin} · In Onyx integriert",
+          "editBuiltIn": "Teil von {plugin}, das in Onyx integriert ist. Sie können es nicht ändern."
         },
         "switch": {
           "title": "Dieses Plugin verwenden",
           "required": "Ihr Admin hat dieses Plugin als erforderlich festgelegt. Sie können es nicht deaktivieren.",
-          "unavailable": "Sie können dieses Plugin nicht aktivieren oder deaktivieren."
+          "unavailable": "Sie können dieses Plugin nicht aktivieren oder deaktivieren.",
+          "builtin": "Dieses Plugin ist in Onyx integriert. Es ist immer aktiviert."
         },
         "actions": {
           "share": "Teilen",

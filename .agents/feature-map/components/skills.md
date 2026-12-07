@@ -29,7 +29,15 @@
   shows at most 9 cards. A card has the icon, name, description and a + button
   that installs in one click. Each skill of a plugin the user has not
   installed is a card under the plugin's source group ("from <plugin>"), and
-  its + installs the whole plugin; the Plugins page still lists the plugin. View all in the sidebar opens
+  its + installs the whole plugin; the Plugins page still lists the plugin. A
+  built-in in the plugin layout (`BuiltInSkillDefinition.is_plugin`:
+  deep-research) is a plugin in the list (`kind` "plugin", with its skills):
+  the Plugins pages, their sidebar and the admin table list it under Built-in
+  (`lib/plugins/directory.ts:panelPluginSkills`), its skills are cards under
+  Built-in here, and its plugin page is read-only, with no switch, share,
+  upload, versions or uninstall. `GET /api/plugins/{id}/skill` reads only the
+  skill paths that the built-in lists. A member's panel leaves out a built-in
+  plugin that is not available. View all in the sidebar opens
   `/app/customize/skills/installed` (`lib/customize/paths.ts:installedHref`):
   the installed skills as cards in groups, with the header search and a group
   filter. A marketplace card also names its marketplace. Share and Uninstall

@@ -12,6 +12,11 @@ export function useSkillAudience() {
 
   /** Who gets the skill or plugin: its owner, its sharing or its policy. */
   function label(skill: Skill): string {
+    // Every user gets an available built-in, and no one turns it off.
+    if (skill.source === "builtin")
+      return policyCopy.label(
+        skill.is_available === false ? "NOT_AVAILABLE" : "REQUIRED"
+      );
     if (skill.public_permission === null)
       return skill.is_personal
         ? (skill.owner?.email ?? t("adminTable.private"))

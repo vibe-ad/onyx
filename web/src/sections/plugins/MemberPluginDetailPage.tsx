@@ -25,8 +25,9 @@ import useUserSkills from "@/hooks/useUserSkills";
 import { skillIcon } from "@/sections/customize/skillIcon";
 import { usePermissionAuthority } from "@/lib/permissions/hooks";
 import {
+  isCustomSkill,
   memberPluginEntries,
-  panelShowsSkill,
+  panelPluginSkills,
   pluginSwitch,
   type MemberPluginEntry,
 } from "@/lib/plugins/directory";
@@ -92,6 +93,8 @@ function OverviewTab({ entry, plugin }: OverviewTabProps) {
   const nameInUseCopy = useNameInUseCopy();
   const audience = useSkillAudience();
   const { blocked } = pluginSwitch(entry);
+  const unavailable =
+    entry.skill.is_available === false ? entry.skill.unavailable_reason : null;
   const nameInUse = entry.skill.name_in_use;
   const sections = useTranslations("plugins.member.sections");
   const unusedCopy = useTranslations("plugins.upload.unusedParts");
@@ -102,7 +105,10 @@ function OverviewTab({ entry, plugin }: OverviewTabProps) {
     <DetailOverview
       facts={[
         blocked
-          ? { label: switchCopy("title"), value: switchCopy(blocked) }
+          ? {
+              label: switchCopy("title"),
+              value: unavailable ?? switchCopy(blocked),
+            }
           : nameInUse && {
               label: switchCopy("title"),
               value: nameInUseCopy(nameInUse),
@@ -238,9 +244,7 @@ export default function MemberPluginDetailPage({
   const { isGlobalHolder } = usePermissionAuthority(Permission.MANAGE_PLUGINS);
   const skills = useUserSkills();
   const entry = memberPluginEntries(
-    (skills.data?.customs ?? []).filter((skill) =>
-      panelShowsSkill(skill, panel)
-    ),
+    panelPluginSkills(skills.data, panel),
     user?.email ?? null,
     locale
   ).find((candidate) => candidate.id === pluginId);
@@ -328,7 +332,7 @@ export default function MemberPluginDetailPage({
               },
             ]
           : []),
-        ...(skill && canEdit
+        ...(skill && canEdit && isCustomSkill(skill)
           ? [
               {
                 value: "versions" as const,
@@ -437,9 +441,11 @@ export default function MemberPluginDetailPage({
         description={openSkill.description}
         status={
           <Text as="p" font="secondary-body" color="text-03">
-            {entry.marketplace
-              ? skillCopy("sourceSynced", { plugin: entry.name })
-              : skillCopy("sourceUploaded", { plugin: entry.name })}
+            {entry.section === "builtin"
+              ? skillCopy("sourceBuiltIn", { plugin: entry.name })
+              : entry.marketplace
+                ? skillCopy("sourceSynced", { plugin: entry.name })
+                : skillCopy("sourceUploaded", { plugin: entry.name })}
           </Text>
         }
         loading={false}
@@ -449,12 +455,14 @@ export default function MemberPluginDetailPage({
           pluginId={pluginId}
           skill={openSkill}
           editDisabledReason={
-            entry.marketplace
-              ? skillCopy("editSynced", {
-                  repository:
-                    entry.marketplace.repository ?? entry.marketplace.name,
-                })
-              : skillCopy("editUploaded", { plugin: entry.name })
+            entry.section === "builtin"
+              ? skillCopy("editBuiltIn", { plugin: entry.name })
+              : entry.marketplace
+                ? skillCopy("editSynced", {
+                    repository:
+                      entry.marketplace.repository ?? entry.marketplace.name,
+                  })
+                : skillCopy("editUploaded", { plugin: entry.name })
           }
         />
       </CustomizePanel>

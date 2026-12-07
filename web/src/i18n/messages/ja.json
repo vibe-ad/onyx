@@ -16305,7 +16305,8 @@
         "mine": "マイアップロード",
         "shared": "あなたと共有",
         "marketplace": "マーケットプレイスから",
-        "private": "別のユーザー専用"
+        "private": "別のユーザー専用",
+        "builtin": "Onyx に組み込み"
       },
       "detail": {
         "title": "プラグイン",
@@ -16333,12 +16334,15 @@
           "sourceUploaded": "{plugin} の一部 · アップロードしたプラグイン",
           "sourceSynced": "{plugin} の一部 · GitHub から同期",
           "editUploaded": "{plugin} の一部です。変更するには、{plugin} の新しいバージョンをアップロードしてください。",
-          "editSynced": "GitHub の {repository} から同期されています。変更は GitHub で行ってください。"
+          "editSynced": "GitHub の {repository} から同期されています。変更は GitHub で行ってください。",
+          "sourceBuiltIn": "{plugin} の一部 · Onyx に組み込み",
+          "editBuiltIn": "Onyx に組み込まれている {plugin} の一部です。変更できません。"
         },
         "switch": {
           "title": "このプラグインを使用",
           "required": "管理者がこのプラグインを必須にしました。オフにできません。",
-          "unavailable": "このプラグインのオンとオフを切り替えることはできません。"
+          "unavailable": "このプラグインのオンとオフを切り替えることはできません。",
+          "builtin": "このプラグインは Onyx に組み込まれています。常にオンです。"
         },
         "actions": {
           "share": "共有",

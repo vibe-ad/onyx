@@ -16305,7 +16305,8 @@
         "mine": "Meus envios",
         "shared": "Compartilhados com você",
         "marketplace": "De um marketplace",
-        "private": "Privado de outro usuário"
+        "private": "Privado de outro usuário",
+        "builtin": "Integrado ao Onyx"
       },
       "detail": {
         "title": "Plugin",
@@ -16333,12 +16334,15 @@
           "sourceUploaded": "Parte de {plugin} · Plugin enviado",
           "sourceSynced": "Parte de {plugin} · Sincronizado do GitHub",
           "editUploaded": "Parte de {plugin}. Para alterar, envie uma nova versão de {plugin}.",
-          "editSynced": "Sincronizado de {repository} no GitHub. Altere lá."
+          "editSynced": "Sincronizado de {repository} no GitHub. Altere lá.",
+          "sourceBuiltIn": "Parte de {plugin} · Integrado ao Onyx",
+          "editBuiltIn": "Parte de {plugin}, que é integrado ao Onyx. Você não pode alterá-lo."
         },
         "switch": {
           "title": "Usar este plugin",
           "required": "Seu administrador tornou este plugin obrigatório. Você não pode desativá-lo.",
-          "unavailable": "Você não pode ativar nem desativar este plugin."
+          "unavailable": "Você não pode ativar nem desativar este plugin.",
+          "builtin": "Este plugin é integrado ao Onyx. Está sempre ativado."
         },
         "actions": {
           "share": "Compartilhar",

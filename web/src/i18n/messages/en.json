@@ -16305,7 +16305,8 @@
         "mine": "My uploads",
         "shared": "Shared with you",
         "marketplace": "From a marketplace",
-        "private": "Private to another user"
+        "private": "Private to another user",
+        "builtin": "Built into Onyx"
       },
       "detail": {
         "title": "Plugin",
@@ -16333,12 +16334,15 @@
           "sourceUploaded": "Part of {plugin} · Uploaded plugin",
           "sourceSynced": "Part of {plugin} · Synced from GitHub",
           "editUploaded": "Part of {plugin}. To change it, upload a new version of {plugin}.",
-          "editSynced": "Synced from {repository} on GitHub. Change it there."
+          "editSynced": "Synced from {repository} on GitHub. Change it there.",
+          "sourceBuiltIn": "Part of {plugin} · Built into Onyx",
+          "editBuiltIn": "Part of {plugin}, which is built into Onyx. You cannot change it."
         },
         "switch": {
           "title": "Use this plugin",
           "required": "Your admin made this plugin required. You cannot turn it off.",
-          "unavailable": "You cannot turn this plugin on or off."
+          "unavailable": "You cannot turn this plugin on or off.",
+          "builtin": "This plugin is built into Onyx. It is always on."
         },
         "actions": {
           "share": "Share",

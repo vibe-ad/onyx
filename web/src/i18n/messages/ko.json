@@ -16305,7 +16305,8 @@
         "mine": "내 업로드",
         "shared": "나와 공유됨",
         "marketplace": "마켓플레이스에서",
-        "private": "다른 사용자 전용"
+        "private": "다른 사용자 전용",
+        "builtin": "Onyx 기본 제공"
       },
       "detail": {
         "title": "플러그인",
@@ -16333,12 +16334,15 @@
           "sourceUploaded": "{plugin}의 일부 · 업로드한 플러그인",
           "sourceSynced": "{plugin}의 일부 · GitHub에서 동기화됨",
           "editUploaded": "{plugin}의 일부입니다. 변경하려면 {plugin}의 새 버전을 업로드하세요.",
-          "editSynced": "GitHub의 {repository}에서 동기화되었습니다. 변경은 GitHub에서 하세요."
+          "editSynced": "GitHub의 {repository}에서 동기화되었습니다. 변경은 GitHub에서 하세요.",
+          "sourceBuiltIn": "{plugin}의 일부 · Onyx 기본 제공",
+          "editBuiltIn": "Onyx에 기본 제공되는 {plugin}의 일부입니다. 변경할 수 없습니다."
         },
         "switch": {
           "title": "이 플러그인 사용",
           "required": "관리자가 이 플러그인을 필수로 지정했습니다. 끌 수 없습니다.",
-          "unavailable": "이 플러그인을 켜거나 끌 수 없습니다."
+          "unavailable": "이 플러그인을 켜거나 끌 수 없습니다.",
+          "builtin": "이 플러그인은 Onyx에 기본 제공됩니다. 항상 켜져 있습니다."
         },
         "actions": {
           "share": "공유",

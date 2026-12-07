@@ -8,7 +8,10 @@ import {
 } from "@tests/setup/test-utils";
 import { mockFetch, requestBody } from "@tests/setup/integrationTestUtils";
 import CustomizePluginsPage from "@/sections/customize/CustomizePluginsPage";
-import { customFixture } from "@/lib/skills/__fixtures__/picker";
+import {
+  builtinFixture,
+  customFixture,
+} from "@/lib/skills/__fixtures__/picker";
 import {
   MARKETPLACE_ID,
   detailFixture,
@@ -63,6 +66,46 @@ test("an admin's installed list leaves out the private plugins of other members"
 
   expect(await screen.findByText("my-kit")).toBeInTheDocument();
   expect(screen.queryByText("their-kit")).not.toBeInTheDocument();
+});
+
+test("a built-in plugin is installed, and a one-skill built-in is left out", async () => {
+  window.history.replaceState(null, "", "/app/customize/plugins/installed");
+  mockFetch({
+    "/api/plugins": {
+      builtins: [
+        builtinFixture({
+          id: "research",
+          name: "deep-research",
+          kind: "plugin",
+        }),
+        builtinFixture({ id: "pptx", name: "pptx" }),
+      ],
+      customs: [],
+    },
+  });
+  render(<CustomizePluginsPage />);
+
+  expect(await screen.findByText("deep-research")).toBeInTheDocument();
+  expect(screen.queryByText("pptx")).not.toBeInTheDocument();
+});
+
+test("a member with only a built-in plugin still gets the upload prompt", async () => {
+  window.history.replaceState(null, "", "/app/customize/plugins");
+  mockFetch({
+    "/api/plugins": {
+      builtins: [
+        builtinFixture({
+          id: "research",
+          name: "deep-research",
+          kind: "plugin",
+        }),
+      ],
+      customs: [],
+    },
+  });
+  render(<CustomizePluginsPage />);
+
+  expect(await screen.findByText("No plugins yet")).toBeInTheDocument();
 });
 
 test("a plugin that is only a root SKILL.md is left out", async () => {

@@ -1,5 +1,12 @@
-import { memberPluginEntries, pluginSwitch } from "@/lib/plugins/directory";
-import { customFixture } from "@/lib/skills/__fixtures__/picker";
+import {
+  memberPluginEntries,
+  panelPluginSkills,
+  pluginSwitch,
+} from "@/lib/plugins/directory";
+import {
+  builtinFixture,
+  customFixture,
+} from "@/lib/skills/__fixtures__/picker";
 
 const skill = customFixture({
   id: "33333333-3333-4333-8333-333333333333",
@@ -7,11 +14,11 @@ const skill = customFixture({
   owner: { id: "u1", email: "me@example.com" },
 });
 
-test("each custom skill is one plugin, in its section", () => {
+test("each skill is one plugin, in its section", () => {
   const entries = memberPluginEntries(
     [
       skill,
-      { ...skill, source: "builtin", id: "builtin" },
+      { ...skill, source: "builtin", id: "builtin", name: "deep-research" },
       {
         ...skill,
         id: "44444444-4444-4444-8444-444444444444",
@@ -24,8 +31,34 @@ test("each custom skill is one plugin, in its section", () => {
   );
   expect(entries.map(({ name, section }) => ({ name, section }))).toEqual([
     { name: "audit", section: "shared" },
+    { name: "deep-research", section: "builtin" },
     { name: "report-writer", section: "mine" },
   ]);
+});
+
+test("the plugin pages read the built-in plugins, not the one-skill built-ins", () => {
+  const builtIn = builtinFixture({ id: "research", kind: "plugin" });
+  const list = {
+    customs: [skill],
+    builtins: [builtIn, builtinFixture({ id: "pptx" })],
+  };
+  const ids = (panel: "admin" | "customize") =>
+    panelPluginSkills(list, panel).map(({ id }) => id);
+
+  expect(ids("customize")).toEqual([skill.id, "research"]);
+  builtIn.is_available = false;
+  expect(ids("customize")).toEqual([skill.id]);
+  expect(ids("admin")).toEqual([skill.id, "research"]);
+});
+
+test("a built-in plugin has no switch", () => {
+  const [entry] = memberPluginEntries(
+    [builtinFixture({ kind: "plugin", enabled: true, can_toggle: false })],
+    null,
+    "en"
+  );
+  if (!entry) throw new Error("No entry");
+  expect(pluginSwitch(entry)).toEqual({ enabled: true, blocked: "builtin" });
 });
 
 test("the switch of a plugin follows its skill", () => {

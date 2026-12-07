@@ -139,7 +139,8 @@ export default function CustomizeSkillsPage() {
       (item): CatalogCard =>
         item.type === "skill"
           ? skillCard(item.skill, group)
-          : pluginSkillCard(item, false)
+          : // A built-in plugin's skill has no "From plugins" group to name it.
+            pluginSkillCard(item, item.plugin.source === "builtin")
     ),
   }));
   // Organization-wide and shared skills are both "Shared with you", the
@@ -167,7 +168,9 @@ export default function CustomizeSkillsPage() {
   }));
   const installedCount = installed.reduce((n, g) => n + g.items.length, 0);
 
-  const openKind = data?.customs.find((skill) => skill.id === openId)?.kind;
+  const openKind = [...(data?.customs ?? []), ...(data?.builtins ?? [])].find(
+    (skill) => skill.id === openId
+  )?.kind;
 
   function open(skill: Skill): void {
     if (skill.source === "builtin") setPreview(skill);

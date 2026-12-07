@@ -259,6 +259,33 @@ test("a source that a search empties shows the other sources again", async () =>
   expect(await screen.findByText("standup")).toBeVisible();
 });
 
+test("a built-in plugin's skill link opens the plugin page, not a load error", async () => {
+  const research = builtinFixture({
+    id: "research",
+    name: "deep-research",
+    kind: "plugin",
+    plugin: {
+      manifest: null,
+      needs: [],
+      skills: [{ path: "skills/run", name: "run", description: "Research." }],
+    },
+  });
+  window.history.replaceState(null, "", "/app/customize/skills/research");
+  mockFetch({
+    "/api/plugins/chat-skills": [],
+    "/api/plugins/research": research,
+    "/api/plugins": { builtins: [research], customs: [] },
+  });
+  render(<CustomizeSkillsPage />);
+
+  expect(
+    await screen.findByText(messages.plugins.member.sections.builtin)
+  ).toBeVisible();
+  expect(
+    screen.queryByText(messages.customize.skillPage.loadFailed)
+  ).not.toBeInTheDocument();
+});
+
 test("a link to a skill that is gone says so, not the catalog", async () => {
   open([], "/app/customize/skills/gone-skill");
   expect(

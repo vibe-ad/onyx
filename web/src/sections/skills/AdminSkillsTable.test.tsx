@@ -1,7 +1,10 @@
 import { render, screen, setupUser, within } from "@tests/setup/test-utils";
 import AdminSkillsTable from "@/sections/skills/AdminSkillsTable";
-import { customFixture } from "@/lib/skills/__fixtures__/picker";
-import type { CustomSkill } from "@/lib/skills/types";
+import {
+  builtinFixture,
+  customFixture,
+} from "@/lib/skills/__fixtures__/picker";
+import type { Skill } from "@/lib/skills/types";
 
 let mockIsMobile = false;
 jest.mock("@/hooks/useScreenSize", () => ({
@@ -42,7 +45,7 @@ const viewed = customFixture({
   published_version_number: null,
 });
 
-function renderTable(skills: CustomSkill[]) {
+function renderTable(skills: Skill[]) {
   const onShare = jest.fn();
   const onDelete = jest.fn();
   const onOpen = jest.fn();
@@ -122,6 +125,29 @@ test("Share and Uninstall call back for an editor, and a viewer gets no Share", 
   expect(
     screen.queryByRole("menuitem", { name: "Share" })
   ).not.toBeInTheDocument();
+});
+
+test("a built-in plugin's row has no Share and cannot be uninstalled", async () => {
+  const user = setupUser();
+  renderTable([
+    builtinFixture({
+      name: "deep-research",
+      kind: "plugin",
+      can_delete: false,
+    }),
+  ]);
+
+  expect(screen.getByText("Required")).toBeInTheDocument();
+  await user.click(
+    screen.getByRole("button", { name: "More for deep-research" })
+  );
+  expect(
+    screen.queryByRole("menuitem", { name: "Share" })
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole("menuitem", { name: "Uninstall" })).toHaveAttribute(
+    "aria-disabled",
+    "true"
+  );
 });
 
 test("an owner gets no Share for a plugin of a personal marketplace", async () => {
