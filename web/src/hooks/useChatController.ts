@@ -105,9 +105,6 @@ const SYSTEM_MESSAGE_ID = -3;
 export interface OnSubmitProps extends ComposedMessage {
   //from chat input bar
   currentMessageFiles: ProjectFile[];
-  // from the chat bar???
-
-  deepResearch: boolean;
 
   // optional params
   messageIdToResend?: number;
@@ -362,7 +359,6 @@ export default function useChatController({
     async ({
       message,
       currentMessageFiles,
-      deepResearch,
       mentions,
       messageIdToResend,
       queryOverride,
@@ -1063,14 +1059,12 @@ export default function useChatController({
           }
         }
 
-        const effectivePreference = deepResearch
-          ? null
-          : effectiveChatPreference({
-              requestedToolId: toolConfiguration.preferredToolId,
-              requestedAction: toolConfiguration.preferredAction,
-              agent: activeAgent,
-              isIntegrationEnabled: toolConfiguration.isIntegrationEnabled,
-            });
+        const effectivePreference = effectiveChatPreference({
+          requestedToolId: toolConfiguration.preferredToolId,
+          requestedAction: toolConfiguration.preferredAction,
+          agent: activeAgent,
+          isIntegrationEnabled: toolConfiguration.isIntegrationEnabled,
+        });
 
         // Determine origin for telemetry tracking (also used for frontend PostHog tracking below)
         const { isExtension, context: extensionContext } =
@@ -1124,7 +1118,6 @@ export default function useChatController({
           temperature: llmManager.hasTemperatureOverride
             ? llmManager.temperature
             : undefined,
-          deepResearch,
           origin: messageOrigin,
           additionalContext,
           llmOverrides: isMultiModel
@@ -1201,7 +1194,6 @@ export default function useChatController({
                   extension_context: extensionContext,
                   assistant_id: activeAgent?.id,
                   has_files: effectiveFileDescriptors.length > 0,
-                  deep_research: deepResearch,
                 });
               }
             }

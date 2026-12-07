@@ -223,7 +223,6 @@ test.each([false, true])(
           message: "private text",
           mentions: [],
           currentMessageFiles: [],
-          deepResearch: false,
         });
         mockIncognitoEnabledRef.current = !switched;
         creation.reject(new Error("Session creation failed"));
@@ -280,7 +279,6 @@ test.each([false, true])(
         message: "Send before opening a fresh session",
         mentions: [],
         currentMessageFiles: [],
-        deepResearch: false,
       });
       result.current.position.openNewSession();
       creation.resolve("session");
@@ -323,7 +321,6 @@ test("a private chat created for a replaced private session never opens", async 
       message: "private text",
       mentions: [],
       currentMessageFiles: [],
-      deepResearch: false,
     });
     // A back/forward restore, or Exit and a new private session, mints a new
     // private session while private mode stays on.
@@ -374,7 +371,6 @@ test.each([
         message: "Do not send this after Stop @code-review",
         mentions: [{ type: "skill", name: "code-review" }],
         currentMessageFiles: [],
-        deepResearch: false,
       });
     });
     await waitFor(() =>
@@ -472,7 +468,6 @@ test("Stop drains multi-model packets and finishes every panel before releasing 
       message: "Compare answers",
       mentions: [],
       currentMessageFiles: [],
-      deepResearch: false,
       selectedModels: ["First", "Second"].map((name) => ({
         name: "provider",
         provider: "openai",
@@ -572,7 +567,6 @@ test.each([false, true])(
         message: "Question",
         mentions: [],
         currentMessageFiles: [],
-        deepResearch: false,
         selectedModels: multiModel
           ? ["First", "Second"].map((name) => ({
               name: "provider",
@@ -662,7 +656,6 @@ test("a lost stream keeps its waiting approval open after the server is idle", a
       message: "Open an issue",
       mentions: [],
       currentMessageFiles: [],
-      deepResearch: false,
     });
   });
   await waitFor(() => expect(waitForChatResponseEnd).toHaveBeenCalled());
@@ -732,7 +725,6 @@ test("a continuation that names the send's own stream keeps the send as its only
       message: "Open an issue",
       mentions: [],
       currentMessageFiles: [],
-      deepResearch: false,
     });
   });
   await waitFor(() => expect(waitingIds()).toEqual(["approval"]));
@@ -803,7 +795,6 @@ test("a send reader's later flush keeps an answer that its continuation took ove
       message: "Open an issue",
       mentions: [],
       currentMessageFiles: [],
-      deepResearch: false,
     });
   });
   await waitFor(() => expect(answer()?.packets).toHaveLength(1));
@@ -918,7 +909,6 @@ test("a send refused for a waiting approval restores the draft and points at the
       message: "Another question",
       mentions: [],
       currentMessageFiles: [],
-      deepResearch: false,
     })
   );
 
@@ -966,7 +956,6 @@ test("a send refused for an approval this chat does not show settles with the sa
       message: "Another question",
       mentions: [],
       currentMessageFiles: [],
-      deepResearch: false,
     })
   );
 
@@ -1015,7 +1004,6 @@ test("abort releases a reader with packets queued before its first paint", async
       message: "Question",
       mentions: [],
       currentMessageFiles: [],
-      deepResearch: false,
     });
   });
   await act(async () => {
@@ -1098,7 +1086,6 @@ test.each([false, true])(
         message: "Question",
         mentions: [],
         currentMessageFiles: [],
-        deepResearch: false,
       })
     );
     expect(sendMessage).toHaveBeenCalledWith(
@@ -1117,7 +1104,6 @@ test.each([false, true])(
         message: "Follow-up",
         mentions: [],
         currentMessageFiles: [],
-        deepResearch: false,
       })
     );
     expect(sendMessage).toHaveBeenCalledTimes(2);
@@ -1176,7 +1162,6 @@ test("a send after a failed turn continues after the failed response", async () 
         message,
         mentions: [],
         currentMessageFiles: [],
-        deepResearch: false,
       })
     );
   }
@@ -1248,7 +1233,6 @@ test("an edit sends the composer's files and keeps a kept file's descriptor", as
       message: "Question",
       mentions: [],
       currentMessageFiles: [file("kept"), file("removed")],
-      deepResearch: false,
     })
   );
   const [question] = getLatestMessageChain(
@@ -1261,7 +1245,6 @@ test("an edit sends the composer's files and keeps a kept file's descriptor", as
       message: "Edited question",
       mentions: [],
       currentMessageFiles: [fileDescriptorToProjectFile(kept), file("added")],
-      deepResearch: false,
       messageIdToResend: 11,
     })
   );
@@ -1323,7 +1306,6 @@ test("a sent question shows its picks until the server records its skills", asyn
         { type: "skill", name: "gone" },
       ],
       currentMessageFiles: [],
-      deepResearch: false,
     });
   });
   await waitFor(() =>
@@ -1397,7 +1379,6 @@ test.each(["send", "regenerate"] as const)(
         message: "Question",
         mentions: [],
         currentMessageFiles: [],
-        deepResearch: false,
       })
     );
     const treeBefore = session().messageTree;
@@ -1410,13 +1391,11 @@ test.each(["send", "regenerate"] as const)(
               message: "Rejected @code-review question",
               mentions: [{ type: "skill", name: "code-review" }],
               currentMessageFiles: [],
-              deepResearch: false,
             }
           : {
               message: "Question",
               mentions: [],
               currentMessageFiles: [],
-              deepResearch: false,
               messageIdToResend: 11,
               regenerationRequest: { messageId: 12, parentMessage: question! },
             }
@@ -1443,7 +1422,6 @@ test.each(["send", "regenerate"] as const)(
         message: "Next",
         mentions: [],
         currentMessageFiles: [],
-        deepResearch: false,
       })
     );
     expect(sendMessage).toHaveBeenLastCalledWith(
@@ -1531,7 +1509,6 @@ test("saved history keeps a failed turn and drops a rejected send", async () => 
         message,
         mentions: [],
         currentMessageFiles: [],
-        deepResearch: false,
       })
     );
   }
@@ -1549,7 +1526,6 @@ test("saved history keeps a failed turn and drops a rejected send", async () => 
       message: "try again",
       mentions: [],
       currentMessageFiles: [],
-      deepResearch: false,
     })
   );
   expect(sendMessage).toHaveBeenLastCalledWith(
@@ -1604,7 +1580,6 @@ test("a failed preference write drops the send and the next send retries it", as
       message: "Compare answers",
       mentions: [],
       currentMessageFiles: [],
-      deepResearch: false,
       selectedModels: ["First", "Second"].map((name) => ({
         name: "provider",
         provider: "openai",
@@ -1621,7 +1596,6 @@ test("a failed preference write drops the send and the next send retries it", as
       message: "Follow-up",
       mentions: [],
       currentMessageFiles: [],
-      deepResearch: false,
     })
   );
   expect(sendMessage).toHaveBeenCalledTimes(1);
@@ -1645,7 +1619,6 @@ test("a failed preference write drops the send and the next send retries it", as
       message: "Follow-up",
       mentions: [],
       currentMessageFiles: [],
-      deepResearch: false,
     })
   );
   expect(setPreferredResponse).toHaveBeenCalledTimes(2);
@@ -1751,7 +1724,6 @@ test.each<{
       message: "Question",
       mentions: [],
       currentMessageFiles: [],
-      deepResearch: false,
     })
   );
   runs.stop();
@@ -1785,7 +1757,6 @@ test("a run the user cancels records no outcome", async () => {
       message: "Question",
       mentions: [],
       currentMessageFiles: [],
-      deepResearch: false,
     });
   });
   await waitFor(() =>
@@ -1823,7 +1794,6 @@ test("Stop preserves a rejection when it releases the composer first", async () 
       message: "Rejected question",
       mentions: [],
       currentMessageFiles: [],
-      deepResearch: false,
     });
   });
   await waitFor(() => expect(sendMessage).toHaveBeenCalled());

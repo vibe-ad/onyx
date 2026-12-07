@@ -11690,11 +11690,6 @@
         "createPromptItem": {
           "title": "إنشاء مطالبة جديدة"
         },
-        "deepResearchButton": {
-          "disabledTooltip": "البحث المعمق معطّل في وضع النماذج المتعددة",
-          "incognitoTooltip": "البحث المعمق غير متاح في وضع التخفي",
-          "label": "بحث معمق"
-        },
         "incognitoNotice": {
           "text": "لن تظهر هذه المحادثة في سجلك ولن تُستخدم للذاكرة."
         },
