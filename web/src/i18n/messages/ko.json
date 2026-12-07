@@ -16324,7 +16324,9 @@
           "author": "작성자",
           "homepage": "홈페이지",
           "license": "라이선스",
-          "notUsed": "Onyx에서 사용하지 않음"
+          "notUsed": "Onyx에서 사용하지 않음",
+          "inChat": "채팅에서 사용",
+          "copyChatName": "{name} 복사"
         },
         "skills": {
           "readAriaLabel": "{name} 스킬 읽기",
@@ -16336,7 +16338,8 @@
           "editUploaded": "{plugin}의 일부입니다. 변경하려면 {plugin}의 새 버전을 업로드하세요.",
           "editSynced": "GitHub의 {repository}에서 동기화되었습니다. 변경은 GitHub에서 하세요.",
           "sourceBuiltIn": "{plugin}의 일부 · Onyx 기본 제공",
-          "editBuiltIn": "Onyx에 기본 제공되는 {plugin}의 일부입니다. 변경할 수 없습니다."
+          "editBuiltIn": "Onyx에 기본 제공되는 {plugin}의 일부입니다. 변경할 수 없습니다.",
+          "inChat": "채팅에서: {name}"
         },
         "switch": {
           "title": "이 플러그인 사용",

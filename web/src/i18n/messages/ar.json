@@ -16324,7 +16324,9 @@
           "author": "المؤلف",
           "homepage": "الصفحة الرئيسية",
           "license": "الترخيص",
-          "notUsed": "غير مستخدم في Onyx"
+          "notUsed": "غير مستخدم في Onyx",
+          "inChat": "الاستخدام في المحادثة",
+          "copyChatName": "نسخ {name}"
         },
         "skills": {
           "readAriaLabel": "قراءة المهارة {name}",
@@ -16336,7 +16338,8 @@
           "editUploaded": "جزء من {plugin}. لتغييره، ارفع إصدارًا جديدًا من {plugin}.",
           "editSynced": "متزامن من {repository} على GitHub. غيّره هناك.",
           "sourceBuiltIn": "جزء من {plugin} · مدمج في Onyx",
-          "editBuiltIn": "جزء من {plugin} المدمج في Onyx. لا يمكنك تغييره."
+          "editBuiltIn": "جزء من {plugin} المدمج في Onyx. لا يمكنك تغييره.",
+          "inChat": "في المحادثة: {name}"
         },
         "switch": {
           "title": "استخدام هذا المكوّن الإضافي",

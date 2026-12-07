@@ -16324,7 +16324,9 @@
           "author": "作者",
           "homepage": "主页",
           "license": "许可证",
-          "notUsed": "Onyx 不使用的部分"
+          "notUsed": "Onyx 不使用的部分",
+          "inChat": "在聊天中使用",
+          "copyChatName": "复制 {name}"
         },
         "skills": {
           "readAriaLabel": "阅读技能 {name}",
@@ -16336,7 +16338,8 @@
           "editUploaded": "属于 {plugin}。如需更改，请上传 {plugin} 的新版本。",
           "editSynced": "从 GitHub 上的 {repository} 同步。请在那里更改。",
           "sourceBuiltIn": "属于 {plugin} · Onyx 内置",
-          "editBuiltIn": "属于 Onyx 内置的 {plugin}。你无法更改。"
+          "editBuiltIn": "属于 Onyx 内置的 {plugin}。你无法更改。",
+          "inChat": "在聊天中：{name}"
         },
         "switch": {
           "title": "使用此插件",

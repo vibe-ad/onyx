@@ -180,6 +180,7 @@ test("shows the built-in skills that chat offers", async () => {
       description: "Make slides",
       short_description: null,
       version_id: "pptx",
+      path: "",
       built_in_skill_id: "pptx",
       plugin_id: null,
     },

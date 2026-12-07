@@ -16324,7 +16324,9 @@
           "author": "Autor",
           "homepage": "Homepage",
           "license": "Lizenz",
-          "notUsed": "Nicht in Onyx verwendet"
+          "notUsed": "Nicht in Onyx verwendet",
+          "inChat": "Im Chat verwenden",
+          "copyChatName": "{name} kopieren"
         },
         "skills": {
           "readAriaLabel": "Den Skill {name} lesen",
@@ -16336,7 +16338,8 @@
           "editUploaded": "Teil von {plugin}. Laden Sie zum Ändern eine neue Version von {plugin} hoch.",
           "editSynced": "Von {repository} auf GitHub synchronisiert. Ändern Sie es dort.",
           "sourceBuiltIn": "Teil von {plugin} · In Onyx integriert",
-          "editBuiltIn": "Teil von {plugin}, das in Onyx integriert ist. Sie können es nicht ändern."
+          "editBuiltIn": "Teil von {plugin}, das in Onyx integriert ist. Sie können es nicht ändern.",
+          "inChat": "Im Chat: {name}"
         },
         "switch": {
           "title": "Dieses Plugin verwenden",

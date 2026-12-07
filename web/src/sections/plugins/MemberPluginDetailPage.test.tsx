@@ -350,6 +350,54 @@ test("a built-in plugin's page is read-only", async () => {
   ).not.toBeInTheDocument();
 });
 
+test("a plugin shows the name that picks each of its skills in chat", async () => {
+  window.history.replaceState(null, "", `/app/customize/plugins/${PLUGIN_ID}`);
+  const plugin = builtinFixture({
+    id: PLUGIN_ID,
+    name: "deep-research",
+    kind: "plugin",
+    plugin: {
+      manifest: null,
+      skills: [
+        { path: "skills/run", name: "run", description: "Research." },
+        { path: "skills/draft", name: "draft", description: "Draft." },
+      ],
+      needs: [],
+    },
+  });
+  mockFetch({
+    "/api/plugins/chat-skills": [
+      {
+        name: "onyx:deep-research:run",
+        source: null,
+        description: "Research.",
+        short_description: null,
+        version_id: PLUGIN_ID,
+        path: "skills/run",
+        built_in_skill_id: "deep-research",
+        plugin_id: null,
+      },
+    ],
+    "/api/plugins": { builtins: [plugin], customs: [] },
+    [`/api/plugins/${PLUGIN_ID}`]: plugin,
+  });
+  const user = setupUser();
+  render(<MemberPluginDetailPage pluginId={PLUGIN_ID} />);
+
+  // Only the skill that chat offers has a name.
+  expect(
+    await screen.findByText("@onyx:deep-research:run")
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Copy @onyx:deep-research:run" })
+  ).toBeInTheDocument();
+  await user.click(await screen.findByRole("tab", { name: /Skills/ }));
+  expect(
+    await screen.findByText("In chat: @onyx:deep-research:run · Research.")
+  ).toBeInTheDocument();
+  expect(screen.getByText("Draft.")).toBeInTheDocument();
+});
+
 test("the Skills tab opens the instructions of one skill", async () => {
   window.history.replaceState(
     null,

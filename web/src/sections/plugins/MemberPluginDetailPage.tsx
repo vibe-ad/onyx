@@ -47,6 +47,7 @@ import { needsAttention } from "@/lib/plugins/needs";
 import type { PluginDetail, PluginSkillSummary } from "@/lib/plugins/types";
 import { errorHandlingFetcher } from "@/lib/fetcher";
 import {
+  useChatSkillName,
   useNameInUseCopy,
   useRefreshPluginLists,
   usePluginDelete,
@@ -99,6 +100,12 @@ function OverviewTab({ entry, plugin }: OverviewTabProps) {
   const sections = useTranslations("plugins.member.sections");
   const unusedCopy = useTranslations("plugins.upload.unusedParts");
   const manifest = plugin?.manifest ?? null;
+  const chatSkillName = useChatSkillName();
+  const chatNames = (plugin?.skills ?? [])
+    .map((skill) => chatSkillName(entry.id, skill.path))
+    .filter((name) => name !== null)
+    .map((name) => `@${name}`);
+  const [chatName] = chatNames;
   const author = manifest?.author?.name ?? manifest?.author?.email ?? null;
   const link = manifest?.homepage ?? manifest?.repository ?? null;
   return (
@@ -113,6 +120,15 @@ function OverviewTab({ entry, plugin }: OverviewTabProps) {
               label: switchCopy("title"),
               value: nameInUseCopy(nameInUse),
             },
+        chatName !== undefined && {
+          label: t("inChat"),
+          value: chatNames.join(", "),
+          mono: true,
+          copy: {
+            text: chatName,
+            label: t("copyChatName", { name: chatName }),
+          },
+        },
         // The managed card names the marketplace of a synced plugin.
         !entry.marketplace && {
           label: t("location"),
@@ -149,12 +165,25 @@ function OverviewTab({ entry, plugin }: OverviewTabProps) {
 }
 
 interface SkillsTabProps {
+  pluginId: string;
   plugin: PluginDetail;
   onOpenSkill: (skill: PluginSkillSummary) => void;
 }
 
-function SkillsTab({ plugin, onOpenSkill }: SkillsTabProps) {
+function SkillsTab({ pluginId, plugin, onOpenSkill }: SkillsTabProps) {
   const t = useTranslations("plugins.member.detail.skills");
+  const customizeCopy = useTranslations("customize");
+  const chatSkillName = useChatSkillName();
+  // A skill that chat offers shows the name that picks it.
+  function summary(skill: PluginSkillSummary): string {
+    const name = chatSkillName(pluginId, skill.path);
+    return name === null
+      ? skill.description
+      : customizeCopy("skills.subtitle", {
+          source: t("inChat", { name: `@${name}` }),
+          description: skill.description,
+        });
+  }
   return (
     <Section gap={0.25} alignItems="stretch" height="auto">
       {plugin.skills.map((skill) => (
@@ -163,8 +192,8 @@ function SkillsTab({ plugin, onOpenSkill }: SkillsTabProps) {
           icon={skillIcon({ id: skill.path, ...skill })}
           title={skill.name}
           titleMaxLines={1}
-          description={skill.description}
-          descriptionMaxLines={2}
+          description={summary(skill)}
+          descriptionMaxLines={3}
           aria-label={t("readAriaLabel", { name: skill.name })}
           onClick={() => onOpenSkill(skill)}
         />
@@ -304,6 +333,7 @@ export default function MemberPluginDetailPage({
                 label: pageCopy("tabs.skills", { count: skillCount }),
                 content: (
                   <SkillsTab
+                    pluginId={pluginId}
                     plugin={plugin}
                     onOpenSkill={(target) =>
                       navigation.go(
@@ -394,6 +424,10 @@ export default function MemberPluginDetailPage({
   const openSkill = openSkillPath
     ? plugin?.skills.find((candidate) => candidate.path === openSkillPath)
     : undefined;
+  const chatSkillName = useChatSkillName();
+  const openSkillChatName = openSkill
+    ? chatSkillName(pluginId, openSkill.path)
+    : null;
 
   // Plugins > marketplace > plugin: a synced plugin sits under its
   // marketplace. Opened from the Skills list, it sits under Skills.
@@ -440,13 +474,20 @@ export default function MemberPluginDetailPage({
         title={openSkill.name}
         description={openSkill.description}
         status={
-          <Text as="p" font="secondary-body" color="text-03">
-            {entry.section === "builtin"
-              ? skillCopy("sourceBuiltIn", { plugin: entry.name })
-              : entry.marketplace
-                ? skillCopy("sourceSynced", { plugin: entry.name })
-                : skillCopy("sourceUploaded", { plugin: entry.name })}
-          </Text>
+          <>
+            <Text as="p" font="secondary-body" color="text-03">
+              {entry.section === "builtin"
+                ? skillCopy("sourceBuiltIn", { plugin: entry.name })
+                : entry.marketplace
+                  ? skillCopy("sourceSynced", { plugin: entry.name })
+                  : skillCopy("sourceUploaded", { plugin: entry.name })}
+            </Text>
+            {openSkillChatName !== null && (
+              <Text as="p" font="secondary-mono" color="text-03">
+                {skillCopy("inChat", { name: `@${openSkillChatName}` })}
+              </Text>
+            )}
+          </>
         }
         loading={false}
         error={false}
