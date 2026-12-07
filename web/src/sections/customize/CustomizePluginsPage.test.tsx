@@ -89,7 +89,7 @@ test("a built-in plugin is installed, and a one-skill built-in is left out", asy
   expect(screen.queryByText("pptx")).not.toBeInTheDocument();
 });
 
-test("a member with only a built-in plugin still gets the upload prompt", async () => {
+test("the Plugins page lists a built-in plugin with no install button", async () => {
   window.history.replaceState(null, "", "/app/customize/plugins");
   mockFetch({
     "/api/plugins": {
@@ -105,7 +105,14 @@ test("a member with only a built-in plugin still gets the upload prompt", async 
   });
   render(<CustomizePluginsPage />);
 
-  expect(await screen.findByText("No plugins yet")).toBeInTheDocument();
+  const builtIns = await screen.findByRole("region", { name: "Built-in" });
+  expect(
+    within(builtIns).getByRole("button", { name: "Open deep-research" })
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Install deep-research" })
+  ).not.toBeInTheDocument();
+  expect(screen.queryByText("No plugins yet")).not.toBeInTheDocument();
 });
 
 test("a plugin that is only a root SKILL.md is left out", async () => {

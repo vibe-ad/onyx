@@ -367,7 +367,13 @@ export default function CustomizePluginsPage() {
           : t(`skills.groups.${group === "organization" ? "shared" : group}`),
     }))
   );
-  const available: CatalogGroup[] = [
+  // A built-in is always installed. It is listed last, with no + button, so
+  // the page shows every plugin that the user has from Onyx.
+  const builtIn: CatalogGroup = {
+    title: t("skills.groups.builtin"),
+    items: groups.builtin.map((entry) => card(entry)),
+  };
+  const toInstall: CatalogGroup[] = [
     ...new Set(toAdd.map(({ title }) => title)),
   ]
     .sort((a, b) => Number(b === sharedTitle) - Number(a === sharedTitle))
@@ -386,8 +392,9 @@ export default function CustomizePluginsPage() {
           },
         })),
     }));
-  // The installed plugins are in the sidebar and one click away; the page is
-  // the catalog of the ones to install, by source.
+  const available = [...toInstall, builtIn];
+  // The installed plugins are in the sidebar and one click away. The page is
+  // the catalog of the ones to install, by source, and the built-ins.
   return (
     <CustomizeCatalog
       tab="plugins"
