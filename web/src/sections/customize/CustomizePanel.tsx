@@ -15,7 +15,7 @@ export interface Crumb {
   icon?: IconFunctionComponent;
   /** A link, so the unsaved-changes guard, which watches links, can ask
    * before it leaves; or `onClick`. */
-  href?: Route;
+  href?: Route | Route<`/app/scheduled-tasks/${string}`>;
   onClick?: () => void;
 }
 

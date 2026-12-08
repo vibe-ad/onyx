@@ -65,6 +65,9 @@ export default function TaskActionPolicies({
   // Integrations made ready from the connect modal; the next list turns
   // them on for the task.
   const readied = useRef(new Set<number>());
+  // Links a refetch dropped because their integration left the list; they
+  // come back with their settings if it returns before a save.
+  const pruned = useRef(new Map<number, TaskIntegrationLink>());
   // Refetched on focus, so an integration that the user connects in
   // Customize in another tab shows here.
   const { data, error, mutate } = useSWR<TaskIntegrationView[], Error>(
@@ -80,6 +83,17 @@ export default function TaskActionPolicies({
           const kept = current.filter((link) =>
             listed.has(link.integration_id)
           );
+          for (const link of current)
+            if (!listed.has(link.integration_id))
+              pruned.current.set(link.integration_id, link);
+          const returned = [...pruned.current.values()].filter(
+            (link) =>
+              listed.has(link.integration_id) &&
+              !kept.some((item) => item.integration_id === link.integration_id)
+          );
+          for (const link of returned)
+            pruned.current.delete(link.integration_id);
+          kept.push(...returned);
           const added = catalog
             .filter(
               (integration) =>
@@ -91,7 +105,11 @@ export default function TaskActionPolicies({
               action_settings: integration.action_settings ?? INHERIT_ALL,
             }));
           for (const link of added) readied.current.delete(link.integration_id);
-          if (kept.length !== current.length || added.length > 0)
+          if (
+            kept.length !== current.length ||
+            returned.length > 0 ||
+            added.length > 0
+          )
             onChange([...kept, ...added]);
           return;
         }

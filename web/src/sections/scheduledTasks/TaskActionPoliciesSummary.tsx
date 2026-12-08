@@ -46,7 +46,8 @@ export default function TaskActionPoliciesSummary({
         enabledIntegrations.map((integration) => {
           const problem =
             integration.status.state !== "connected"
-              ? t("needsSignIn", { name: integration.name })
+              ? (integration.status.reason ??
+                t("needsSignIn", { name: integration.name }))
               : !integration.runnable
                 ? t("notRunnable", { name: integration.name })
                 : null;

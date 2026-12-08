@@ -491,3 +491,36 @@ it("restores the links after a sign-in redirect and turns on the one that connec
     { integration_id: 9, action_settings: { default: "inherit", actions: {} } },
   ]);
 });
+
+it("brings back a link that a refetch dropped when its integration returns", async () => {
+  const user = setupUser();
+  const github = integrationView({
+    id: 8,
+    name: "GitHub",
+    action_settings: { default: "ask", actions: {} },
+  });
+  mockData = [integrationView(), github];
+  render(<Form taskId="task-1" />, { swrConfig: { focusThrottleInterval: 0 } });
+  await screen.findByRole("switch", { name: "Enable GitHub for this task" });
+
+  mockData = [integrationView()];
+  act(() => {
+    window.dispatchEvent(new Event("focus"));
+  });
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("switch", { name: "Enable GitHub for this task" })
+    ).not.toBeInTheDocument()
+  );
+  mockData = [integrationView(), { ...github, action_settings: null }];
+  act(() => {
+    window.dispatchEvent(new Event("focus"));
+  });
+  await screen.findByRole("switch", { name: "Enable GitHub for this task" });
+
+  await user.click(screen.getByRole("button", { name: "Save task" }));
+  expect(mockSave).toHaveBeenLastCalledWith([
+    { integration_id: 7, action_settings: { default: "inherit", actions: {} } },
+    { integration_id: 8, action_settings: { default: "ask", actions: {} } },
+  ]);
+});

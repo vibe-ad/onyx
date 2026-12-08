@@ -75,13 +75,19 @@ export default function TaskIntegrationRow({
           <Logo size={20} />
         </div>
         <Section alignItems="start" height="auto" gap={0} className="min-w-0">
-          <Text font="main-ui-action" color="text-04" maxLines={1}>
+          <Text
+            font="main-ui-action"
+            color="text-04"
+            maxLines={1}
+            overflowTooltip
+          >
             {integration.name}
           </Text>
           <Text
             font="secondary-body"
             color={problem ? "status-warning-05" : "text-03"}
             maxLines={2}
+            overflowTooltip
           >
             {problem ??
               (enabled

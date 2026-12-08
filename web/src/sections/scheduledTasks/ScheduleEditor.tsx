@@ -147,16 +147,19 @@ export default function ScheduleEditor({
           weekdays: remembered.current.weeklyDays ?? [1],
         });
         return;
-      case "cron":
-        // Only a daily or weekly time has an exact cron form; an interval
-        // counts from its start, which cron cannot give.
-        onChange("advanced", {
-          cron:
-            "weekdays" in payload && scheduleError(mode, payload) === null
-              ? cronOf(payload)
-              : (remembered.current.cron ?? ""),
-        });
+      case "cron": {
+        // A cron the user had wins. Else only a daily or weekly time has an
+        // exact cron form; an interval counts from its start, which cron
+        // cannot give.
+        const cron =
+          remembered.current.cron ??
+          ("weekdays" in payload && scheduleError(mode, payload) === null
+            ? cronOf(payload)
+            : "");
+        remembered.current.cron = cron;
+        onChange("advanced", { cron });
         return;
+      }
     }
   }
 

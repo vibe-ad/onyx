@@ -150,3 +150,29 @@ it("shows an error in the place of the summary", () => {
     screen.getByTestId("schedule-summary")
   );
 });
+
+it("keeps a cron the user had, and the cron it filled in, across presets", async () => {
+  const user = setupUser();
+  render(<Editor mode="advanced" payload={{ cron: "0 9 1 * *" }} />);
+  await pick(user, "Every day");
+  await pick(user, "Cron expression");
+  expect(screen.getByRole("textbox", { name: "Cron Expression" })).toHaveValue(
+    "0 9 1 * *"
+  );
+});
+
+it("remembers a cron filled in from a weekly time", async () => {
+  const user = setupUser();
+  render(
+    <Editor
+      mode="daily_weekly"
+      payload={{ time_of_day: "09:00", weekdays: [1] }}
+    />
+  );
+  await pick(user, "Cron expression");
+  await pick(user, "Every hour");
+  await pick(user, "Cron expression");
+  expect(screen.getByRole("textbox", { name: "Cron Expression" })).toHaveValue(
+    "0 9 * * 1"
+  );
+});

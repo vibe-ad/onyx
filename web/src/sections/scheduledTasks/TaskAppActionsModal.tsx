@@ -229,7 +229,7 @@ function ActionRow({ action, value, onChange }: ActionRowProps) {
         <Text
           font="main-ui-body"
           color="text-04"
-          maxLines={1}
+          wordWrap="wrap-anywhere"
           tooltip={tooltip}
         >
           {action.display_name}

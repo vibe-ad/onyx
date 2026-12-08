@@ -40,22 +40,19 @@ function TaskRow({ task, selected }: TaskRowProps) {
               group="ScheduledTaskRow"
               variant="replace-on-hover"
               resting={
-                <Section flexDirection="row" width="auto" height="auto" gap={0}>
-                  {problems.length > 0 && (
-                    <IconTooltip
-                      icon={SvgAlertTriangle}
-                      status="warning"
-                      tooltip={problems.map(problemText).join(" ")}
-                      aria-label={problems.map(problemText).join(" ")}
-                    />
-                  )}
-                  {unviewed && (
-                    <UnseenMarker
-                      label={t("unviewedResults")}
-                      className="mx-2 block"
-                    />
-                  )}
-                </Section>
+                problems.length > 0 ? (
+                  <IconTooltip
+                    icon={SvgAlertTriangle}
+                    status="warning"
+                    tooltip={problems.map(problemText).join(" ")}
+                    aria-label={problems.map(problemText).join(" ")}
+                  />
+                ) : (
+                  <UnseenMarker
+                    label={t("unviewedResults")}
+                    className="mx-2 block"
+                  />
+                )
               }
             >
               {menu}

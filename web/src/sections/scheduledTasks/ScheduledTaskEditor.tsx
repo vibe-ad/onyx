@@ -292,10 +292,7 @@ function TaskForm({ task, draft }: TaskFormProps) {
               task
                 ? [
                     tasksCrumb,
-                    {
-                      label: task.name,
-                      onClick: () => navigation.go(scheduledTaskHref(task.id)),
-                    },
+                    { label: task.name, href: scheduledTaskHref(task.id) },
                   ]
                 : [tasksCrumb]
             }
