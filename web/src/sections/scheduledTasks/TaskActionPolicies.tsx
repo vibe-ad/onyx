@@ -50,7 +50,15 @@ export default function TaskActionPolicies({
     {
       revalidateOnMount: true,
       onSuccess: (catalog) => {
-        if (seeded) return;
+        if (seeded) {
+          // A save must not send an integration that left the list.
+          const listed = new Set(catalog.map((integration) => integration.id));
+          const kept = (value ?? []).filter((link) =>
+            listed.has(link.integration_id)
+          );
+          if (kept.length !== (value ?? []).length) onChange(kept);
+          return;
+        }
         setSeeded(true);
         onChange(
           catalog

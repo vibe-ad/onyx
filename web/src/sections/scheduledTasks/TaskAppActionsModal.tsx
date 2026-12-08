@@ -17,6 +17,11 @@ import PluginModalContent from "@/sections/plugins/PluginModalContent";
 import useUnsavedChangesGuard from "@/hooks/useUnsavedChangesGuard";
 import { UnsavedChangesModalContent } from "@/sections/modals/UnsavedChangesModal";
 
+/** A locked action can still run as Allow when the integration allows it. */
+function canAllow(action: TaskActionView): boolean {
+  return !action.locked || action.integration_policy === "allow";
+}
+
 interface TaskAppActionsModalProps {
   integration: TaskIntegrationView;
   settings: TaskActionSettings;
@@ -73,8 +78,12 @@ export default function TaskAppActionsModal({
         ...current.actions,
         ...Object.fromEntries(
           actions
-            .filter((action) => value !== "allow" || !action.locked)
-            .map((action) => [action.key, value])
+            .filter((action) => value !== "allow" || canAllow(action))
+            // A locked Allow runs as the integration setting, so it inherits.
+            .map((action) => [
+              action.key,
+              value === "allow" && action.locked ? "inherit" : value,
+            ])
         ),
       },
     }));
@@ -128,11 +137,7 @@ export default function TaskAppActionsModal({
                     <PolicyToggle
                       label={t("setAll")}
                       value={overall}
-                      disabledValues={
-                        runnable.some((action) => !action.locked)
-                          ? []
-                          : ["allow"]
-                      }
+                      disabledValues={runnable.some(canAllow) ? [] : ["allow"]}
                       onChange={(value) => choose(runnable, value)}
                     />
                   </Section>
@@ -206,7 +211,7 @@ interface ActionRowProps {
 
 function ActionRow({ action, value, onChange }: ActionRowProps) {
   const t = useTranslations("actionPolicies");
-  const tooltip = action.locked
+  const tooltip = !canAllow(action)
     ? t("lockedAllow")
     : action.description && action.description !== action.display_name
       ? action.description
@@ -233,7 +238,7 @@ function ActionRow({ action, value, onChange }: ActionRowProps) {
       <PolicyToggle
         label={t("actionSetting", { action: action.display_name })}
         value={value}
-        disabledValues={action.locked ? ["allow"] : []}
+        disabledValues={canAllow(action) ? [] : ["allow"]}
         onChange={onChange}
       />
     </Section>

@@ -1,5 +1,12 @@
 import { useState, type ReactElement } from "react";
-import { render, screen, setupUser, within } from "@tests/setup/test-utils";
+import {
+  act,
+  render,
+  screen,
+  setupUser,
+  waitFor,
+  within,
+} from "@tests/setup/test-utils";
 import TaskActionPolicies from "@/sections/scheduledTasks/TaskActionPolicies";
 import { SWR_KEYS } from "@/lib/swr-keys";
 import type {
@@ -337,4 +344,62 @@ it("warns when a linked integration cannot run", async () => {
   expect(
     screen.getByText("The task skips Linear because it cannot run now.")
   ).toBeVisible();
+});
+
+it("drops an integration that leaves the list on a refetch", async () => {
+  const user = setupUser();
+  const github = integrationView({ id: 8, name: "GitHub" });
+  mockData = [integrationView(), github];
+  render(<Form />, { swrConfig: { focusThrottleInterval: 0 } });
+  await screen.findByRole("switch", { name: "Enable GitHub for this task" });
+
+  mockData = [integrationView()];
+  act(() => {
+    window.dispatchEvent(new Event("focus"));
+  });
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("switch", { name: "Enable GitHub for this task" })
+    ).not.toBeInTheDocument()
+  );
+  await user.click(screen.getByRole("button", { name: "Save task" }));
+  expect(mockSave).toHaveBeenLastCalledWith([
+    {
+      integration_id: 7,
+      action_settings: { default: "inherit", actions: {} },
+    },
+  ]);
+});
+
+it("lets a locked action go back to an inherited Allow", async () => {
+  const user = setupUser();
+  mockData = [
+    integrationView({
+      actions: LINEAR_MCP.actions.map((action) => ({
+        ...action,
+        locked: true,
+      })),
+    }),
+  ];
+  await renderLoaded(<Form />);
+  await user.click(
+    screen.getByRole("button", { name: "Manage Linear actions" })
+  );
+  const search = within(
+    screen.getByRole("group", { name: "Setting for Search issues" })
+  );
+  await user.click(search.getByRole("button", { name: "Ask" }));
+  await user.click(search.getByRole("button", { name: "Allow" }));
+  expect(search.getByRole("button", { name: "Allow" })).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  await user.click(screen.getByRole("button", { name: "Save changes" }));
+  await user.click(screen.getByRole("button", { name: "Save task" }));
+  expect(mockSave).toHaveBeenLastCalledWith([
+    {
+      integration_id: 7,
+      action_settings: { default: "inherit", actions: { search: "inherit" } },
+    },
+  ]);
 });
