@@ -184,7 +184,7 @@ function CandidateRow({ integration, onReady, onRedirect }: CandidateRowProps) {
             {t("turnOn")}
           </Button>
         ) : needsAdmin(integration) ? (
-          <Text font="secondary-body" color="text-03">
+          <Text as="p" font="secondary-body" color="text-03">
             {t("askAdmin")}
           </Text>
         ) : connected ? null : (

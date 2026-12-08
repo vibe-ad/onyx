@@ -332,3 +332,23 @@ def test_a_run_skips_while_an_integration_needs_sign_in_and_notifies_once(
     second = get_run(db_session=db_session, run_id=run_once())
     assert second.status == ScheduledTaskRunStatus.SKIPPED
     assert sign_in_notices() == 1
+
+
+def test_a_run_skips_while_a_shared_sign_in_needs_an_admin(
+    db_session: Session, created: list[int], owner: User
+) -> None:
+    org_key = _mcp(db_session, created, published=True, needs_sign_in=True, shared=True)
+    task_id = _create(db_session, owner, [_link(org_key, {})])
+    run = insert_run(
+        db_session=db_session,
+        task_id=task_id,
+        trigger_source=ScheduledTaskTriggerSource.MANUAL_RUN_NOW,
+    )
+    db_session.commit()
+    run_scheduled_task_logic(run.id)
+    db_session.expire_all()
+
+    skipped = get_run(db_session=db_session, run_id=run.id)
+    assert skipped.status == ScheduledTaskRunStatus.SKIPPED
+    assert skipped.skip_reason == ScheduledTaskSkipReason.NEEDS_SIGN_IN
+    assert skipped.error_detail == f"Ask an admin to reconnect {org_key.name}."

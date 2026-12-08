@@ -94,15 +94,17 @@ jest.mock("@/sections/scheduledTasks/TaskActionPolicies", () => ({
   __esModule: true,
   default: function MockPolicies({
     onChange,
+    onRedirect,
     url,
   }: {
     onChange: (value: unknown[]) => void;
+    onRedirect?: (integrationId: number) => void;
     url: string;
   }) {
     const { useEffect } = jest.requireActual("react");
     mockPolicyUrls.push(url);
     useEffect(() => onChange([]), [onChange]);
-    return null;
+    return <button onClick={() => onRedirect?.(9)}>sign in in this tab</button>;
   },
 }));
 
@@ -353,4 +355,26 @@ it("restores the form that a sign-in redirect saved, once", async () => {
     JSON.stringify({ unit: "minutes", every: 15 })
   );
   expect(sessionStorage.getItem(draftKey("scheduledTask", "new"))).toBeNull();
+});
+
+it("saves the form before a sign-in leaves the page, without a leave warning", async () => {
+  const user = setupUser();
+  render(<ScheduledTaskEditor />);
+  await user.type(screen.getByTestId("scheduled-task-name"), "Digest");
+  await user.click(screen.getByRole("button", { name: "every 15 minutes" }));
+  await user.click(screen.getByRole("button", { name: "sign in in this tab" }));
+
+  expect(
+    JSON.parse(sessionStorage.getItem(draftKey("scheduledTask", "new")) ?? "")
+  ).toEqual({
+    name: "Digest",
+    prompt: "",
+    mode: "interval",
+    payload: { unit: "minutes", every: 15 },
+    integrations: { links: [], connectingId: 9 },
+  });
+  const unload = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(unload);
+  expect(unload.defaultPrevented).toBe(false);
+  sessionStorage.clear();
 });
