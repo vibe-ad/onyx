@@ -64,20 +64,20 @@ jest.mock("@/lib/languageModels/hooks", () => ({
           {
             id: 1,
             name: "shared-model",
-            is_visible: true,
+            is_enabled: true,
             max_input_tokens: null,
             supports_image_input: false,
             supports_reasoning: false,
-            effectiveDisplayName: "shared-model",
+            display_name: "shared-model",
           },
           {
             id: 3,
             name: "hidden-model",
-            is_visible: false,
+            is_enabled: false,
             max_input_tokens: null,
             supports_image_input: false,
             supports_reasoning: false,
-            effectiveDisplayName: "hidden-model",
+            display_name: "hidden-model",
           },
         ],
       },
@@ -102,7 +102,7 @@ jest.mock("@/lib/languageModels/components", () => {
     jest.requireActual<typeof import("@opal/components")>("@opal/components");
   interface MockSelectorProps {
     providers: Array<{
-      model_configurations: Array<{ id: number; effectiveDisplayName: string }>;
+      model_configurations: Array<{ id: number; display_name: string }>;
     }>;
     nullable?: boolean;
     onChange: (modelConfigurationId: number | null) => void;
@@ -117,7 +117,7 @@ jest.mock("@/lib/languageModels/components", () => {
         {providers.flatMap((provider) =>
           provider.model_configurations.map((mc) => (
             <Button key={mc.id} onClick={() => onChange(mc.id)}>
-              {`Choose ${mc.effectiveDisplayName}`}
+              {`Choose ${mc.display_name}`}
             </Button>
           ))
         )}

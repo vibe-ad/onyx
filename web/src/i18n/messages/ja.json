@@ -1282,8 +1282,8 @@
         "title": "チャット命名モデル"
       },
       "searchDecisionModel": {
-        "description": "回答に使う取得済みドキュメントと、追加するコンテキストの量を選びます。",
-        "title": "検索選択モデル"
+        "description": "回答に使う取得済みドキュメントと、追加するコンテキストの量を選びます。判定モデルは低コストで、ここでの使用をおすすめします。",
+        "title": "検索判定モデル"
       },
       "taskModels": {
         "loadFailed": "タスクモデルを読み込めませんでした",
@@ -1457,7 +1457,7 @@
         "description": "エージェントがチャットをまたいで各ユーザーの情報を記憶します。1 日に 1 回、チャットした各ユーザーのメモリを整理します。抜けている情報を追加し、重複をまとめ、古いメモを削除します。ユーザーは設定で自分のメモリを確認できます。"
       },
       "memoryDreamingModel": {
-        "description": "1 日に 1 回、各ユーザーのメモリを整理します。Haiku や Luna などの小さなモデルを使ってください。最先端モデルは 40〜80 倍のコストがかかります。",
+        "description": "1 日に 1 回、各ユーザーのメモリを整理します。Claude Haiku や GPT-6 Luna などの小さなモデルを使ってください。最先端モデルは 40〜80 倍のコストがかかります。",
         "title": "メモリモデル"
       }
     },
@@ -6183,9 +6183,6 @@
         "selfHosted": {
           "title": "セルフホストとカスタム"
         },
-        "decisions": {
-          "title": "判断"
-        },
         "voice": {
           "title": "音声"
         }
@@ -6245,6 +6242,10 @@
           },
           "validation": {
             "targetUriInvalid": "ターゲット URI は有効な URL である必要があります: /openai/v1/ の URL、または api-version クエリパラメータを含み、パスにデプロイ名または /openai/responses を含む URL"
+          },
+          "imageDeployment": {
+            "title": "画像デプロイ",
+            "description": "ターゲット URI は画像モデルのデプロイを指します。このプロバイダーの画像モデルはこのデプロイを使用します。"
           }
         },
         "bedrock": {
@@ -6671,8 +6672,7 @@
         },
         "editButton": {
           "ariaLabel": "{provider} を編集"
-        },
-        "defaultsFor": "次のデフォルトプロバイダー:"
+        }
       },
       "toasts": {
         "providerDeleteFailed": "プロバイダーを削除できませんでした：{message}",
@@ -6736,7 +6736,7 @@
             "lost": "ほかに選択されたチャットモデルがありません。チャットは無効になります。"
           },
           "imageGeneration": {
-            "lost": "ほかに接続されている画像モデルがありません。画像生成はオフになります。"
+            "lost": "他の画像モデルが選択されていません。画像生成はオフになります。"
           },
           "imageProcessing": {
             "lost": "ほかに選択されているビジョンモデルがありません。画像キャプションはオフになります。"
@@ -6756,6 +6756,9 @@
         "chat": {
           "empty": "チャットモデルが見つかりません。続行する前に、[AI プロバイダー]({url}) ページで設定してください。",
           "title": "チャット"
+        },
+        "decisions": {
+          "title": "判定"
         },
         "imageGeneration": {
           "empty": "画像モデルが見つかりません。続行する前に、[AI プロバイダー]({url}) ページで設定してください。",
@@ -14181,6 +14184,7 @@
       }
     },
     "modelSelectors": {
+      "noSupportedModels": "この機能に対応するモデルはありません。",
       "placeholder": "モデルを選択",
       "globalDefault": {
         "label": "グローバルデフォルト"
@@ -14358,9 +14362,9 @@
         "imageGeneration": "デフォルトの画像",
         "imageProcessing": "デフォルトの画像処理",
         "chatNaming": "デフォルトのチャット命名",
-        "searchSelection": "デフォルトの検索選択",
-        "memoryDreaming": "デフォルトのメモリ",
+        "searchSelection": "デフォルトの検索判定",
         "stt": "デフォルトの STT",
+        "memoryDreaming": "デフォルトのメモリ",
         "tts": "デフォルトの TTS"
       },
       "capabilities": {

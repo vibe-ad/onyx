@@ -1282,8 +1282,8 @@
         "title": "Modelo de nombres de chat"
       },
       "searchDecisionModel": {
-        "description": "Selecciona los documentos recuperados que usa una respuesta y cuánto contexto añadir.",
-        "title": "Modelo de selección de búsqueda"
+        "description": "Selecciona los documentos recuperados que usa una respuesta y cuánto contexto añadir. Un modelo de decisión es rentable y se recomienda aquí.",
+        "title": "Modelo de decisión de búsqueda"
       },
       "taskModels": {
         "loadFailed": "No se pudieron cargar los modelos de tareas",
@@ -1457,7 +1457,7 @@
         "description": "Permite que el agente recuerde datos de cada usuario entre chats. Una vez al día, ordena la memoria de cada usuario que chateó: añade datos que faltan, combina duplicados y elimina notas obsoletas. Los usuarios pueden ver su memoria en su configuración."
       },
       "memoryDreamingModel": {
-        "description": "Ordena la memoria de cada usuario una vez al día. Usa un modelo pequeño como Haiku o Luna: un modelo de frontera cuesta entre 40 y 80 veces más.",
+        "description": "Ordena la memoria de cada usuario una vez al día. Usa un modelo pequeño, como Claude Haiku o GPT-6 Luna. Un modelo de frontera cuesta entre 40 y 80 veces más.",
         "title": "Modelo de memoria"
       }
     },
@@ -6183,9 +6183,6 @@
         "selfHosted": {
           "title": "Autoalojados y personalizados"
         },
-        "decisions": {
-          "title": "Decisiones"
-        },
         "voice": {
           "title": "Voz"
         }
@@ -6245,6 +6242,10 @@
           },
           "validation": {
             "targetUriInvalid": "El URI de destino debe ser una URL válida: una URL /openai/v1/ o una URL con el parámetro de consulta api-version y, o bien un nombre de implementación en la ruta, o bien /openai/responses"
+          },
+          "imageDeployment": {
+            "title": "Implementación de imágenes",
+            "description": "El URI de destino apunta a una implementación de un modelo de imágenes. Los modelos de imágenes de este proveedor la usan."
           }
         },
         "bedrock": {
@@ -6671,8 +6672,7 @@
         },
         "editButton": {
           "ariaLabel": "Editar {provider}"
-        },
-        "defaultsFor": "Proveedor predeterminado de:"
+        }
       },
       "toasts": {
         "providerDeleteFailed": "No se pudo eliminar el proveedor: {message}",
@@ -6736,7 +6736,7 @@
             "lost": "No hay otro modelo de chat seleccionado. El chat se desactiva."
           },
           "imageGeneration": {
-            "lost": "No hay otro modelo de imagen conectado. La generación de imágenes se desactiva."
+            "lost": "No hay otro modelo de imagen seleccionado. La generación de imágenes se desactiva."
           },
           "imageProcessing": {
             "lost": "No hay otro modelo de visión seleccionado. La descripción de imágenes se desactiva."
@@ -6756,6 +6756,9 @@
         "chat": {
           "empty": "No se encontraron modelos de chat. Configura uno en la página [Proveedores de IA]({url}) antes de continuar.",
           "title": "Chat"
+        },
+        "decisions": {
+          "title": "Decisiones"
         },
         "imageGeneration": {
           "empty": "No se encontraron modelos de imagen. Configura uno en la página [Proveedores de IA]({url}) antes de continuar.",
@@ -14181,6 +14184,7 @@
       }
     },
     "modelSelectors": {
+      "noSupportedModels": "Ningún modelo admite esta función.",
       "placeholder": "Seleccionar modelo",
       "globalDefault": {
         "label": "Predeterminado global"
@@ -14358,9 +14362,9 @@
         "imageGeneration": "Imagen predeterminada",
         "imageProcessing": "Procesamiento de imágenes predeterminado",
         "chatNaming": "Nombres de chat predeterminados",
-        "searchSelection": "Selección de búsqueda predeterminada",
-        "memoryDreaming": "Memoria predeterminada",
+        "searchSelection": "Decisión de búsqueda predeterminada",
         "stt": "STT predeterminado",
+        "memoryDreaming": "Memoria predeterminada",
         "tts": "TTS predeterminado"
       },
       "capabilities": {

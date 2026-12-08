@@ -1282,8 +1282,8 @@
         "title": "Modell für Chat-Benennung"
       },
       "searchDecisionModel": {
-        "description": "Wählt die abgerufenen Dokumente aus, die eine Antwort verwendet, und wie viel Kontext hinzukommt.",
-        "title": "Suchauswahlmodell"
+        "description": "Wählt die abgerufenen Dokumente aus, die eine Antwort verwendet, und wie viel Kontext hinzukommt. Ein Entscheidungsmodell ist kostengünstig und wird hier empfohlen.",
+        "title": "Suchentscheidungsmodell"
       },
       "taskModels": {
         "loadFailed": "Aufgabenmodelle konnten nicht geladen werden",
@@ -1457,7 +1457,7 @@
         "description": "Der Agent merkt sich Fakten über jeden Benutzer über Chats hinweg. Einmal am Tag räumt er das Gedächtnis jedes Benutzers auf, der gechattet hat: Er ergänzt fehlende Fakten, führt Duplikate zusammen und entfernt veraltete Notizen. Benutzer sehen ihr Gedächtnis in ihren Einstellungen."
       },
       "memoryDreamingModel": {
-        "description": "Räumt einmal am Tag das Gedächtnis jedes Benutzers auf. Verwenden Sie ein kleines Modell wie Haiku oder Luna: Ein Frontier-Modell kostet 40- bis 80-mal mehr.",
+        "description": "Räumt einmal am Tag das Gedächtnis jedes Benutzers auf. Verwenden Sie ein kleines Modell wie Claude Haiku oder GPT-6 Luna. Ein Frontier-Modell kostet 40- bis 80-mal mehr.",
         "title": "Gedächtnismodell"
       }
     },
@@ -6183,9 +6183,6 @@
         "selfHosted": {
           "title": "Selbst gehostet & Benutzerdefiniert"
         },
-        "decisions": {
-          "title": "Entscheidungen"
-        },
         "voice": {
           "title": "Sprache"
         }
@@ -6245,6 +6242,10 @@
           },
           "validation": {
             "targetUriInvalid": "Die Ziel-URI muss eine gültige URL sein: eine /openai/v1/-URL oder eine URL mit dem Abfrageparameter api-version und entweder einem Bereitstellungsnamen im Pfad oder /openai/responses"
+          },
+          "imageDeployment": {
+            "title": "Bild-Deployment",
+            "description": "Der Ziel-URI verweist auf ein Deployment eines Bildmodells. Die Bildmodelle dieses Anbieters verwenden es."
           }
         },
         "bedrock": {
@@ -6671,8 +6672,7 @@
         },
         "editButton": {
           "ariaLabel": "{provider} bearbeiten"
-        },
-        "defaultsFor": "Standardanbieter für:"
+        }
       },
       "toasts": {
         "providerDeleteFailed": "Der Anbieter konnte nicht gelöscht werden: {message}",
@@ -6736,7 +6736,7 @@
             "lost": "Kein anderes Chatmodell ist ausgewählt. Der Chat wird deaktiviert."
           },
           "imageGeneration": {
-            "lost": "Kein anderes Bildmodell ist verbunden. Die Bildgenerierung wird deaktiviert."
+            "lost": "Kein anderes Bildmodell ist ausgewählt. Die Bildgenerierung wird deaktiviert."
           },
           "imageProcessing": {
             "lost": "Kein anderes Vision-Modell ist ausgewählt. Die Bildbeschreibung wird deaktiviert."
@@ -6756,6 +6756,9 @@
         "chat": {
           "empty": "Keine Chat-Modelle gefunden. Richten Sie zuerst eines auf der Seite [KI-Anbieter]({url}) ein, bevor Sie fortfahren.",
           "title": "Chat"
+        },
+        "decisions": {
+          "title": "Entscheidungen"
         },
         "imageGeneration": {
           "empty": "Keine Bild-Modelle gefunden. Richten Sie zuerst eines auf der Seite [KI-Anbieter]({url}) ein, bevor Sie fortfahren.",
@@ -14181,6 +14184,7 @@
       }
     },
     "modelSelectors": {
+      "noSupportedModels": "Keine Modelle unterstützen diese Funktion.",
       "placeholder": "Modell auswählen",
       "globalDefault": {
         "label": "Globaler Standard"
@@ -14358,9 +14362,9 @@
         "imageGeneration": "Standardbild",
         "imageProcessing": "Standard-Bildverarbeitung",
         "chatNaming": "Standard-Chatbenennung",
-        "searchSelection": "Standard-Suchauswahl",
-        "memoryDreaming": "Standard-Gedächtnis",
+        "searchSelection": "Standard-Suchentscheidung",
         "stt": "Standard-STT",
+        "memoryDreaming": "Standard-Gedächtnis",
         "tts": "Standard-TTS"
       },
       "capabilities": {

@@ -1282,8 +1282,8 @@
         "title": "Modelo de nomeação de chats"
       },
       "searchDecisionModel": {
-        "description": "Seleciona os documentos recuperados que uma resposta usa e quanto contexto adicionar.",
-        "title": "Modelo de seleção de pesquisa"
+        "description": "Seleciona os documentos recuperados que uma resposta usa e quanto contexto adicionar. Um modelo de decisão é econômico e é recomendado aqui.",
+        "title": "Modelo de decisão de pesquisa"
       },
       "taskModels": {
         "loadFailed": "Não foi possível carregar os modelos de tarefas",
@@ -1457,7 +1457,7 @@
         "description": "Permite que o agente lembre fatos sobre cada usuário entre chats. Uma vez por dia, ele organiza a memória de cada usuário que conversou: adiciona fatos que faltam, junta duplicatas e remove notas desatualizadas. Os usuários podem ver sua memória nas configurações."
       },
       "memoryDreamingModel": {
-        "description": "Organiza a memória de cada usuário uma vez por dia. Use um modelo pequeno como Haiku ou Luna: um modelo de ponta custa de 40 a 80 vezes mais.",
+        "description": "Organiza a memória de cada usuário uma vez por dia. Use um modelo pequeno, como Claude Haiku ou GPT-6 Luna. Um modelo de ponta custa de 40 a 80 vezes mais.",
         "title": "Modelo de memória"
       }
     },
@@ -6183,9 +6183,6 @@
         "selfHosted": {
           "title": "Auto-hospedados e personalizados"
         },
-        "decisions": {
-          "title": "Decisões"
-        },
         "voice": {
           "title": "Voz"
         }
@@ -6245,6 +6242,10 @@
           },
           "validation": {
             "targetUriInvalid": "O URI de destino deve ser uma URL válida: uma URL /openai/v1/ ou uma URL com o parâmetro de consulta api-version e um nome de implantação no caminho ou /openai/responses"
+          },
+          "imageDeployment": {
+            "title": "Implantação de imagens",
+            "description": "O URI de destino aponta para uma implantação de modelo de imagem. Os modelos de imagem deste provedor a usam."
           }
         },
         "bedrock": {
@@ -6671,8 +6672,7 @@
         },
         "editButton": {
           "ariaLabel": "Editar {provider}"
-        },
-        "defaultsFor": "Provedor padrão de:"
+        }
       },
       "toasts": {
         "providerDeleteFailed": "Falha ao excluir o provedor: {message}",
@@ -6736,7 +6736,7 @@
             "lost": "Nenhum outro modelo de chat está selecionado. O chat é desativado."
           },
           "imageGeneration": {
-            "lost": "Nenhum outro modelo de imagem está conectado. A geração de imagens é desativada."
+            "lost": "Nenhum outro modelo de imagem está selecionado. A geração de imagens é desativada."
           },
           "imageProcessing": {
             "lost": "Nenhum outro modelo de visão está selecionado. A legenda de imagens é desativada."
@@ -6756,6 +6756,9 @@
         "chat": {
           "empty": "Nenhum modelo de chat encontrado. Configure um na página [Provedores de IA]({url}) antes de continuar.",
           "title": "Chat"
+        },
+        "decisions": {
+          "title": "Decisões"
         },
         "imageGeneration": {
           "empty": "Nenhum modelo de imagem encontrado. Configure um na página [Provedores de IA]({url}) antes de continuar.",
@@ -14181,6 +14184,7 @@
       }
     },
     "modelSelectors": {
+      "noSupportedModels": "Nenhum modelo oferece suporte a este recurso.",
       "placeholder": "Selecionar modelo",
       "globalDefault": {
         "label": "Padrão global"
@@ -14358,9 +14362,9 @@
         "imageGeneration": "Imagem padrão",
         "imageProcessing": "Processamento de imagens padrão",
         "chatNaming": "Nomeação de chats padrão",
-        "searchSelection": "Seleção de pesquisa padrão",
-        "memoryDreaming": "Memória padrão",
+        "searchSelection": "Decisão de pesquisa padrão",
         "stt": "STT padrão",
+        "memoryDreaming": "Memória padrão",
         "tts": "TTS padrão"
       },
       "capabilities": {

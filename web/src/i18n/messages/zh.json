@@ -1282,8 +1282,8 @@
         "title": "聊天命名模型"
       },
       "searchDecisionModel": {
-        "description": "选择回答使用的检索文档，以及要添加多少上下文。",
-        "title": "搜索选择模型"
+        "description": "选择回答使用的检索文档，以及要添加多少上下文。决策模型成本较低，推荐在此使用。",
+        "title": "搜索决策模型"
       },
       "taskModels": {
         "loadFailed": "无法加载任务模型",
@@ -1457,7 +1457,7 @@
         "description": "让智能体在各次聊天之间记住每位用户的信息。每天一次，它会整理聊过天的每位用户的记忆：补充遗漏的信息、合并重复项并删除过时的笔记。用户可以在设置中查看自己的记忆。"
       },
       "memoryDreamingModel": {
-        "description": "每天整理一次每位用户的记忆。请使用 Haiku 或 Luna 等小型模型：前沿模型的成本高出 40 到 80 倍。",
+        "description": "每天整理一次每位用户的记忆。请使用 Claude Haiku 或 GPT-6 Luna 等小型模型。前沿模型的成本高出 40 到 80 倍。",
         "title": "记忆模型"
       }
     },
@@ -6183,9 +6183,6 @@
         "selfHosted": {
           "title": "自托管和自定义"
         },
-        "decisions": {
-          "title": "决策"
-        },
         "voice": {
           "title": "语音"
         }
@@ -6245,6 +6242,10 @@
           },
           "validation": {
             "targetUriInvalid": "目标 URI 必须是有效的 URL：/openai/v1/ URL，或带有 api-version 查询参数且路径中包含部署名称或 /openai/responses 的 URL"
+          },
+          "imageDeployment": {
+            "title": "图像部署",
+            "description": "目标 URI 指向图像模型部署。此提供商的图像模型将使用该部署。"
           }
         },
         "bedrock": {
@@ -6671,8 +6672,7 @@
         },
         "editButton": {
           "ariaLabel": "编辑 {provider}"
-        },
-        "defaultsFor": "以下用途的默认提供商："
+        }
       },
       "toasts": {
         "providerDeleteFailed": "删除提供商失败：{message}",
@@ -6736,7 +6736,7 @@
             "lost": "没有选中其他聊天模型。聊天将关闭。"
           },
           "imageGeneration": {
-            "lost": "没有其他已连接的图像模型。图像生成将关闭。"
+            "lost": "未选择其他图像模型。图像生成将关闭。"
           },
           "imageProcessing": {
             "lost": "没有选择其他视觉模型。图像描述将关闭。"
@@ -6756,6 +6756,9 @@
         "chat": {
           "empty": "未找到聊天模型。请先在 [AI 提供商]({url}) 页面中设置一个，然后再继续。",
           "title": "聊天"
+        },
+        "decisions": {
+          "title": "决策"
         },
         "imageGeneration": {
           "empty": "未找到图像模型。请先在 [AI 提供商]({url}) 页面中设置一个，然后再继续。",
@@ -14181,6 +14184,7 @@
       }
     },
     "modelSelectors": {
+      "noSupportedModels": "没有模型支持此功能。",
       "placeholder": "选择模型",
       "globalDefault": {
         "label": "全局默认"
@@ -14358,9 +14362,9 @@
         "imageGeneration": "默认图像",
         "imageProcessing": "默认图像处理",
         "chatNaming": "默认聊天命名",
-        "searchSelection": "默认搜索选择",
-        "memoryDreaming": "默认记忆",
+        "searchSelection": "默认搜索决策",
         "stt": "默认 STT",
+        "memoryDreaming": "默认记忆",
         "tts": "默认 TTS"
       },
       "capabilities": {

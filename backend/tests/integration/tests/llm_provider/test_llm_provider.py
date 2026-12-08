@@ -17,10 +17,14 @@ from onyx.llm.model_catalog import model_supports_chat
 from onyx.llm.model_name_parser import parse_litellm_model_name
 from onyx.llm.well_known_providers.llm_provider_options import (
     fetch_default_model_for_provider,
+    starter_display_name,
 )
 from onyx.server.manage.llm.models import ModelConfigurationUpsertRequest
 from tests.integration.common_utils.constants import API_SERVER_URL
 from tests.integration.common_utils.http_client import client
+from tests.integration.common_utils.managers.image_generation import (
+    ImageModelManager,
+)
 from tests.integration.common_utils.managers.llm_provider import LLMProviderManager
 from tests.integration.common_utils.managers.user import UserManager
 from tests.integration.common_utils.test_models import DATestUser
@@ -60,16 +64,9 @@ def assert_response_is_equivalent(
             model_key = f"{provider_name}/{model_key}"
         parsed = parse_litellm_model_name(model_key)
 
-        # Include region in display name for Bedrock cross-region models (matches from_model)
-        display_name = (
-            f"{parsed.display_name} ({parsed.region})"
-            if parsed.region
-            else parsed.display_name
-        )
-
         filled_with_max_input_tokens = ModelConfigurationUpsertRequest(
             name=req.name,
-            is_visible=req.is_visible,
+            is_enabled=req.is_enabled,
             max_input_tokens=req.max_input_tokens
             or get_max_input_tokens(model_name=req.name, model_provider=provider_name),
         )
@@ -94,10 +91,10 @@ def assert_response_is_equivalent(
             ],
             "is_recommended_default": req.name
             == fetch_default_model_for_provider(provider_name),
-            "display_name": display_name,
-            # Only the decision-model endpoint sets a display-name code.
-            "display_name_code": None,
-            "provider_display_name": parsed.provider_display_name,
+            # A model saved without a name stores none and shows its
+            # suggested name.
+            "display_name": None,
+            "starter_display_name": starter_display_name(provider_name, req.name),
             "vendor": parsed.vendor,
             "region": parsed.region,
             "version": parsed.version,
@@ -136,29 +133,29 @@ def assert_response_is_equivalent(
         (
             [
                 ModelConfigurationUpsertRequest(
-                    name="gpt-4", is_visible=True, max_input_tokens=4096
+                    name="gpt-4", is_enabled=True, max_input_tokens=4096
                 )
             ],
             [
                 ModelConfigurationUpsertRequest(
-                    name="gpt-4", is_visible=True, max_input_tokens=4096
+                    name="gpt-4", is_enabled=True, max_input_tokens=4096
                 )
             ],
         ),
         (
             [
-                ModelConfigurationUpsertRequest(name="gpt-4", is_visible=True),
-                ModelConfigurationUpsertRequest(name="gpt-6-sol", is_visible=True),
+                ModelConfigurationUpsertRequest(name="gpt-4", is_enabled=True),
+                ModelConfigurationUpsertRequest(name="gpt-6-sol", is_enabled=True),
             ],
             [
-                ModelConfigurationUpsertRequest(name="gpt-4", is_visible=True),
-                ModelConfigurationUpsertRequest(name="gpt-6-sol", is_visible=True),
+                ModelConfigurationUpsertRequest(name="gpt-4", is_enabled=True),
+                ModelConfigurationUpsertRequest(name="gpt-6-sol", is_enabled=True),
             ],
         ),
         # Test the case in which duplicate model-configuration are passed.
         (
-            [ModelConfigurationUpsertRequest(name="gpt-4", is_visible=True)] * 4,
-            [ModelConfigurationUpsertRequest(name="gpt-4", is_visible=True)],
+            [ModelConfigurationUpsertRequest(name="gpt-4", is_enabled=True)] * 4,
+            [ModelConfigurationUpsertRequest(name="gpt-4", is_enabled=True)],
         ),
     ],
 )
@@ -177,7 +174,7 @@ def test_create_llm_provider(
             "provider": LlmProviderNames.OPENAI,
             "api_key": "sk-000000000000000000000000000000000000000000000000",
             "model_configurations": [
-                model_configuration.model_dump()
+                model_configuration.model_dump(exclude_unset=True)
                 for model_configuration in model_configurations
             ],
             "is_public": True,
@@ -201,20 +198,20 @@ def test_create_llm_provider(
                 "gpt-4",
                 [
                     ModelConfigurationUpsertRequest(
-                        name="gpt-4", is_visible=True, max_input_tokens=4096
+                        name="gpt-4", is_enabled=True, max_input_tokens=4096
                     )
                 ],
             ),
             [
                 ModelConfigurationUpsertRequest(
-                    name="gpt-4", is_visible=True, max_input_tokens=4096
+                    name="gpt-4", is_enabled=True, max_input_tokens=4096
                 )
             ],
             (
                 "gpt-4",
-                [ModelConfigurationUpsertRequest(name="gpt-4", is_visible=True)],
+                [ModelConfigurationUpsertRequest(name="gpt-4", is_enabled=True)],
             ),
-            [ModelConfigurationUpsertRequest(name="gpt-4", is_visible=True)],
+            [ModelConfigurationUpsertRequest(name="gpt-4", is_enabled=True)],
         ),
         # Test the case where we insert 2 model-configurations, and then in the update the first,
         # we update one and delete the second.
@@ -222,29 +219,29 @@ def test_create_llm_provider(
             (
                 "gpt-4",
                 [
-                    ModelConfigurationUpsertRequest(name="gpt-4", is_visible=True),
+                    ModelConfigurationUpsertRequest(name="gpt-4", is_enabled=True),
                     ModelConfigurationUpsertRequest(
-                        name="gpt-6-sol", is_visible=True, max_input_tokens=4096
+                        name="gpt-6-sol", is_enabled=True, max_input_tokens=4096
                     ),
                 ],
             ),
             [
-                ModelConfigurationUpsertRequest(name="gpt-4", is_visible=True),
+                ModelConfigurationUpsertRequest(name="gpt-4", is_enabled=True),
                 ModelConfigurationUpsertRequest(
-                    name="gpt-6-sol", is_visible=True, max_input_tokens=4096
+                    name="gpt-6-sol", is_enabled=True, max_input_tokens=4096
                 ),
             ],
             (
                 "gpt-4",
                 [
                     ModelConfigurationUpsertRequest(
-                        name="gpt-4", is_visible=True, max_input_tokens=4096
+                        name="gpt-4", is_enabled=True, max_input_tokens=4096
                     )
                 ],
             ),
             [
                 ModelConfigurationUpsertRequest(
-                    name="gpt-4", is_visible=True, max_input_tokens=4096
+                    name="gpt-4", is_enabled=True, max_input_tokens=4096
                 )
             ],
         ),
@@ -272,7 +269,7 @@ def test_update_model_configurations(
             "provider": LlmProviderNames.OPENAI,
             "api_key": "sk-000000000000000000000000000000000000000000000000",
             "model_configurations": [
-                model_configuration.model_dump()
+                model_configuration.model_dump(exclude_unset=True)
                 for model_configuration in model_configurations
             ],
             "is_public": True,
@@ -306,7 +303,7 @@ def test_update_model_configurations(
             "provider": created_provider["provider"],
             "api_key": "sk-000000000000000000000000000000000000000000000001",
             "model_configurations": [
-                model_configuration.model_dump()
+                model_configuration.model_dump(exclude_unset=True)
                 for model_configuration in updated_model_configurations
             ],
             "is_public": True,
@@ -339,7 +336,7 @@ def test_update_model_configurations(
             "provider": created_provider["provider"],
             "api_key": "sk-000000000000000000000000000000000000000000000001",
             "model_configurations": [
-                model_configuration.model_dump()
+                model_configuration.model_dump(exclude_unset=True)
                 for model_configuration in updated_model_configurations
             ],
             "is_public": True,
@@ -360,12 +357,12 @@ def test_update_model_configurations(
     [
         [
             ModelConfigurationUpsertRequest(
-                name="gpt-4", is_visible=True, max_input_tokens=4096
+                name="gpt-4", is_enabled=True, max_input_tokens=4096
             )
         ],
         [
-            ModelConfigurationUpsertRequest(name="gpt-6-sol", is_visible=True),
-            ModelConfigurationUpsertRequest(name="gpt-4", is_visible=True),
+            ModelConfigurationUpsertRequest(name="gpt-6-sol", is_enabled=True),
+            ModelConfigurationUpsertRequest(name="gpt-4", is_enabled=True),
         ],
     ],
 )
@@ -383,7 +380,7 @@ def test_delete_llm_provider(
             "provider": LlmProviderNames.OPENAI,
             "api_key": "sk-000000000000000000000000000000000000000000000000",
             "model_configurations": [
-                model_configuration.model_dump()
+                model_configuration.model_dump(exclude_unset=True)
                 for model_configuration in model_configurations
             ],
             "is_public": True,
@@ -419,8 +416,8 @@ def test_delete_default_llm_provider_rejected(
             "api_key": "sk-000000000000000000000000000000000000000000000000",
             "model_configurations": [
                 ModelConfigurationUpsertRequest(
-                    name="gpt-6-luna", is_visible=True
-                ).model_dump()
+                    name="gpt-6-luna", is_enabled=True
+                ).model_dump(exclude_unset=True)
             ],
             "is_public": True,
             "groups": [],
@@ -466,8 +463,8 @@ def test_delete_non_default_llm_provider_with_default_set(
             "api_key": "sk-000000000000000000000000000000000000000000000000",
             "model_configurations": [
                 ModelConfigurationUpsertRequest(
-                    name="gpt-6-luna", is_visible=True
-                ).model_dump()
+                    name="gpt-6-luna", is_enabled=True
+                ).model_dump(exclude_unset=True)
             ],
             "is_public": True,
             "groups": [],
@@ -485,8 +482,8 @@ def test_delete_non_default_llm_provider_with_default_set(
             "api_key": "sk-000000000000000000000000000000000000000000000000",
             "model_configurations": [
                 ModelConfigurationUpsertRequest(
-                    name="gpt-6-sol", is_visible=True
-                ).model_dump()
+                    name="gpt-6-sol", is_enabled=True
+                ).model_dump(exclude_unset=True)
             ],
             "is_public": True,
             "groups": [],
@@ -535,8 +532,8 @@ def test_force_delete_default_llm_provider(
             "api_key": "sk-000000000000000000000000000000000000000000000000",
             "model_configurations": [
                 ModelConfigurationUpsertRequest(
-                    name="gpt-6-luna", is_visible=True
-                ).model_dump()
+                    name="gpt-6-luna", is_enabled=True
+                ).model_dump(exclude_unset=True)
             ],
             "is_public": True,
             "groups": [],
@@ -589,8 +586,8 @@ def test_delete_default_vision_provider_clears_vision_default(
             "api_key": "sk-000000000000000000000000000000000000000000000001",
             "model_configurations": [
                 ModelConfigurationUpsertRequest(
-                    name="gpt-6-luna", is_visible=True
-                ).model_dump()
+                    name="gpt-6-luna", is_enabled=True
+                ).model_dump(exclude_unset=True)
             ],
             "is_public": True,
             "groups": [],
@@ -610,9 +607,9 @@ def test_delete_default_vision_provider_clears_vision_default(
             "model_configurations": [
                 ModelConfigurationUpsertRequest(
                     name="gpt-6-sol",
-                    is_visible=True,
+                    is_enabled=True,
                     supports_image_input=True,
-                ).model_dump()
+                ).model_dump(exclude_unset=True)
             ],
             "is_public": True,
             "groups": [],
@@ -663,8 +660,8 @@ def test_duplicate_provider_name_allowed(reset: None) -> None:  # noqa: ARG001
         "api_key": "sk-000000000000000000000000000000000000000000000000",
         "model_configurations": [
             ModelConfigurationUpsertRequest(
-                name="gpt-6-luna", is_visible=True
-            ).model_dump()
+                name="gpt-6-luna", is_enabled=True
+            ).model_dump(exclude_unset=True)
         ],
         "is_public": True,
         "groups": [],
@@ -701,8 +698,8 @@ def test_rename_provider_allowed(reset: None) -> None:  # noqa: ARG001
         "api_key": "sk-000000000000000000000000000000000000000000000000",
         "model_configurations": [
             ModelConfigurationUpsertRequest(
-                name="gpt-6-luna", is_visible=True
-            ).model_dump()
+                name="gpt-6-luna", is_enabled=True
+            ).model_dump(exclude_unset=True)
         ],
         "is_public": True,
         "groups": [],
@@ -751,19 +748,19 @@ def test_model_visibility_preserved_on_edit(reset: None) -> None:  # noqa: ARG00
     model_configs = [
         ModelConfigurationUpsertRequest(
             name="gpt-6-sol",
-            is_visible=True,
+            is_enabled=True,
             max_input_tokens=None,
             supports_image_input=None,
         ),
         ModelConfigurationUpsertRequest(
             name="gpt-6-luna",
-            is_visible=True,
+            is_enabled=True,
             max_input_tokens=None,
             supports_image_input=None,
         ),
         ModelConfigurationUpsertRequest(
             name="gpt-4-turbo",
-            is_visible=False,
+            is_enabled=False,
             max_input_tokens=None,
             supports_image_input=None,
         ),
@@ -776,7 +773,9 @@ def test_model_visibility_preserved_on_edit(reset: None) -> None:  # noqa: ARG00
             "name": "test-visibility-provider",
             "provider": LlmProviderNames.OPENAI,
             "api_key": "sk-000000000000000000000000000000000000000000000000",
-            "model_configurations": [config.model_dump() for config in model_configs],
+            "model_configurations": [
+                config.model_dump(exclude_unset=True) for config in model_configs
+            ],
             "is_public": True,
             "groups": [],
             "personas": [],
@@ -788,7 +787,7 @@ def test_model_visibility_preserved_on_edit(reset: None) -> None:  # noqa: ARG00
     provider_data = _get_provider_by_id(admin_user, created_provider["id"])
     assert provider_data is not None
     visible_models = [
-        model for model in provider_data["model_configurations"] if model["is_visible"]
+        model for model in provider_data["model_configurations"] if model["is_enabled"]
     ]
     assert len(visible_models) == 2
     assert any(m["name"] == "gpt-6-sol" for m in visible_models)
@@ -797,19 +796,19 @@ def test_model_visibility_preserved_on_edit(reset: None) -> None:  # noqa: ARG00
     edit_configs_all_visible = [
         ModelConfigurationUpsertRequest(
             name="gpt-6-sol",
-            is_visible=True,
+            is_enabled=True,
             max_input_tokens=None,
             supports_image_input=None,
         ),
         ModelConfigurationUpsertRequest(
             name="gpt-6-luna",
-            is_visible=True,
+            is_enabled=True,
             max_input_tokens=None,
             supports_image_input=None,
         ),
         ModelConfigurationUpsertRequest(
             name="gpt-4-turbo",
-            is_visible=True,  # Now visible
+            is_enabled=True,  # Now visible
             max_input_tokens=None,
             supports_image_input=None,
         ),
@@ -824,7 +823,8 @@ def test_model_visibility_preserved_on_edit(reset: None) -> None:  # noqa: ARG00
             "provider": LlmProviderNames.OPENAI,
             "api_key": "sk-000000000000000000000000000000000000000000000000",
             "model_configurations": [
-                config.model_dump() for config in edit_configs_all_visible
+                config.model_dump(exclude_unset=True)
+                for config in edit_configs_all_visible
             ],
             "is_public": True,
             "groups": [],
@@ -836,7 +836,7 @@ def test_model_visibility_preserved_on_edit(reset: None) -> None:  # noqa: ARG00
     provider_data = _get_provider_by_id(admin_user, created_provider["id"])
     assert provider_data is not None
     visible_models = [
-        model for model in provider_data["model_configurations"] if model["is_visible"]
+        model for model in provider_data["model_configurations"] if model["is_enabled"]
     ]
     assert len(visible_models) == 3
 
@@ -844,19 +844,19 @@ def test_model_visibility_preserved_on_edit(reset: None) -> None:  # noqa: ARG00
     edit_configs_one_visible = [
         ModelConfigurationUpsertRequest(
             name="gpt-6-sol",
-            is_visible=True,  # Only this one visible
+            is_enabled=True,  # Only this one visible
             max_input_tokens=None,
             supports_image_input=None,
         ),
         ModelConfigurationUpsertRequest(
             name="gpt-6-luna",
-            is_visible=False,
+            is_enabled=False,
             max_input_tokens=None,
             supports_image_input=None,
         ),
         ModelConfigurationUpsertRequest(
             name="gpt-4-turbo",
-            is_visible=False,
+            is_enabled=False,
             max_input_tokens=None,
             supports_image_input=None,
         ),
@@ -871,7 +871,8 @@ def test_model_visibility_preserved_on_edit(reset: None) -> None:  # noqa: ARG00
             "provider": LlmProviderNames.OPENAI,
             "api_key": "sk-000000000000000000000000000000000000000000000000",
             "model_configurations": [
-                config.model_dump() for config in edit_configs_one_visible
+                config.model_dump(exclude_unset=True)
+                for config in edit_configs_one_visible
             ],
             "is_public": True,
             "groups": [],
@@ -884,7 +885,7 @@ def test_model_visibility_preserved_on_edit(reset: None) -> None:  # noqa: ARG00
     provider_data = _get_provider_by_id(admin_user, created_provider["id"])
     assert provider_data is not None
     visible_models = [
-        model for model in provider_data["model_configurations"] if model["is_visible"]
+        model for model in provider_data["model_configurations"] if model["is_enabled"]
     ]
     assert len(visible_models) == 1
     assert visible_models[0]["name"] == "gpt-6-sol"
@@ -892,19 +893,19 @@ def test_model_visibility_preserved_on_edit(reset: None) -> None:  # noqa: ARG00
     edit_configs_none_visible = [
         ModelConfigurationUpsertRequest(
             name="gpt-6-sol",
-            is_visible=False,
+            is_enabled=False,
             max_input_tokens=None,
             supports_image_input=None,
         ),
         ModelConfigurationUpsertRequest(
             name="gpt-6-luna",
-            is_visible=False,
+            is_enabled=False,
             max_input_tokens=None,
             supports_image_input=None,
         ),
         ModelConfigurationUpsertRequest(
             name="gpt-4-turbo",
-            is_visible=False,
+            is_enabled=False,
             max_input_tokens=None,
             supports_image_input=None,
         ),
@@ -918,7 +919,8 @@ def test_model_visibility_preserved_on_edit(reset: None) -> None:  # noqa: ARG00
             "provider": LlmProviderNames.OPENAI,
             "api_key": "sk-000000000000000000000000000000000000000000000000",
             "model_configurations": [
-                config.model_dump() for config in edit_configs_none_visible
+                config.model_dump(exclude_unset=True)
+                for config in edit_configs_none_visible
             ],
             "is_public": True,
             "groups": [],
@@ -930,7 +932,7 @@ def test_model_visibility_preserved_on_edit(reset: None) -> None:  # noqa: ARG00
     provider_data = _get_provider_by_id(admin_user, created_provider["id"])
     assert provider_data is not None
     visible_models = [
-        model for model in provider_data["model_configurations"] if model["is_visible"]
+        model for model in provider_data["model_configurations"] if model["is_enabled"]
     ]
     assert len(visible_models) == 0
 
@@ -939,7 +941,7 @@ def test_model_visibility_preserved_on_edit(reset: None) -> None:  # noqa: ARG00
     provider_data = _get_provider_by_id(admin_user, created_provider["id"])
     assert provider_data is not None
     visible_models = [
-        model for model in provider_data["model_configurations"] if model["is_visible"]
+        model for model in provider_data["model_configurations"] if model["is_enabled"]
     ]
     assert len(visible_models) == 1
     assert visible_models[0]["name"] == "gpt-6-sol"
@@ -1045,9 +1047,9 @@ def _validate_model_configurations(
     if expected_visible:
         for config in actual_configs:
             if config["name"] in expected_visible:
-                assert config["is_visible"] == expected_visible[config["name"]], (
+                assert config["is_enabled"] == expected_visible[config["name"]], (
                     f"Visibility mismatch for {config['name']}. "
-                    f"Expected: {expected_visible[config['name']]}, Actual: {config['is_visible']}"
+                    f"Expected: {expected_visible[config['name']]}, Actual: {config['is_enabled']}"
                 )
 
     if expected_image_support:
@@ -1133,11 +1135,11 @@ def test_default_model_persistence_and_update(
     model_configs = [
         ModelConfigurationUpsertRequest(
             name="gpt-4",
-            is_visible=True,
+            is_enabled=True,
         ),
         ModelConfigurationUpsertRequest(
             name="gpt-6-sol",
-            is_visible=True,
+            is_enabled=True,
         ),
     ]
 
@@ -1151,7 +1153,9 @@ def test_default_model_persistence_and_update(
             "name": provider_name,
             "provider": LlmProviderNames.OPENAI,
             "api_key": "sk-000000000000000000000000000000000000000000000000",
-            "model_configurations": [config.model_dump() for config in model_configs],
+            "model_configurations": [
+                config.model_dump(exclude_unset=True) for config in model_configs
+            ],
             "is_public": True,
             "groups": [],
             "personas": [],
@@ -1222,7 +1226,9 @@ def test_default_model_persistence_and_update(
             "name": provider_name,
             "provider": LlmProviderNames.OPENAI,
             "api_key": "sk-000000000000000000000000000000000000000000000000",
-            "model_configurations": [config.model_dump() for config in model_configs],
+            "model_configurations": [
+                config.model_dump(exclude_unset=True) for config in model_configs
+            ],
             "is_public": True,
             "groups": [],
             "personas": [],
@@ -1368,22 +1374,22 @@ def test_multiple_providers_default_switching(
     provider_1_configs = [
         ModelConfigurationUpsertRequest(
             name=shared_model_name,
-            is_visible=True,
+            is_enabled=True,
         ),
         ModelConfigurationUpsertRequest(
             name=provider_1_unique_model,
-            is_visible=True,
+            is_enabled=True,
         ),
     ]
 
     provider_2_configs = [
         ModelConfigurationUpsertRequest(
             name=shared_model_name,
-            is_visible=True,
+            is_enabled=True,
         ),
         ModelConfigurationUpsertRequest(
             name=provider_2_unique_model,
-            is_visible=True,
+            is_enabled=True,
         ),
     ]
 
@@ -1399,7 +1405,9 @@ def test_multiple_providers_default_switching(
             "name": provider_1_name,
             "provider": LlmProviderNames.OPENAI,
             "api_key": "sk-000000000000000000000000000000000000000000000001",
-            "model_configurations": [c.model_dump() for c in provider_1_configs],
+            "model_configurations": [
+                c.model_dump(exclude_unset=True) for c in provider_1_configs
+            ],
             "is_public": True,
             "groups": [],
             "personas": [],
@@ -1417,7 +1425,9 @@ def test_multiple_providers_default_switching(
             "name": provider_2_name,
             "provider": LlmProviderNames.OPENAI,
             "api_key": "sk-000000000000000000000000000000000000000000000002",
-            "model_configurations": [c.model_dump() for c in provider_2_configs],
+            "model_configurations": [
+                c.model_dump(exclude_unset=True) for c in provider_2_configs
+            ],
             "is_public": True,
             "groups": [],
             "personas": [],
@@ -1501,7 +1511,9 @@ def test_multiple_providers_default_switching(
             "name": provider_2_name,
             "provider": LlmProviderNames.OPENAI,
             "api_key": "sk-000000000000000000000000000000000000000000000002",
-            "model_configurations": [c.model_dump() for c in provider_2_configs],
+            "model_configurations": [
+                c.model_dump(exclude_unset=True) for c in provider_2_configs
+            ],
             "is_public": True,
             "groups": [],
             "personas": [],
@@ -1582,7 +1594,9 @@ def test_multiple_providers_default_switching(
             "name": provider_2_name,
             "provider": LlmProviderNames.OPENAI,
             "api_key": "sk-000000000000000000000000000000000000000000000002",
-            "model_configurations": [c.model_dump() for c in provider_2_configs],
+            "model_configurations": [
+                c.model_dump(exclude_unset=True) for c in provider_2_configs
+            ],
             "is_public": True,
             "groups": [],
             "personas": [],
@@ -1703,11 +1717,11 @@ def test_default_provider_and_vision_provider_selection(
     provider_1_configs = [
         ModelConfigurationUpsertRequest(
             name=provider_1_non_vision_model,
-            is_visible=True,
+            is_enabled=True,
         ),
         ModelConfigurationUpsertRequest(
             name=provider_1_vision_model,
-            is_visible=True,
+            is_enabled=True,
         ),
     ]
 
@@ -1715,12 +1729,12 @@ def test_default_provider_and_vision_provider_selection(
     provider_2_configs = [
         ModelConfigurationUpsertRequest(
             name=provider_2_vision_model_1,
-            is_visible=True,
+            is_enabled=True,
             supports_image_input=True,
         ),
         ModelConfigurationUpsertRequest(
             name=provider_2_vision_model_2,
-            is_visible=True,
+            is_enabled=True,
             supports_image_input=True,
         ),
     ]
@@ -1744,7 +1758,9 @@ def test_default_provider_and_vision_provider_selection(
             "name": provider_1_name,
             "provider": LlmProviderNames.OPENAI,
             "api_key": "sk-000000000000000000000000000000000000000000000001",
-            "model_configurations": [c.model_dump() for c in provider_1_configs],
+            "model_configurations": [
+                c.model_dump(exclude_unset=True) for c in provider_1_configs
+            ],
             "is_public": True,
             "groups": [],
             "personas": [],
@@ -1761,7 +1777,9 @@ def test_default_provider_and_vision_provider_selection(
             "name": provider_2_name,
             "provider": LlmProviderNames.OPENAI,
             "api_key": "sk-000000000000000000000000000000000000000000000002",
-            "model_configurations": [c.model_dump() for c in provider_2_configs],
+            "model_configurations": [
+                c.model_dump(exclude_unset=True) for c in provider_2_configs
+            ],
             "is_public": True,
             "groups": [],
             "personas": [],
@@ -1907,11 +1925,11 @@ def test_default_provider_is_not_default_vision_provider(
     model_configs = [
         ModelConfigurationUpsertRequest(
             name="gpt-4",
-            is_visible=True,
+            is_enabled=True,
         ),
         ModelConfigurationUpsertRequest(
             name="gpt-6-sol",
-            is_visible=True,
+            is_enabled=True,
         ),
     ]
 
@@ -1925,7 +1943,9 @@ def test_default_provider_is_not_default_vision_provider(
             "name": provider_name,
             "provider": LlmProviderNames.OPENAI,
             "api_key": "sk-000000000000000000000000000000000000000000000000",
-            "model_configurations": [c.model_dump() for c in model_configs],
+            "model_configurations": [
+                c.model_dump(exclude_unset=True) for c in model_configs
+            ],
             "is_public": True,
             "groups": [],
             "personas": [],
@@ -1974,60 +1994,6 @@ def test_default_provider_is_not_default_vision_provider(
     )
 
 
-def _get_all_image_gen_configs(admin_user: DATestUser) -> list[dict]:
-    """Utility function to fetch all image generation configs."""
-    response = client.get(
-        f"{API_SERVER_URL}/admin/image-generation/config",
-        headers=admin_user.headers,
-    )
-    assert response.status_code == 200
-    return response.json()
-
-
-def _create_image_gen_config(
-    admin_user: DATestUser,
-    image_provider_id: str,
-    model_name: str,
-    is_default: bool = False,
-) -> dict:
-    """Utility function to create an image generation config."""
-    response = client.post(
-        f"{API_SERVER_URL}/admin/image-generation/config",
-        headers=admin_user.headers,
-        json={
-            "image_provider_id": image_provider_id,
-            "model_name": model_name,
-            "provider": "openai",
-            "api_key": "sk-test-image-gen-key",
-            "is_default": is_default,
-        },
-    )
-    assert response.status_code == 200, (
-        f"Failed to create image gen config: {response.text}"
-    )
-    return response.json()
-
-
-def _set_image_gen_config_default(
-    admin_user: DATestUser, image_provider_id: str
-) -> None:
-    """Utility function to set an image generation config as default."""
-    response = client.post(
-        f"{API_SERVER_URL}/admin/image-generation/config/{image_provider_id}/default",
-        headers=admin_user.headers,
-    )
-    assert response.status_code == 200
-
-
-def _delete_image_gen_config(admin_user: DATestUser, image_provider_id: str) -> None:
-    """Utility function to delete an image generation config."""
-    response = client.delete(
-        f"{API_SERVER_URL}/admin/image-generation/config/{image_provider_id}",
-        headers=admin_user.headers,
-    )
-    assert response.status_code == 200
-
-
 def test_all_three_provider_types_no_mixup(reset: None) -> None:  # noqa: ARG001
     """
     Test that regular LLM providers, vision providers, and image generation providers
@@ -2036,14 +2002,9 @@ def test_all_three_provider_types_no_mixup(reset: None) -> None:  # noqa: ARG001
     This test verifies:
     1. Create a regular LLM provider and set as default
     2. Create a vision LLM provider and set as default vision
-    3. Create an image generation config (using clone mode from regular provider)
-    4. Set the image gen config as default
-    5. Verify all three are correctly identified:
-       - Regular provider: is_default_provider=True, is_default_vision_provider=None
-       - Vision provider: is_default_provider=None, is_default_vision_provider=True
-       - Image gen config: is_default=True (separate from LLM provider defaults)
-    6. Verify image gen config doesn't appear in LLM provider lists
-    7. Verify LLM providers don't appear in image gen config list
+    3. Select an image model on the regular provider and make it the default
+    4. Verify all three defaults are correctly identified
+    5. Verify the image model doesn't appear in chat model lists
     """
 
     admin_user = UserManager.create(name="admin_user")
@@ -2053,19 +2014,18 @@ def test_all_three_provider_types_no_mixup(reset: None) -> None:  # noqa: ARG001
 
     regular_provider_name = f"test-regular-provider-{uuid.uuid4()}"
     vision_provider_name = f"test-vision-provider-{uuid.uuid4()}"
-    image_gen_provider_id = f"test-image-gen-{uuid.uuid4()}"
 
     regular_model_configs = [
-        ModelConfigurationUpsertRequest(name="gpt-4", is_visible=True),
-        ModelConfigurationUpsertRequest(name="gpt-6-sol", is_visible=True),
+        ModelConfigurationUpsertRequest(name="gpt-4", is_enabled=True),
+        ModelConfigurationUpsertRequest(name="gpt-6-sol", is_enabled=True),
     ]
 
     vision_model_configs = [
         ModelConfigurationUpsertRequest(
-            name="gpt-4-vision-preview", is_visible=True, supports_image_input=True
+            name="gpt-4-vision-preview", is_enabled=True, supports_image_input=True
         ),
         ModelConfigurationUpsertRequest(
-            name="gpt-6-sol", is_visible=True, supports_image_input=True
+            name="gpt-6-sol", is_enabled=True, supports_image_input=True
         ),
     ]
 
@@ -2076,7 +2036,9 @@ def test_all_three_provider_types_no_mixup(reset: None) -> None:  # noqa: ARG001
             "name": regular_provider_name,
             "provider": LlmProviderNames.OPENAI,
             "api_key": "sk-000000000000000000000000000000000000000000000001",
-            "model_configurations": [c.model_dump() for c in regular_model_configs],
+            "model_configurations": [
+                c.model_dump(exclude_unset=True) for c in regular_model_configs
+            ],
             "is_public": True,
             "groups": [],
             "personas": [],
@@ -2095,7 +2057,9 @@ def test_all_three_provider_types_no_mixup(reset: None) -> None:  # noqa: ARG001
             "provider": LlmProviderNames.OPENAI,
             "api_key": "sk-000000000000000000000000000000000000000000000002",
             "default_model_name": "gpt-4-vision-preview",
-            "model_configurations": [c.model_dump() for c in vision_model_configs],
+            "model_configurations": [
+                c.model_dump(exclude_unset=True) for c in vision_model_configs
+            ],
             "is_public": True,
             "groups": [],
             "personas": [],
@@ -2108,11 +2072,12 @@ def test_all_three_provider_types_no_mixup(reset: None) -> None:  # noqa: ARG001
         vision_provider["id"], admin_user, "gpt-4-vision-preview"
     )
 
-    _create_image_gen_config(
-        admin_user=admin_user,
-        image_provider_id=image_gen_provider_id,
+    # Step 3: Select an image model on the regular provider, as the default
+    ImageModelManager.select(
+        llm_provider_id=regular_provider["id"],
         model_name="gpt-image-2.5-flare",
         is_default=True,
+        user_performing_action=admin_user,
     )
 
     admin_data = _get_providers_admin(admin_user)
@@ -2131,8 +2096,7 @@ def test_all_three_provider_types_no_mixup(reset: None) -> None:  # noqa: ARG001
     )
     _get_provider_by_name(providers, regular_provider_name)
 
-    image_gen_configs = _get_all_image_gen_configs(admin_user)
-
+    # Verify the regular provider is the default provider
     admin_regular_provider_data = _get_provider_by_name(
         providers, regular_provider_name
     )
@@ -2154,25 +2118,16 @@ def test_all_three_provider_types_no_mixup(reset: None) -> None:  # noqa: ARG001
         expected_visible={c.name: True for c in vision_model_configs},
     )
 
-    image_gen_config_data = next(
-        (
-            c
-            for c in image_gen_configs
-            if c["image_provider_id"] == image_gen_provider_id
-        ),
-        None,
-    )
-    assert image_gen_config_data is not None, "Image gen config not found"
-    assert image_gen_config_data["is_default"] is True, (
-        "Image gen config should be the default"
-    )
-    assert image_gen_config_data["model_name"] == "gpt-image-2.5-flare", (
-        "Image gen config should have correct model name"
-    )
+    # Verify the image model is the default image generation model
+    assert ImageModelManager.get_default(admin_user) == {
+        "provider_id": regular_provider["id"],
+        "model_name": "gpt-image-2.5-flare",
+    }
 
-    # Step 5: Verify no mixup - image gen providers don't appear in LLM provider lists
-    # Image gen provider should not appear in the list
-    assert image_gen_provider_id not in [p["name"] for p in providers]
+    # Step 5: Verify no mixup - the image model stays out of chat model lists
+    assert "gpt-image-2.5-flare" not in [
+        mc["name"] for mc in admin_regular_provider_data["model_configurations"]
+    ]
 
     basic_data = _get_providers_basic(basic_user)
     assert basic_data is not None
@@ -2210,10 +2165,6 @@ def test_all_three_provider_types_no_mixup(reset: None) -> None:  # noqa: ARG001
     # Step 7: Verify the counts are as expected
     # We should have at least 2 user-created providers (setup_postgres may add more)
     assert len(providers) >= 2
-    assert len(image_gen_configs) == 1
-
-    # Clean up: Delete the image gen config (to clean up the internal LLM provider)
-    _delete_image_gen_config(admin_user, image_gen_provider_id)
 
 
 def test_get_llm_provider_by_id(reset: None) -> None:  # noqa: ARG001
@@ -2227,7 +2178,7 @@ def test_get_llm_provider_by_id(reset: None) -> None:  # noqa: ARG001
             "name": str(uuid.uuid4()),
             "provider": LlmProviderNames.OPENAI,
             "api_key": "sk-000000000000000000000000000000000000000000000000",
-            "model_configurations": [{"name": "gpt-4", "is_visible": True}],
+            "model_configurations": [{"name": "gpt-4", "is_enabled": True}],
             "is_public": True,
             "groups": [],
         },
@@ -2268,8 +2219,8 @@ def test_keep_existing_models_preserves_unsent_models(
             "provider": LlmProviderNames.OPENAI,
             "api_key": "sk-000000000000000000000000000000000000000000000000",
             "model_configurations": [
-                {"name": "gpt-4", "is_visible": True},
-                {"name": "gpt-6-sol", "is_visible": True},
+                {"name": "gpt-4", "is_enabled": True},
+                {"name": "gpt-6-sol", "is_enabled": True},
             ],
             "is_public": True,
             "groups": [],
@@ -2286,7 +2237,7 @@ def test_keep_existing_models_preserves_unsent_models(
                 "id": provider_id,
                 "name": name,
                 "provider": LlmProviderNames.OPENAI,
-                "model_configurations": [{"name": "gpt-4", "is_visible": True}],
+                "model_configurations": [{"name": "gpt-4", "is_enabled": True}],
                 "is_public": True,
                 "groups": [],
                 "keep_existing_models": keep,

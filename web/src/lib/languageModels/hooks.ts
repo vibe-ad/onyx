@@ -2,7 +2,6 @@
 
 import { usePathname } from "@opal/navigation";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
 import useSWR, { type KeyedMutator } from "swr";
 import { errorHandlingFetcher } from "@/lib/fetcher";
 import { SWR_KEYS } from "@/lib/swr-keys";
@@ -14,7 +13,6 @@ import {
   LLMProviderResponse,
   LLMProviderView,
   ModelConfiguration,
-  ModelDisplayNameCode,
   WellKnownLLMProviderDescriptor,
 } from "@/lib/languageModels/types";
 import type {
@@ -26,53 +24,12 @@ import type {
   ModelPaging,
 } from "@/lib/languageModels/types";
 
-type ModelDisplayNameLabels = Record<ModelDisplayNameCode, string>;
-
-type DisplayNameFields = Pick<
-  ModelConfiguration,
-  "name" | "display_name" | "custom_display_name" | "display_name_code"
->;
-
-/** The one resolver for the name a model shows: the admin's name, then the
- *  translated name the API marks by code, then display_name, then name. */
-export function resolveModelDisplayName(
-  model: DisplayNameFields,
-  labels?: ModelDisplayNameLabels
-): string {
-  return (
-    model.custom_display_name ||
-    (model.display_name_code ? labels?.[model.display_name_code] : "") ||
-    model.display_name ||
-    model.name
-  );
-}
-
-function useModelDisplayNameLabels(): ModelDisplayNameLabels {
-  const t = useTranslations("admin.decisionModels.decisionModel");
-  const openAiDecisions = t("openAiDecisionsModelName");
-  return useMemo(
-    () => ({ openai_decisions: openAiDecisions }),
-    [openAiDecisions]
-  );
-}
-
-/** Resolves a name from a model's live fields, for form state whose
- *  effectiveDisplayName goes stale while the admin renames. */
-export function useModelDisplayName(): (model: DisplayNameFields) => string {
-  const labels = useModelDisplayNameLabels();
-  return useCallback(
-    (model: DisplayNameFields) => resolveModelDisplayName(model, labels),
-    [labels]
-  );
-}
-
 // ---------------------------------------------------------------------------
-// Raw API shapes — local to this module, never exposed to consumers.
-// The enrichment step below populates `effectiveDisplayName` before anything
-// leaves this file, so consumers always receive the full `ModelConfiguration`.
+// API shapes as fetched. A model's names come from the API as they are shown
+// (`display_name`, else `name`); nothing here resolves them.
 // ---------------------------------------------------------------------------
 
-type RawModelConfiguration = Omit<ModelConfiguration, "effectiveDisplayName">;
+type RawModelConfiguration = ModelConfiguration;
 
 type RawLLMProviderDescriptor = Omit<
   LLMProviderDescriptor,
@@ -270,37 +227,7 @@ function useModelPaging<P extends PageableProvider>(
   );
 }
 
-// Only the decision endpoint sends display_name_code, so only it passes labels.
-function enrichModelConfiguration(
-  mc: RawModelConfiguration,
-  labels?: ModelDisplayNameLabels
-): ModelConfiguration {
-  return { ...mc, effectiveDisplayName: resolveModelDisplayName(mc, labels) };
-}
-
-function enrichDescriptors(
-  providers: RawLLMProviderDescriptor[],
-  labels?: ModelDisplayNameLabels
-): LLMProviderDescriptor[] {
-  return providers.map((p) => ({
-    ...p,
-    model_configurations: p.model_configurations.map((mc) =>
-      enrichModelConfiguration(mc, labels)
-    ),
-  }));
-}
-
-function enrichViews(
-  providers: RawLLMProviderView[],
-  labels?: ModelDisplayNameLabels
-): LLMProviderView[] {
-  return providers.map((p) => ({
-    ...p,
-    model_configurations: p.model_configurations.map((mc) =>
-      enrichModelConfiguration(mc, labels)
-    ),
-  }));
-}
+// ---------------------------------------------------------------------------
 
 /**
  * The user-scoped provider request behind the public list hooks. Private:
@@ -343,10 +270,7 @@ function useLanguageModelsRequest(agentId?: number) {
     }
   );
 
-  const data = useMemo(
-    () => (raw ? { ...raw, providers: enrichDescriptors(raw.providers) } : raw),
-    [raw]
-  );
+  const data = raw;
   const modelPaging = useModelPaging(raw, mutate, agentId, "chat");
 
   return {
@@ -361,8 +285,7 @@ function useLanguageModelsRequest(agentId?: number) {
     isLoading: !error && !data,
     error,
     modelPaging,
-    // `mutate` resolves to the raw (unenriched) response, so callers must not
-    // read its result. Wrapping it keeps the revalidation without the lie.
+    // Wrapping `mutate` keeps the revalidation; callers never read its result.
     refetch: async (): Promise<void> => {
       await mutate();
     },
@@ -383,7 +306,7 @@ export function useLanguageModelsForAgent(agentId: number | undefined) {
 }
 
 /**
- * The user's providers trimmed to visible models that accept image input,
+ * The user's providers trimmed to enabled models that accept image input,
  * for captioning and other vision-only pickers. Providers left with no
  * such model are dropped.
  */
@@ -395,7 +318,7 @@ export function useVisionLanguageModels() {
         ?.map((provider) => ({
           ...provider,
           model_configurations: provider.model_configurations.filter(
-            (mc) => mc.is_visible && mc.supports_image_input
+            (mc) => mc.is_enabled && mc.supports_image_input
           ),
         }))
         .filter((provider) => provider.model_configurations.length > 0),
@@ -462,10 +385,7 @@ export function useAdminLanguageModels({
     }
   );
 
-  const data = useMemo(
-    () => (raw ? { ...raw, providers: enrichViews(raw.providers) } : raw),
-    [raw]
-  );
+  const data = raw;
   const modelPaging = useModelPaging(raw, mutate);
 
   return {
@@ -485,7 +405,8 @@ export function useAdminLanguageModels({
 }
 
 /** Every provider with every model, image models included, for a setting
- *  that picks an image model (`capabilities={["image"]}`). */
+ *  that picks an image model (`capabilities={["image"]}`), and the default
+ *  image model. */
 export function useAdminLanguageModelsWithImageModels() {
   const { data, error, mutate } = useSWR<
     LLMProviderResponse<RawLLMProviderView>,
@@ -493,11 +414,12 @@ export function useAdminLanguageModelsWithImageModels() {
   >(SWR_KEYS.adminLlmProvidersWithImageModels, errorHandlingFetcher, {
     revalidateOnFocus: false,
   });
-  const llmProviders = useMemo(
-    () => (data ? enrichViews(data.providers) : undefined),
-    [data]
-  );
-  return { llmProviders, error, refetch: mutate };
+  return {
+    llmProviders: data?.providers,
+    defaultImageGeneration: data?.default_image_generation ?? null,
+    error,
+    refetch: mutate,
+  };
 }
 
 /** One provider with every model, for the edit modals whose PUT replaces
@@ -513,12 +435,7 @@ export function useAdminLanguageModel(providerId: number | null) {
     { revalidateOnFocus: false }
   );
 
-  const llmProvider = useMemo(
-    () => (raw ? enrichViews([raw])[0] : undefined),
-    [raw]
-  );
-
-  return { llmProvider, isLoading, error };
+  return { llmProvider: raw, isLoading, error };
 }
 
 /**
@@ -551,21 +468,8 @@ export function useWellKnownLLMProvider(providerName: string) {
     }
   );
 
-  const data = useMemo(
-    () =>
-      raw
-        ? {
-            ...raw,
-            known_models: raw.known_models.map((mc) =>
-              enrichModelConfiguration(mc)
-            ),
-          }
-        : raw,
-    [raw]
-  );
-
   return {
-    wellKnownLLMProvider: data ?? null,
+    wellKnownLLMProvider: raw ?? null,
     isLoading,
     error,
   };
@@ -608,7 +512,7 @@ export function useLlmDefaults(): LlmDefaults {
   const hasAnyLlm = useMemo(
     () =>
       (llmProviders ?? []).some((p) =>
-        p.model_configurations.some((m) => m.is_visible)
+        p.model_configurations.some((m) => m.is_enabled)
       ),
     [llmProviders]
   );
@@ -617,7 +521,7 @@ export function useLlmDefaults(): LlmDefaults {
     () =>
       (llmProviders ?? []).some((p) =>
         p.model_configurations.some(
-          (m) => m.is_visible && m.supports_image_input
+          (m) => m.is_enabled && m.supports_image_input
         )
       ),
     [llmProviders]

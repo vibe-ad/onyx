@@ -27,6 +27,8 @@
  * With no options a ComboBox degrades to a plain input.
  */
 
+// The loading shimmer is TextLoader's rule.
+import "@opal/loaders/styles.css";
 import "@opal/components/inputs/dropdowns/single/styles.css";
 import React, { useContext, useMemo, useState, useId, useEffect } from "react";
 import { useOpalStrings } from "@opal/strings";
@@ -81,6 +83,7 @@ function SingleSelectFieldInner({
   mode = "closed",
   defaultOption,
   disabled = false,
+  loading = false,
   placeholder,
   "aria-label": ariaLabel,
   isError: externalIsError,
@@ -91,6 +94,7 @@ function SingleSelectFieldInner({
   separatorLabel,
   showOtherOptions = false,
   dropdownMaxHeight,
+  emptyText,
   search = false,
   onSearchChange,
   onReachEnd,
@@ -325,6 +329,8 @@ function SingleSelectFieldInner({
             aria-invalid={!isValid}
             aria-describedby={!isValid ? `${fieldId}-error` : undefined}
             readOnly={!typeIn}
+            // The spinner sits before the chevron; the field stays usable.
+            loading={loading}
             open={isOpen}
             // A Select shows the chosen option's icon; a ComboBox's text is
             // typed, so it shows only the search icon, when asked.
@@ -413,6 +419,7 @@ function SingleSelectFieldInner({
                 }
               : undefined
           }
+          emptyText={emptyText}
           value={effectiveValue}
           // A pick closes through `commit`; a re-pick unselects and stays open.
           closeOnSelect={false}

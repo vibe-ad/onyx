@@ -1,4 +1,5 @@
 import type { FunctionComponent } from "react";
+import { modelTitle } from "@/lib/languageModels/names";
 import type {
   SelectDivider,
   SelectOption,
@@ -54,7 +55,7 @@ export function llmOptionKey(option: {
 
 /**
  * Flattens an array of provider descriptors into a deduplicated list of
- * selectable model options. Hidden models require an existing selection or
+ * selectable model options. Disabled models require an existing selection or
  * an explicit admin opt-in.
  */
 /** Whether a model has any of `capabilities`. */
@@ -92,7 +93,7 @@ export type ProviderNamesResolver = (entry: ProviderEntry) => ProviderNames;
 export function buildLlmOptions(
   llmProviders: ModelOptionProvider[] | undefined,
   currentModelName?: string,
-  includeHiddenModels = false,
+  includeDisabledModels = false,
   providerNames?: ProviderNamesResolver,
   capabilities: readonly ModelCapability[] = ["chat"]
 ): LLMOption[] {
@@ -114,7 +115,9 @@ export function buildLlmOptions(
       .filter(
         (mc) =>
           hasModelCapability(mc, capabilities) &&
-          (includeHiddenModels || mc.is_visible || mc.name === currentModelName)
+          (includeDisabledModels ||
+            mc.is_enabled ||
+            mc.name === currentModelName)
       )
       .forEach((mc) => {
         const key =
@@ -130,7 +133,7 @@ export function buildLlmOptions(
             llmProvider.name || unnamedProviderLabel(llmProvider.provider),
           modelName: mc.name,
           modelConfigurationId: mc.id ?? null,
-          displayName: mc.effectiveDisplayName,
+          displayName: modelTitle(mc),
           vendor: mc.vendor || null,
           maxInputTokens: mc.max_input_tokens,
           region: mc.region || null,
@@ -238,7 +241,7 @@ export function findModelConfigId(
   return null;
 }
 
-/** The option behind a `model_configuration_id`, hidden models included. */
+/** The option behind a `model_configuration_id`, disabled models included. */
 export function findLlmOptionById(
   llmProviders: ModelOptionProvider[] | undefined,
   modelConfigurationId: number | null
@@ -265,16 +268,15 @@ export function findDefaultModelDisplayName(
 ): string | null {
   if (!defaultModel) return null;
   const provider = llmProviders?.find((p) => p.id === defaultModel.provider_id);
-  return (
-    provider?.model_configurations.find(
-      (mc) => mc.name === defaultModel.model_name
-    )?.effectiveDisplayName ?? null
+  const model = provider?.model_configurations.find(
+    (mc) => mc.name === defaultModel.model_name
   );
+  return model ? modelTitle(model) : null;
 }
 
 /**
  * Trims each provider's model list for a picker, dropping providers left
- * empty. Models an admin hid never show, except the current value (`keep`). The pure counterpart of the chat picker's own filtering, for a
+ * empty. Models an admin disabled never show, except the current value (`keep`). The pure counterpart of the chat picker's own filtering, for a
  * dumb select that renders whatever it is given.
  */
 export function filterModelConfigurations<T extends ModelOptionProvider>(
@@ -296,7 +298,7 @@ export function filterModelConfigurations<T extends ModelOptionProvider>(
       model_configurations: provider.model_configurations.filter((mc) =>
         keep !== null && mc.id === keep
           ? hasModelCapability(mc, keptCapabilities)
-          : mc.is_visible && hasModelCapability(mc, capabilities)
+          : mc.is_enabled && hasModelCapability(mc, capabilities)
       ),
     }))
     .filter((provider) => provider.model_configurations.length > 0);
@@ -319,24 +321,20 @@ export interface BuildModelSelectOptionsOptions {
   capabilities?: readonly ModelCapability[];
   /**
    * Group models under a foldable divider per provider (aggregators split
-   * per vendor, as the chat picker does). Off, or with a single group,
-   * the rows come flat: a lone header says nothing, and an admin can hide
-   * grouping workspace-wide. `labelSingleGroup` keeps a single group's
-   * header. Defaults to true.
+   * per vendor, as the chat picker does). Grouping applies only when the
+   * models left after the capability filter come from two or more providers:
+   * a single provider's models come flat. An admin can hide grouping
+   * workspace-wide. Defaults to true.
    */
   grouped?: boolean;
-  /**
-   * Keep a single group's header, unfoldable, for when other sections sit
-   * beside it and the rows need a label. Only applies when `grouped`.
-   */
-  labelSingleGroup?: boolean;
   /** `useProviderNames()`, for the provider group titles. */
   providerNames?: ProviderNamesResolver;
 }
 
 /**
- * Every model configuration given, as Opal options, each model a row with
- * its icon. Nothing is filtered here; callers trim the list first. A model
+ * The given providers' models with any of `capabilities`, as Opal options,
+ * each model a row with its icon. A provider with no such model is left out.
+ * Visibility is not filtered here; callers trim the list first. A model
  * without a configuration id cannot be chosen by id, so it is left out.
  */
 export function buildModelSelectOptions(
@@ -344,13 +342,19 @@ export function buildModelSelectOptions(
   {
     grouped = true,
     providerNames,
-    labelSingleGroup = false,
     capabilities = ["chat"],
   }: BuildModelSelectOptionsOptions = {}
 ): SelectOptions {
-  const dividers: SelectDivider[] = groupLlmOptions(
-    buildLlmOptions(providers, undefined, true, providerNames, capabilities)
-  )
+  const llmOptions = buildLlmOptions(
+    providers,
+    undefined,
+    true,
+    providerNames,
+    capabilities
+  ).filter((option) => option.modelConfigurationId != null);
+  const providerCount = new Set(llmOptions.map((option) => option.providerId))
+    .size;
+  const dividers: SelectDivider[] = groupLlmOptions(llmOptions)
     .map((group) => ({
       title: group.displayName,
       foldable: true,
@@ -370,10 +374,6 @@ export function buildModelSelectOptions(
       ),
     }))
     .filter((divider) => divider.options.length > 0);
-  if (grouped && dividers.length > 1) return dividers;
-  const [only] = dividers;
-  if (grouped && labelSingleGroup && dividers.length === 1 && only?.title) {
-    return [{ title: only.title, options: only.options }];
-  }
+  if (grouped && providerCount > 1) return dividers;
   return dividers.flatMap((divider) => divider.options);
 }

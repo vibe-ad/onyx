@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import { modelTitle } from "@/lib/languageModels/names";
 import type { IconFunctionComponent } from "@opal/types";
 import { SvgCpu } from "@opal/icons";
 import { MinimalAgent } from "@/lib/agents/types";
@@ -46,7 +47,7 @@ export function hasVisibleLLMModel(
 ): boolean {
   return (
     llmProviders?.some((provider) =>
-      provider.model_configurations.some((model) => model.is_visible)
+      provider.model_configurations.some((model) => model.is_enabled)
     ) ?? false
   );
 }
@@ -60,13 +61,13 @@ export function getFinalLLM(
   const defaultProvider = defaultText
     ? llmProviders.find((p) => p.id === defaultText.provider_id)
     : llmProviders.find((p) =>
-        p.model_configurations.some((m) => m.is_visible)
+        p.model_configurations.some((m) => m.is_enabled)
       );
 
   let provider = defaultProvider?.provider || "";
   let model =
     defaultText?.model_name ||
-    defaultProvider?.model_configurations.find((m) => m.is_visible)?.name ||
+    defaultProvider?.model_configurations.find((m) => m.is_enabled)?.name ||
     "";
 
   if (agent) {
@@ -205,7 +206,7 @@ export function getDisplayName(
     const mc = p.model_configurations.find(
       (m) => m.id === agent.default_model_configuration_id
     );
-    if (mc) return mc.effectiveDisplayName;
+    if (mc) return modelTitle(mc);
   }
   return undefined;
 }
@@ -299,6 +300,17 @@ export function sectionProductName(
         ? entry.decisionProductName
         : undefined;
   return sectionName || productName;
+}
+
+/**
+ * Whether a row of `purpose` holds every model its type offers: the type's
+ * one merged provider (OpenAI's chat row, Zoom's voice row).
+ */
+export function holdsAllModels(
+  providerName: string,
+  purpose: LLMProviderPurpose
+): boolean {
+  return getProvider(providerName).mergedPurpose === purpose;
 }
 
 /**

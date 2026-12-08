@@ -1,5 +1,6 @@
 "use client";
 
+import { modelTitle } from "@/lib/languageModels/names";
 import React, { useState, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Popover, SelectButton } from "@opal/components";
@@ -32,7 +33,7 @@ export interface ModelSelectorProps {
   /** Pages in the models a host-supplied `providerOptions` list left out.
    *  Ignored when the selector fetches its own list, which pages itself. */
   modelPaging?: ModelPaging;
-  includeHiddenModels?: boolean;
+  includeDisabledModels?: boolean;
   requiresImageInput?: boolean;
 
   /**
@@ -70,7 +71,7 @@ export default function ModelSelector({
   agentId,
   providerOptions,
   modelPaging: modelPagingProp,
-  includeHiddenModels = false,
+  includeDisabledModels = false,
   requiresImageInput,
   renderTrigger,
   temperatureManager,
@@ -113,7 +114,7 @@ export default function ModelSelector({
     return {
       provider: provider.provider,
       modelName: mc.name,
-      displayName: mc.effectiveDisplayName,
+      displayName: modelTitle(mc),
     };
   }
   const currentOption = resolveCurrentOption();
@@ -128,7 +129,7 @@ export default function ModelSelector({
     return {
       provider: provider.provider,
       modelName: mc.name,
-      displayName: mc.custom_display_name ?? mc.display_name ?? mc.name,
+      displayName: modelTitle(mc),
     };
   }
   const defaultModelOption = resolveDefaultModelOption();
@@ -146,11 +147,12 @@ export default function ModelSelector({
     const provider = globalProviderOptions.find(
       (option) => option.id === globalDefaultText.provider_id
     );
-    return (
-      provider?.model_configurations.find(
-        (model) => model.name === globalDefaultText.model_name
-      )?.effectiveDisplayName ?? null
-    );
+    return (() => {
+      const model = provider?.model_configurations.find(
+        (candidate) => candidate.name === globalDefaultText.model_name
+      );
+      return model ? modelTitle(model) : null;
+    })();
   }
   const globalDefaultDisplayName = resolveGlobalDefaultDisplayName();
 
@@ -200,7 +202,7 @@ export default function ModelSelector({
             providerOptions === undefined ? fetchedModelPaging : modelPagingProp
           }
           isLoading={isLoading}
-          includeHiddenModels={includeHiddenModels}
+          includeDisabledModels={includeDisabledModels}
           requiresImageInput={requiresImageInput}
           onSelect={handleSelect}
           isSelected={isSelected}

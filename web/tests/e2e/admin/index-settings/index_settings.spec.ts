@@ -27,9 +27,9 @@ const DEFAULT_VISION_API = "**/api/admin/llm/default-vision";
 interface TestModelConfiguration {
   id: number | null;
   name: string;
-  custom_display_name?: string | null;
   display_name?: string | null;
-  is_visible: boolean;
+  starter_display_name?: string | null;
+  is_enabled: boolean;
   [key: string]: unknown;
 }
 
@@ -102,13 +102,13 @@ function getVisibleLlmModels(
 ): TestModelConfiguration[] {
   return response.providers.flatMap((provider) =>
     provider.model_configurations.filter(
-      (model) => model.is_visible && model.id !== null
+      (model) => model.is_enabled && model.id !== null
     )
   );
 }
 
 function modelDisplayName(model: TestModelConfiguration): string {
-  return model.custom_display_name || model.display_name || model.name;
+  return model.display_name || model.starter_display_name || model.name;
 }
 
 // Legacy self-hosted models are not rendered unless current, so the first
@@ -372,7 +372,7 @@ test.describe("Index Settings: contextual LLM updates @exclusive", () => {
         ...baseModel,
         id: baseModel.id! + 3000000 + i,
         name: `scroll-test-model-${i}`,
-        custom_display_name: `Scroll test model ${i}`,
+        display_name: `Scroll test model ${i}`,
       })
     );
     const selected = longTail[longTail.length - 1]!;
@@ -433,7 +433,7 @@ test.describe("Index Settings: contextual LLM updates @exclusive", () => {
       ...currentContextualModel,
       id: currentContextualModel.id! + 1000000,
       name: "forward-only-test-model",
-      custom_display_name: "Forward-only test model",
+      display_name: "Forward-only test model",
     };
     const mockedLlmProviderResponse: TestLlmProviderResponse = {
       ...llmProviderResponse,
@@ -624,8 +624,8 @@ async function mockImageProcessing(
     ...baseModel,
     id: baseModel.id! + 2000000,
     name: "vision-test-model",
-    custom_display_name: "Vision test model",
-    is_visible: true,
+    display_name: "Vision test model",
+    is_enabled: true,
     supports_image_input: true,
   };
   const nextContextualModel: TestModelConfiguration | null =
@@ -635,7 +635,7 @@ async function mockImageProcessing(
           ...baseModel,
           id: baseModel.id! + 1000000,
           name: "forward-only-test-model",
-          custom_display_name: "Forward-only test model",
+          display_name: "Forward-only test model",
         };
   const firstProvider = llmProviderResponse.providers[0];
   // SAFETY: the admin provider listing always carries a numeric id per
