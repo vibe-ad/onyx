@@ -6,7 +6,7 @@ runs in with_bounded_lock_wait, so a long scheduled_task writer cannot queue
 the dispatcher behind the brief ACCESS EXCLUSIVE lock.
 
 Revision ID: 9ee3f40357ed
-Revises: fdd2317444f2
+Revises: a4c7e1f93b20
 Create Date: 2026-12-08 22:10:00.000000
 
 """
@@ -19,7 +19,7 @@ from onyx.db.engine.migration_lock_wait import with_bounded_lock_wait
 
 # revision identifiers, used by Alembic.
 revision = "9ee3f40357ed"
-down_revision = "fdd2317444f2"
+down_revision = "a4c7e1f93b20"
 branch_labels = None
 depends_on = None
 
