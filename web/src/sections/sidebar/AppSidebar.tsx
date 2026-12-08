@@ -38,6 +38,7 @@ import type { Project } from "@/lib/projects/types";
 import { SidebarLoader } from "@opal/loaders";
 import { SidebarLayouts } from "@opal/layouts";
 import BrandedSidebarHeader from "@/sections/sidebar/BrandedSidebarHeader";
+import GettingStartedFooter from "@/sections/playground-onboarding/GettingStartedFooter";
 import { Button as OpalButton, Text } from "@opal/components";
 import { cn } from "@opal/utils";
 import { DRAG_TYPES, LOCAL_STORAGE_KEYS } from "@/lib/sidebar/constants";
@@ -496,6 +497,7 @@ export default function AppSidebar() {
                 </DndContext>
               </>
             </SidebarLayouts.Body>
+            <GettingStartedFooter />
           </>
         )}
       </SidebarLayouts.Root>

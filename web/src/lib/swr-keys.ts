@@ -99,6 +99,7 @@ export const SWR_KEYS = {
 
   // ── Onboarding (Playground) ───────────────────────────────────────────────
   playgroundOnboarding: "/api/playground/onboarding",
+  playgroundChecklist: "/api/playground/onboarding/checklist",
 
   // ── Settings ──────────────────────────────────────────────────────────────
   settings: "/api/settings",
