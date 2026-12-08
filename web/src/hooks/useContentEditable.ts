@@ -143,6 +143,14 @@ export function useContentEditable({
   }, []);
 
   useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     if (!pasteTilesEnabled) return;
 
     function handleSelectionChange() {

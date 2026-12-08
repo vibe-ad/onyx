@@ -145,8 +145,7 @@ export interface AppInputBarProps {
   /** What a link puts in a new chat's composer: a message and the skills it
    * picks, as from the `@` menu. It fills the composer once the composer
    * takes input and the menu offers each picked skill, unless the user typed
-   * first, and it never loads
-   * or saves the chat's draft. */
+   * first. It never loads or saves the chat's draft. */
   initialContent?: ComposedMessage | null;
   stopGenerating: () => void;
   onSubmit: (submission: ComposerSubmission) => void;

@@ -20,6 +20,12 @@ export class CustomizePage {
     });
   }
 
+  /** The tab's page title. The labelled title block also holds the
+   * description, so match the heading. */
+  title(tab: CustomizeTab): Locator {
+    return this.page.getByRole("heading", { level: 1, name: tab, exact: true });
+  }
+
   /** Opens a tab on a filter. Discover leaves out what the user created;
    * "mine" (Created by you) shows only that. */
   async goto(
@@ -29,9 +35,7 @@ export class CustomizePage {
     await this.page.goto(
       `/app/customize/${tab.toLowerCase()}${filter === "mine" ? "?filter=mine" : ""}`
     );
-    await expect(
-      this.page.getByRole("heading", { level: 1, name: tab, exact: true })
-    ).toBeVisible();
+    await expect(this.title(tab)).toBeVisible();
   }
 
   /** Opens a tab and waits for its list, so a next click does not race the
@@ -42,9 +46,7 @@ export class CustomizePage {
       new RegExp(`/app/customize/${tab.toLowerCase()}$`)
     );
     // The URL changes before the page renders; the title shows the new tab.
-    await expect(
-      this.page.getByRole("heading", { level: 1, name: tab, exact: true })
-    ).toBeVisible();
+    await expect(this.title(tab)).toBeVisible();
     await expect(this.searchInput).toBeVisible();
   }
 
