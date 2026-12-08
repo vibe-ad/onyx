@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import {
+  InputSingleSelect,
   SearchableTable,
   Text,
   type BadgeProps,
@@ -61,8 +62,46 @@ export function AdminNameCell({
           badge={badge}
           titleMaxLines={1}
           descriptionMaxLines={1}
+          descriptionOverflowTooltip={false}
         />
       </div>
     </Section>
   );
 }
+
+interface AdminSourceFilterProps {
+  /** The filter's accessible name, such as "Filter by source". */
+  label: string;
+  /** The option that shows every row, such as "All sources". */
+  allLabel: string;
+  /** The chosen value, or null for all. */
+  value: string | null;
+  /** The values the rows can have, in order. */
+  options: { value: string; title: string }[];
+  onChange: (value: string | null) => void;
+  disabled?: boolean;
+}
+
+/** A single-value filter of an admin table, beside its group filter. */
+export function AdminSourceFilter({
+  label,
+  allLabel,
+  value,
+  options,
+  onChange,
+  disabled,
+}: AdminSourceFilterProps) {
+  return (
+    <InputSingleSelect
+      aria-label={label}
+      placeholder={allLabel}
+      value={value ?? ALL}
+      defaultOption={ALL}
+      disabled={disabled}
+      options={[{ value: ALL, title: allLabel }, ...options]}
+      onValueChange={(next) => onChange(next === ALL ? null : next)}
+    />
+  );
+}
+
+const ALL = "all";
