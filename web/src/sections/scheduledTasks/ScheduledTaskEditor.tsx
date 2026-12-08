@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import useSWR, { mutate } from "swr";
 import { useFormatter, useTranslations } from "next-intl";
 import {
@@ -15,7 +15,9 @@ import { InputVertical, Section, SettingsLayouts, toast } from "@opal/layouts";
 import { SvgClock } from "@opal/icons";
 import { useNavigation, useSearchParams } from "@opal/navigation";
 import ScheduleEditor from "@/sections/scheduledTasks/ScheduleEditor";
-import TaskActionPolicies from "@/sections/scheduledTasks/TaskActionPolicies";
+import TaskActionPolicies, {
+  type RestoredIntegrations,
+} from "@/sections/scheduledTasks/TaskActionPolicies";
 import { scheduleError } from "@/lib/scheduledTasks/schedule";
 import type {
   EditorMode,
@@ -43,6 +45,7 @@ import { Breadcrumb } from "@/sections/customize/CustomizePanel";
 import { useTasksCrumb } from "@/sections/scheduledTasks/useTasksCrumb";
 import UnsavedChangesModal from "@/sections/modals/UnsavedChangesModal";
 import useUnsavedChangesGuard from "@/hooks/useUnsavedChangesGuard";
+import { clearDraft, draftKey, readDraft, writeDraft } from "@/hooks/useDraft";
 
 // The limits of the scheduled-task API.
 const NAME_MAX_CHARS = 200;
@@ -64,6 +67,16 @@ const DEFAULT_SCHEDULE: { mode: EditorMode; payload: EditorPayload } = {
 };
 
 /** A new task's starting values, from a suggestion. */
+/** The form as a sign-in redirect left it, kept in session storage until
+ * the sign-in returns to the editor. */
+interface RedirectDraft {
+  name: string;
+  prompt: string;
+  mode: EditorMode;
+  payload: EditorPayload;
+  integrations: RestoredIntegrations;
+}
+
 interface TaskDraft {
   name: string;
   prompt: string;
@@ -138,14 +151,21 @@ function TaskForm({ task, draft }: TaskFormProps) {
   const scheduleReadOnly =
     task !== undefined && (decoded === null || task.status === "COMPLETED");
   const initial = decoded ?? DEFAULT_SCHEDULE;
+  const redirectDraftKey = draftKey("scheduledTask", task?.id ?? "new");
+  const [restored] = useState(() => readDraft<RedirectDraft>(redirectDraftKey));
+  useEffect(() => clearDraft(redirectDraftKey), [redirectDraftKey]);
+  const start =
+    restored && !scheduleReadOnly
+      ? { mode: restored.mode, payload: restored.payload }
+      : initial;
   // The values a save would change, as the form mounted; a suggestion's
   // are not edits yet.
   const [baseName] = useState(() => task?.name ?? draft?.name ?? "");
   const [basePrompt] = useState(() => task?.prompt ?? draft?.prompt ?? "");
-  const [name, setName] = useState(baseName);
-  const [prompt, setPrompt] = useState(basePrompt);
-  const [mode, setMode] = useState<EditorMode>(initial.mode);
-  const [payload, setPayload] = useState<EditorPayload>(initial.payload);
+  const [name, setName] = useState(restored?.name ?? baseName);
+  const [prompt, setPrompt] = useState(restored?.prompt ?? basePrompt);
+  const [mode, setMode] = useState<EditorMode>(start.mode);
+  const [payload, setPayload] = useState<EditorPayload>(start.payload);
   const [integrations, setIntegrations] = useState<
     TaskIntegrationLink[] | null
   >(null);
@@ -185,6 +205,23 @@ function TaskForm({ task, draft }: TaskFormProps) {
     scheduleChanged ||
     JSON.stringify(integrations) !== JSON.stringify(initialIntegrations);
   const unsaved = useUnsavedChangesGuard({ isDirty: dirty && !saving });
+
+  // A blocked sign-in tab moves the sign-in to this page, so the form waits
+  // in session storage for the sign-in to return here.
+  function keepDraftForRedirect(connectingId: number) {
+    writeDraft<RedirectDraft>(
+      redirectDraftKey,
+      {
+        name,
+        prompt,
+        mode,
+        payload,
+        integrations: { links: integrations ?? [], connectingId },
+      },
+      () => false
+    );
+    unsaved.allowUnload();
+  }
 
   function changeSchedule(nextMode: EditorMode, next: EditorPayload) {
     setMode(nextMode);
@@ -406,6 +443,8 @@ function TaskForm({ task, draft }: TaskFormProps) {
               : SWR_KEYS.chatScheduledTaskCatalog
           }
           problems={task?.integration_problems}
+          restored={restored?.integrations}
+          onRedirect={keepDraftForRedirect}
         />
       </SettingsLayouts.Body>
       <UnsavedChangesModal

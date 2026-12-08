@@ -27,6 +27,13 @@ import ActionPoliciesLoadError from "@/sections/scheduledTasks/ActionPoliciesLoa
 import TaskConnectIntegrationsModal from "@/sections/scheduledTasks/TaskConnectIntegrationsModal";
 import { useIntegrationProblemText } from "@/sections/scheduledTasks/useIntegrationProblems";
 
+/** The integrations of a form that a sign-in redirect left. */
+export interface RestoredIntegrations {
+  links: TaskIntegrationLink[];
+  /** The integration whose sign-in left the page. */
+  connectingId: number;
+}
+
 interface TaskActionPoliciesProps {
   taskId: string | null;
   value: TaskIntegrationLink[] | null;
@@ -36,6 +43,10 @@ interface TaskActionPoliciesProps {
   /** The task's integrations that a run cannot use; those without a row in
    * the list (no access, removed) show as their own rows. */
   problems?: readonly TaskIntegrationProblem[];
+  /** Replaces the starting value after a sign-in redirect. */
+  restored?: RestoredIntegrations | null;
+  /** Called before a blocked sign-in tab moves a sign-in to this page. */
+  onRedirect?: (integrationId: number) => void;
 }
 
 export default function TaskActionPolicies({
@@ -44,6 +55,8 @@ export default function TaskActionPolicies({
   onChange,
   url,
   problems = [],
+  restored = null,
+  onRedirect,
 }: TaskActionPoliciesProps) {
   const t = useTranslations("actionPolicies");
   const openingId = useId();
@@ -83,6 +96,26 @@ export default function TaskActionPolicies({
           return;
         }
         setSeeded(true);
+        if (restored) {
+          const connected = catalog.find(
+            (integration) => integration.id === restored.connectingId
+          );
+          onChange(
+            connected &&
+              !restored.links.some(
+                (link) => link.integration_id === connected.id
+              )
+              ? [
+                  ...restored.links,
+                  {
+                    integration_id: connected.id,
+                    action_settings: connected.action_settings ?? INHERIT_ALL,
+                  },
+                ]
+              : restored.links
+          );
+          return;
+        }
         onChange(
           catalog
             .filter((integration) => integration.enabled)
@@ -111,6 +144,7 @@ export default function TaskActionPolicies({
         value={value ?? []}
         onChange={onChange}
         onConnected={() => void mutate()}
+        onRedirect={onRedirect}
         unavailable={problems.filter(
           (problem) =>
             problem.kind === "no_access" || problem.kind === "removed"
@@ -138,6 +172,7 @@ export default function TaskActionPolicies({
             readied.current.add(integrationId);
             void mutate();
           }}
+          onRedirect={onRedirect}
           onClose={() => setConnecting(false)}
         />
       )}
@@ -150,6 +185,7 @@ interface IntegrationListProps {
   value: TaskIntegrationLink[];
   onChange: (value: TaskIntegrationLink[]) => void;
   onConnected: () => void;
+  onRedirect?: (integrationId: number) => void;
   unavailable: TaskIntegrationProblem[];
 }
 function IntegrationList({
@@ -157,6 +193,7 @@ function IntegrationList({
   value,
   onChange,
   onConnected,
+  onRedirect,
   unavailable,
 }: IntegrationListProps) {
   const t = useTranslations("actionPolicies");
@@ -201,6 +238,7 @@ function IntegrationList({
               enabled={link !== undefined}
               settings={link?.action_settings ?? INHERIT_ALL}
               onConnected={onConnected}
+              onRedirect={onRedirect && (() => onRedirect(integration.id))}
               onEdit={() => {
                 setEditingId(integration.id);
                 actionsModal.toggle(true);

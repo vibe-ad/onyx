@@ -7,7 +7,9 @@ import {
   waitFor,
   within,
 } from "@tests/setup/test-utils";
-import TaskActionPolicies from "@/sections/scheduledTasks/TaskActionPolicies";
+import TaskActionPolicies, {
+  type RestoredIntegrations,
+} from "@/sections/scheduledTasks/TaskActionPolicies";
 import { SWR_KEYS } from "@/lib/swr-keys";
 import type {
   TaskIntegrationLink,
@@ -71,9 +73,11 @@ let fetchSpy: jest.SpyInstance;
 function Form({
   taskId = null,
   problems,
+  restored,
 }: {
   taskId?: string | null;
   problems?: TaskIntegrationProblem[];
+  restored?: RestoredIntegrations;
 }) {
   const [value, setValue] = useState<TaskIntegrationLink[] | null>(null);
   return (
@@ -88,6 +92,7 @@ function Form({
             : SWR_KEYS.chatScheduledTaskCatalog
         }
         problems={problems}
+        restored={restored}
       />
       <button disabled={value === null} onClick={() => mockSave(value)}>
         Save task
@@ -461,5 +466,28 @@ it("lets a locked action go back to an inherited Allow", async () => {
       integration_id: 7,
       action_settings: { default: "inherit", actions: { search: "inherit" } },
     },
+  ]);
+});
+
+it("restores the links after a sign-in redirect and turns on the one that connected", async () => {
+  const user = setupUser();
+  mockData = [integrationView(), integrationView({ id: 9, name: "Jira" })];
+  await renderLoaded(
+    <Form
+      restored={{
+        links: [
+          {
+            integration_id: 7,
+            action_settings: { default: "ask", actions: {} },
+          },
+        ],
+        connectingId: 9,
+      }}
+    />
+  );
+  await user.click(screen.getByRole("button", { name: "Save task" }));
+  expect(mockSave).toHaveBeenLastCalledWith([
+    { integration_id: 7, action_settings: { default: "ask", actions: {} } },
+    { integration_id: 9, action_settings: { default: "inherit", actions: {} } },
   ]);
 });

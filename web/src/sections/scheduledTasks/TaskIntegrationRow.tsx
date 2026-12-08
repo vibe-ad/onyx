@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { Button, InputSwitch, Text } from "@opal/components";
 import { Section } from "@opal/layouts";
 import { SvgShield } from "@opal/icons";
-import { usePathname } from "@opal/navigation";
+import { useReturnPath } from "@/sections/scheduledTasks/useReturnPath";
 import type { MemberIntegration, PolicyValue } from "@/lib/integrations/types";
 import type {
   TaskActionSettings,
@@ -23,6 +23,8 @@ interface TaskIntegrationRowProps {
   onEdit: () => void;
   onToggle: (enabled: boolean) => void;
   onConnected: () => void;
+  /** Called before a blocked sign-in tab moves the sign-in to this page. */
+  onRedirect?: () => void;
 }
 
 export default function TaskIntegrationRow({
@@ -33,9 +35,10 @@ export default function TaskIntegrationRow({
   onEdit,
   onToggle,
   onConnected,
+  onRedirect,
 }: TaskIntegrationRowProps) {
   const t = useTranslations("actionPolicies");
-  const pathname = usePathname();
+  const returnPath = useReturnPath();
   const counts: Record<PolicyValue, number> = { allow: 0, ask: 0, blocked: 0 };
   for (const action of integration.actions)
     counts[taskActionPolicy(settings, action)]++;
@@ -100,8 +103,9 @@ export default function TaskIntegrationRow({
         {member && signInProblem && (
           <IntegrationConnectButton
             integration={member}
-            returnPath={pathname}
+            returnPath={returnPath}
             onConnected={onConnected}
+            onRedirect={onRedirect}
           />
         )}
         <Button

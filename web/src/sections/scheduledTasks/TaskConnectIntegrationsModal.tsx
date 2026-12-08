@@ -13,7 +13,6 @@ import {
 } from "@opal/components";
 import { Section, toast } from "@opal/layouts";
 import { SvgPlug } from "@opal/icons";
-import { usePathname } from "@opal/navigation";
 import { customizeTabHref } from "@/lib/customize/paths";
 import { needsAdmin } from "@/lib/integrations/connect";
 import { useMemberIntegrations } from "@/lib/integrations/hooks";
@@ -23,12 +22,15 @@ import { SWR_KEYS } from "@/lib/swr-keys";
 import { integrationLogo } from "@/sections/integrations/integrationLogo";
 import IntegrationConnectButton from "@/sections/plugins/IntegrationConnectButton";
 import PluginModalContent from "@/sections/plugins/PluginModalContent";
+import { useReturnPath } from "@/sections/scheduledTasks/useReturnPath";
 
 interface TaskConnectIntegrationsModalProps {
   /** The integrations the task list shows already. */
   listedIds: ReadonlySet<number>;
   /** An integration is ready: the task list should show it, turned on. */
   onReady: (integrationId: number) => void;
+  /** Called before a blocked sign-in tab moves the sign-in to this page. */
+  onRedirect?: (integrationId: number) => void;
   onClose: () => void;
 }
 
@@ -36,6 +38,7 @@ interface TaskConnectIntegrationsModalProps {
 export default function TaskConnectIntegrationsModal({
   listedIds,
   onReady,
+  onRedirect,
   onClose,
 }: TaskConnectIntegrationsModalProps) {
   const t = useTranslations("scheduledTasks.connectIntegrations");
@@ -81,6 +84,7 @@ export default function TaskConnectIntegrationsModal({
                   key={integration.id}
                   integration={integration}
                   onReady={onReady}
+                  onRedirect={onRedirect}
                 />
               ))}
             </Card>
@@ -106,12 +110,13 @@ export default function TaskConnectIntegrationsModal({
 interface CandidateRowProps {
   integration: MemberIntegration;
   onReady: (integrationId: number) => void;
+  onRedirect?: (integrationId: number) => void;
 }
 
-function CandidateRow({ integration, onReady }: CandidateRowProps) {
+function CandidateRow({ integration, onReady, onRedirect }: CandidateRowProps) {
   const t = useTranslations("scheduledTasks.connectIntegrations");
   const { mutate } = useSWRConfig();
-  const pathname = usePathname();
+  const returnPath = useReturnPath();
   const [busy, setBusy] = useState(false);
   const Logo = integrationLogo(integration);
   const connected = integration.status.state === "connected";
@@ -185,8 +190,9 @@ function CandidateRow({ integration, onReady }: CandidateRowProps) {
         ) : connected ? null : (
           <IntegrationConnectButton
             integration={integration}
-            returnPath={pathname}
+            returnPath={returnPath}
             onConnected={() => onReady(integration.id)}
+            onRedirect={onRedirect && (() => onRedirect(integration.id))}
           />
         )}
       </div>

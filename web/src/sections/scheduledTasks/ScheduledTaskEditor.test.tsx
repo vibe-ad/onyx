@@ -1,4 +1,5 @@
 import { render, screen, setupUser, waitFor } from "@tests/setup/test-utils";
+import { draftKey } from "@/hooks/useDraft";
 import ScheduledTaskEditor from "@/sections/scheduledTasks/ScheduledTaskEditor";
 import {
   createScheduledTask,
@@ -329,4 +330,27 @@ it("shows the schedule of a completed task without an editor", async () => {
       integrations: [],
     })
   );
+});
+
+it("restores the form that a sign-in redirect saved, once", async () => {
+  sessionStorage.setItem(
+    draftKey("scheduledTask", "new"),
+    JSON.stringify({
+      name: "Kept name",
+      prompt: "Kept prompt",
+      mode: "interval",
+      payload: { unit: "minutes", every: 15 },
+      integrations: { links: [], connectingId: 9 },
+    })
+  );
+  render(<ScheduledTaskEditor />);
+
+  expect(screen.getByTestId("scheduled-task-name")).toHaveValue("Kept name");
+  expect(screen.getByTestId("scheduled-task-prompt")).toHaveValue(
+    "Kept prompt"
+  );
+  expect(screen.getByTestId("schedule-payload")).toHaveTextContent(
+    JSON.stringify({ unit: "minutes", every: 15 })
+  );
+  expect(sessionStorage.getItem(draftKey("scheduledTask", "new"))).toBeNull();
 });
