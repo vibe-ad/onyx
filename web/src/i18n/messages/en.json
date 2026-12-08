@@ -10217,6 +10217,7 @@
           },
           "deleted": "Uninstalled {name}.",
           "deleteFailed": "Could not uninstall the integration.",
+          "saveFailed": "Could not save the change.",
           "menu": "More actions",
           "owner": "Owner",
           "urlPatternApp": {
