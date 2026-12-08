@@ -10203,7 +10203,6 @@
         },
         "overview": {
           "readOnly": "يمكنك رؤية هذا التكامل، لكن لا يمكنك تغييره.",
-          "noDescription": "لا يوجد وصف",
           "signIn": "تسجيل الدخول",
           "createdBy": "أضافه",
           "needsSetup": "يحتاج إلى إعداد",
@@ -10217,7 +10216,6 @@
           "deleted": "تم إلغاء تثبيت {name}.",
           "deleteFailed": "تعذّر إلغاء تثبيت التكامل.",
           "saveFailed": "تعذّر حفظ التغيير.",
-          "description": "الوصف",
           "menu": "إجراءات أخرى",
           "owner": "المالك",
           "urlPatternApp": {
@@ -15936,33 +15934,6 @@
           "configureButton": "إعداد الوصول"
         }
       },
-      "preview": {
-        "closeButton": {
-          "label": "إغلاق"
-        },
-        "fallbackTitle": "معاينة المهارة",
-        "instructions": {
-          "frontmatter": "البيانات الأمامية",
-          "source": "عرض المصدر",
-          "rendered": "عرض المنسّق",
-          "edit": "تعديل"
-        },
-        "loadError": {
-          "description": "تعذّر تحميل تعليمات هذه المهارة.",
-          "title": "فشل تحميل المهارة"
-        },
-        "metadata": {
-          "createdBy": {
-            "label": "أنشأها"
-          }
-        },
-        "noInstructions": {
-          "message": "لم يتم العثور على تعليمات."
-        },
-        "unavailable": {
-          "title": "المهارة غير متاحة"
-        }
-      },
       "share": {
         "backButton": {
           "label": "رجوع"
@@ -16111,8 +16082,7 @@
             "title": "تعذّر تحميل هذا الإصدار"
           }
         },
-        "tableLabel": "الإصدارات",
-        "open": "فتح الإصدار {number}"
+        "tableLabel": "الإصدارات"
       }
     },
     "page": {
@@ -16147,9 +16117,6 @@
         "description": "راجع وحدة التحكم لمعرفة التفاصيل وحاول تحديث الصفحة.",
         "title": "فشل تحميل المهارات"
       },
-      "preview": {
-        "unavailableFallback": "هذه المهارة غير متاحة حاليًا."
-      },
       "search": {
         "placeholder": "البحث عن مهارات..."
       },
@@ -16157,7 +16124,8 @@
         "disableFailed": "فشل تعطيل {name}",
         "enableFailed": "فشل تفعيل {name}",
         "refreshFailed": "تم تحديث {name}، لكن تعذّر تحديث قائمة المهارات.",
-        "listRefreshFailed": "تعذّر تحديث قائمة المهارات. أعد تحميل الصفحة لرؤية التغيير."
+        "listRefreshFailed": "تعذّر تحديث قائمة المهارات. أعد تحميل الصفحة لرؤية التغيير.",
+        "pluginInstalled": "تم تثبيت المكوّن الإضافي {name}"
       }
     },
     "sections": {
@@ -16383,12 +16351,11 @@
         "skills": {
           "readAriaLabel": "قراءة المهارة {name}",
           "readFailed": "تعذّرت قراءة هذه المهارة.",
-          "noInstructions": "لا تحتوي هذه المهارة على تعليمات.",
-          "kind": "مهارة",
           "sourceUploaded": "جزء من {plugin} · إضافة مرفوعة",
           "sourceSynced": "جزء من {plugin} · متزامن من GitHub",
           "editUploaded": "جزء من {plugin}. لتغييره، ارفع إصدارًا جديدًا من {plugin}.",
-          "editSynced": "متزامن من {repository} على GitHub. غيّره هناك."
+          "editSynced": "متزامن من {repository} على GitHub. غيّره هناك.",
+          "installNotice": "تُثبَّت هذه المهارة ويُلغى تثبيتها مع المكوّن الإضافي {plugin} بالكامل."
         },
         "switch": {
           "title": "استخدام هذا المكوّن الإضافي",
@@ -16546,6 +16513,7 @@
     },
     "upload": {
       "title": "رفع إضافة",
+      "versionTitle": "تحميل إصدار جديد",
       "description": "ارفع مكونًا إضافيًا لـ Claude Code أو Codex. اختر ملف .zip أو اسحب مجلد المكون الإضافي إلى هنا.",
       "reading": "جارٍ القراءة…",
       "requirements": {
@@ -16768,7 +16736,8 @@
         "filter": "{label} ({count})",
         "tableLabel": "الإدخالات",
         "noMatches": "لا توجد إدخالات تطابق البحث.",
-        "filterLabel": "التصفية حسب الحالة"
+        "filterLabel": "التصفية حسب الحالة",
+        "notAvailable": "غير متاح لك"
       },
       "search": "البحث في الأسواق",
       "copyLink": "نسخ رابط GitHub"
@@ -16930,7 +16899,11 @@
         "label": "المزيد لـ {name}",
         "install": "تثبيت",
         "uninstall": "إلغاء التثبيت",
-        "share": "مشاركة"
+        "share": "مشاركة",
+        "installPlugin": "تثبيت الإضافة",
+        "uninstallPlugin": "إلغاء تثبيت الإضافة",
+        "installPluginLabel": "تثبيت الإضافة {name}",
+        "uninstallPluginLabel": "إلغاء تثبيت الإضافة {name}"
       },
       "empty": {
         "title": "لا توجد مهارات بعد",
@@ -17021,6 +16994,16 @@
       "adminSettings": "إدارة المكونات الإضافية لمؤسستك",
       "nameInUse": "لم يتم التحميل: {plugin} ({source}) يستخدم {name} بالفعل"
     },
+    "detail": {
+      "description": "الوصف",
+      "noDescription": "لا يوجد وصف.",
+      "notFound": "غير متاح",
+      "notFoundMessage": "{kind, select, skill {هذه المهارة غير متاحة} plugin {هذه الإضافة غير متاحة} integration {هذا التكامل غير متاح} other {هذا العنصر غير متاح}} لك، أو تمت إزالته.",
+      "source": {
+        "label": "المصدر",
+        "status": "الحالة"
+      }
+    },
     "skillPage": {
       "title": "مهارة",
       "meta": "{owner} · v{version}{published, select, none {} other { · الإصدار v{published} متاح لمؤسستك}} · حُدّثت {updated}",
@@ -17034,12 +17017,9 @@
       "tabs": {
         "overview": "نظرة عامة",
         "contents": "المحتويات",
-        "versions": "الإصدارات",
         "contentsCount": "المحتويات · {count}"
       },
       "overview": {
-        "description": "الوصف",
-        "noDescription": "لا يوجد وصف.",
         "createdBy": "أنشأها",
         "access": "الوصول",
         "accessValue": "{access, select, personal {أنت فقط} private {المالك فقط} shared {مشاركة مع أشخاص أو مجموعات} other {مكتبة المؤسسة}}",
@@ -17068,7 +17048,8 @@
         "versionPicker": "الإصدار",
         "currentVersion": "v{number} · الحالي",
         "download": "تنزيل ZIP",
-        "olderVersion": "أنت تعرض الإصدار {number}. لتغيير المهارة، عدّل الإصدار الحالي، أو استعد هذا الإصدار من علامة تبويب الإصدارات."
+        "olderVersion": "عرض الإصدار {number}",
+        "backToCurrent": "العودة إلى الإصدار الحالي"
       }
     },
     "integrationPage": {
@@ -17079,16 +17060,20 @@
         "signIn": "تسجيل الدخول",
         "url": "عنوان URL للخادم",
         "owner": "المالك",
+        "you": "أنت",
         "organization": "المؤسسة"
       },
       "connection": "الاتصال",
       "access": {
         "required": "مطلوب من المسؤول"
       },
-      "advanced": "متقدم",
       "usedBy": {
         "title": "{count, plural, zero {لا تستخدمه أي إضافة} one {تستخدمه إضافة واحدة} two {تستخدمه إضافتان} few {تستخدمه # إضافات} many {تستخدمه # إضافة} other {تستخدمه # إضافة}}",
         "open": "فتح {name}"
+      },
+      "tabs": {
+        "overview": "نظرة عامة",
+        "actions": "الإجراءات"
       }
     },
     "pluginPage": {
@@ -17098,10 +17083,6 @@
       }
     },
     "search": "بحث",
-    "drawer": {
-      "create": "إنشاء",
-      "backTo": "العودة إلى {name}"
-    },
     "installed": {
       "link": "المثبتة ({count})",
       "empty": "لم يتم تثبيت أي شيء بعد.",
@@ -17109,8 +17090,20 @@
       "viewAll": "عرض الكل ({count})"
     },
     "catalog": {
+      "marketplace": "{scope, select, personal {{name} (شخصي)} other {{name}}}",
+      "sections": {
+        "mine": "أنشأتها أنت",
+        "organization": "من مؤسستك",
+        "builtin": "من Onyx"
+      },
+      "state": {
+        "alwaysOn": "مفعّل دائمًا"
+      },
       "all": "الكل",
       "install": "تثبيت {name}"
+    },
+    "builtinNames": {
+      "pptx": "العروض التقديمية"
     }
   },
   "scheduledTasks": {
