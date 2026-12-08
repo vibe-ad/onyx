@@ -104,7 +104,8 @@ export default function CustomizeSkillsPage() {
   const search = (list: readonly SkillListItem[]) =>
     searchItems(list, query, locale, skillSearchText);
   // The plugins to install that have a matching skill; the search points
-  // to them on Plugins.
+  // to them on Plugins, under the filter that lists them: Discover, else
+  // Created by you.
   const pluginMatches = query.trim()
     ? pluginEntries.filter(
         ({ skill: plugin, state }) =>
@@ -118,8 +119,17 @@ export default function CustomizeSkillsPage() {
               name: entry.name,
             }))
           ).length > 0
-      ).length
-    : 0;
+      )
+    : [];
+  const ownMatches = pluginMatches.filter(({ skill: plugin }) => {
+    const key = skillSection(plugin);
+    return "category" in key && key.category === "mine";
+  }).length;
+  const discoverMatches = pluginMatches.length - ownMatches;
+  const pluginHint =
+    discoverMatches > 0
+      ? { count: discoverMatches, filter: "" }
+      : { count: ownMatches, filter: "filter=mine&" };
 
   // A skill, a plugin's skill and the create pages are subpages in place of
   // the catalog. The skill page sends a plugin to Plugins.
@@ -215,16 +225,16 @@ export default function CustomizeSkillsPage() {
         />
       }
       searchHint={
-        pluginMatches > 0 && (
+        pluginHint.count > 0 && (
           <MessageCard
             variant="info"
-            title={catalogCopy("pluginMatches", { count: pluginMatches })}
+            title={catalogCopy("pluginMatches", { count: pluginHint.count })}
             rightChildren={
               <Button
                 size="sm"
                 prominence="secondary"
                 {...navigation.linkTo(
-                  `${customizeTabHref("plugins")}?q=${encodeURIComponent(query.trim())}`
+                  `${customizeTabHref("plugins")}?${pluginHint.filter}q=${encodeURIComponent(query.trim())}`
                 )}
               >
                 {catalogCopy("viewPlugins")}

@@ -352,6 +352,25 @@ test("a search that matches skills of plugins the user has not installed points 
   ).toHaveAttribute("href", "/app/customize/plugins?q=budget");
 });
 
+test("a search that matches only the user's own plugins points to Plugins under Created by you", async () => {
+  open([
+    own("idle", "idle-kit", {
+      kind: "plugin",
+      enabled: false,
+      plugin: {
+        manifest: null,
+        needs: [],
+        skills: [{ path: "skills/budget", name: "budget", description: "" }],
+      },
+    }),
+  ]);
+  await user().type(await screen.findByRole("searchbox"), "budget");
+
+  expect(
+    await screen.findByRole("link", { name: catalogCopy.viewPlugins })
+  ).toHaveAttribute("href", "/app/customize/plugins?filter=mine&q=budget");
+});
+
 test("a link to a skill that is gone says so, not the catalog", async () => {
   open([shared("on", "team-notes")], {
     path: "/app/customize/skills/gone-skill",

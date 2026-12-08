@@ -981,6 +981,21 @@ describe("`@` skill mentions", () => {
     expect(input).toHaveTextContent(/code-review now$/);
   });
 
+  test("text typed while a skill link waits for the skills stays", async () => {
+    const skills = mockChatSkills;
+    mockChatSkills = NO_SKILLS;
+    const { rerender } = render(
+      <Composer initialContent={skillLink("code-review")} />
+    );
+    await setupUser().type(screen.getByRole("textbox"), "my question");
+
+    mockChatSkills = skills;
+    rerender(<Composer initialContent={skillLink("code-review")} />);
+
+    expect(screen.getByRole("textbox")).toHaveTextContent(/^my question$/);
+    expect(skillTiles()).toHaveLength(0);
+  });
+
   test("a skill link leaves the saved new-chat draft as it was", async () => {
     const first = render(<Composer />);
     await setupUser().type(screen.getByRole("textbox"), "my draft");
