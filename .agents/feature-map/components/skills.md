@@ -49,10 +49,13 @@
   opens at `/app/customize/skills/[id]` as a subpage (the `skills/(list)`
   layout keeps `CustomizeSkillsPage` mounted, and it renders the catalog or a
   subpage from the path, so search and data stay). A multi-skill plugin has no row: each skill of an installed
-  plugin is a row with a plugin tag (a `BadgeButton` that opens the plugin;
-  `groupSkills` returns `SkillListItem`s), and
-  opens `MemberPluginDetailPage` as a subpage with `basePath` set to the
-  skill URL and `?skill=<path>`; a built-in opens a preview. A custom
+  plugin is a card that shows the plugin's name as a note
+  (`lib/customize/skills.ts:listSkills` builds the `SkillListItem`s), and
+  opens under Plugins at `/app/customize/plugins/[id]?skill=<path>`
+  (`lib/customize/paths.ts:pluginSkillHref`, `MemberPluginDetailPage`), with
+  Install plugin and Uninstall plugin; a built-in opens its own read-only
+  page (Source and Status facts, its SKILL.md on Contents) under its display
+  name (`lib/customize/hooks.ts:useSkillName`). A custom
   skill's icon is a themed glyph picked from its name and description
   (`sections/customize/skillIcon.tsx`). The Admin Panel lists custom skills
   only.
@@ -98,9 +101,10 @@
   now). The confirm step asks for the type before the entries and lists ready
   entries first; the others fold behind one button. On the Plugins tab
   (`lib/plugins/directory.ts`, `lib/customize/plugins.ts`) a synced plugin is
-  in "From marketplaces" with "from <marketplace>", and a manager sees another
-  user's unshared plugin as "private to <email>", not shared. The plugin page
-  sits under its marketplace in the breadcrumb (Plugins > marketplace > plugin); the marketplace crumb opens it. For `content_locked` the web offers no
+  in its company marketplace's section (`lib/customize/skills.ts:skillSection`).
+  The plugin page
+  names its marketplace as its Source fact
+  (`sections/skills/useSkillAudience.ts`); its trail is Plugins > plugin. For `content_locked` the web offers no
   content change: no Edit on the skill page, no restore or publish on the
   versions tab, and no organization access or ownership transfer in the share
   dialog (`lib/skills/sharing.ts:canChangeOrganizationAccess`); each says
@@ -217,7 +221,7 @@
   share settings. Admin Panel → Skills (`views/SkillsPage.tsx`,
   `sections/skills/AdminSkillsTable.tsx`; a plugin is on Admin Panel →
   Plugins, and each of its skills is a row here, "from <plugin>", with the
-  plugin's access, no selection and only View details, which opens
+  plugin's access, no selection (the checkbox tooltip names the plugin) and only View details, which opens
   `/admin/plugins/{id}?skill=<path>`) has the Customize header (`sections/customize/CustomizeLayout.tsx`;
   Create), then an inventory table
   (`sections/customize/AdminTable.tsx`: an Opal `SearchableTable` of list rows, ten to a
@@ -240,7 +244,10 @@
   shared with the Customize tab). The skill, integration and plugin pages share
   `sections/customize/CustomizeDetailLayout.tsx` (header, underline tabs, the
   breadcrumb subpage through `CustomizePanel`, and `DetailOverview`: the description beside
-  a `FactsCard`). Built-in skills keep a preview-only dialog.
+  a `FactsCard`). `CustomizePanel` shows one loader until the item is known
+  from the cached list, so the title trail never changes after it shows; an
+  item that is not in the list shows the list's crumb and a "not available"
+  message (`notFound`).
 - **Access at import.** Multiple-ZIP upload accepts one set
   of sharing settings for the selection. The single-skill editor accepts
   sharing before creation. These use the same sharing checks as later edits.
