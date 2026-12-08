@@ -17034,6 +17034,7 @@
     "search": "Pesquisar",
     "installed": {
       "title": "Instalados",
+      "search": "Pesquisar instalados",
       "skillCount": "{count, plural, one {# habilidade} other {# habilidades}}"
     },
     "catalog": {

@@ -17034,6 +17034,7 @@
     "search": "Suchen",
     "installed": {
       "title": "Installiert",
+      "search": "Installierte durchsuchen",
       "skillCount": "{count, plural, one {# Skill} other {# Skills}}"
     },
     "catalog": {
