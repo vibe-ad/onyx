@@ -12,7 +12,6 @@ import {
   Text,
 } from "@opal/components";
 import { InputVertical, Section, SettingsLayouts, toast } from "@opal/layouts";
-import { SvgClock } from "@opal/icons";
 import { useNavigation, useSearchParams } from "@opal/navigation";
 import ScheduleEditor from "@/sections/scheduledTasks/ScheduleEditor";
 import TaskActionPolicies, {
@@ -41,7 +40,6 @@ import {
   SCHEDULED_TASK_TEMPLATES,
 } from "@/lib/scheduledTasks/templates";
 import { SWR_KEYS } from "@/lib/swr-keys";
-import { Breadcrumb } from "@/sections/customize/CustomizePanel";
 import { useTasksCrumb } from "@/sections/scheduledTasks/useTasksCrumb";
 import UnsavedChangesModal from "@/sections/modals/UnsavedChangesModal";
 import useUnsavedChangesGuard from "@/hooks/useUnsavedChangesGuard";
@@ -89,6 +87,7 @@ export default function ScheduledTaskEditor({
 }: ScheduledTaskEditorProps) {
   const t = useTranslations("scheduledTasks.editor");
   const tTemplates = useTranslations("scheduledTasks.templates");
+  const tasksCrumb = useTasksCrumb();
   const templateId = useSearchParams().get("template");
   const draft: TaskDraft | undefined =
     !taskId && isScheduledTaskTemplateId(templateId)
@@ -110,7 +109,7 @@ export default function ScheduledTaskEditor({
         loading={isLoading}
         error={error ? t("loadFailed") : false}
       >
-        <SettingsLayouts.Header icon={SvgClock} title={t("editTitle")} />
+        <SettingsLayouts.Header trail={[tasksCrumb]} title={t("editTitle")} />
         <SettingsLayouts.Body />
       </SettingsLayouts.Root>
     );
@@ -132,7 +131,6 @@ function TaskForm({ task, draft }: TaskFormProps) {
   const t = useTranslations("scheduledTasks.editor");
   const tScheduleEditor = useTranslations("scheduledTasks.scheduleEditor");
   const tActions = useTranslations("scheduledTasks.actions");
-  const tList = useTranslations("scheduledTasks.list");
   const tasksCrumb = useTasksCrumb();
   const navigation = useNavigation();
   const format = useFormatter();
@@ -286,22 +284,16 @@ function TaskForm({ task, draft }: TaskFormProps) {
   return (
     <SettingsLayouts.Root>
       <SettingsLayouts.Header
-        icon={SvgClock}
-        title={task ? t("editTitle") : t("newTitle")}
-        description={t("description")}
-        back={
-          <Breadcrumb
-            trail={
-              task
-                ? [
-                    tasksCrumb,
-                    { label: task.name, href: scheduledTaskHref(task.id) },
-                  ]
-                : [tasksCrumb]
-            }
-            current={{ label: task ? tActions("edit") : tList("new") }}
-          />
+        trail={
+          task
+            ? [
+                tasksCrumb,
+                { label: task.name, href: scheduledTaskHref(task.id) },
+              ]
+            : [tasksCrumb]
         }
+        title={task ? tActions("edit") : t("newTitle")}
+        description={t("description")}
         divider
         actions={[
           ...(task

@@ -5,13 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button, Dropdown, InputSwitch, Text } from "@opal/components";
 import { Section } from "@opal/layouts";
 import { useScreenSize } from "@opal/hooks";
-import {
-  SvgClock,
-  SvgEdit,
-  SvgMoreHorizontal,
-  SvgTrash,
-  SvgZap,
-} from "@opal/icons";
+import { SvgEdit, SvgMoreHorizontal, SvgTrash, SvgZap } from "@opal/icons";
 import { useNavigation, useSearchParams } from "@opal/navigation";
 import TaskActionPoliciesSummary from "@/sections/scheduledTasks/TaskActionPoliciesSummary";
 import TaskIntegrationAlert from "@/sections/scheduledTasks/TaskIntegrationAlert";
@@ -121,14 +115,12 @@ export default function ScheduledTaskPage({ taskId }: ScheduledTaskPageProps) {
   return (
     <CustomizePanel
       trail={[tasksCrumb]}
-      icon={SvgClock}
       title={task?.name ?? t("title")}
       description={schedule}
       status={task && <TaskIntegrationAlert task={task} />}
       loading={isLoading}
-      error={
-        notFound ? t("notFound") : error && !task ? t("loadFailed") : false
-      }
+      notFound={notFound ? t("notFound") : false}
+      error={!notFound && error && !task ? t("loadFailed") : false}
       tabs={tabs}
       tab={parseTab(searchParams.get("tab"))}
       onTabChange={(next) =>

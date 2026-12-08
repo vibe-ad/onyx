@@ -57,6 +57,7 @@ import {
 } from "@/lib/skills/installationPolicy";
 import { skillLimitOf } from "@/lib/skills/limits";
 import { canShareSkill } from "@/lib/skills/sharing";
+import type { InstallState } from "@/lib/customize/catalog";
 import type {
   ChatSkill,
   CustomSkill,
@@ -141,6 +142,7 @@ export function useChatSkills({
             source: skill.source,
             description: skill.short_description ?? skill.description,
             pluginId: skill.plugin_id,
+            builtInSkillId: skill.built_in_skill_id,
           })
         ),
       apps: [],
@@ -487,6 +489,31 @@ export function useNameInUseCopy(): (nameInUse: SkillNameInUse) => string {
   );
 }
 
+/** Why the user cannot use a skill or plugin: its current version has
+ * errors, the user cannot turn it on, or another skill keeps its name. The
+ * first fact on its page, and on the pages of a plugin's skills. */
+export function useSkillProblemFact(): (
+  skill: Pick<Skill, "kind" | "is_valid" | "name_in_use">,
+  state: InstallState
+) => { label: string; value: string } | null {
+  const t = useTranslations("customize.detail.problem");
+  const nameInUseCopy = useNameInUseCopy();
+  return useCallback(
+    (skill, state) => {
+      const value =
+        skill.is_valid === false
+          ? t("invalid", { kind: skill.kind })
+          : state === "unavailable"
+            ? t("unavailable", { kind: skill.kind })
+            : skill.name_in_use
+              ? nameInUseCopy(skill.name_in_use)
+              : null;
+      return value === null ? null : { label: t("title"), value };
+    },
+    [t, nameInUseCopy]
+  );
+}
+
 export interface PluginToggleTarget {
   id: string;
   name: string;
@@ -500,8 +527,8 @@ export interface PluginEnablement {
   enabledOf: (item: PluginToggleTarget) => boolean;
 }
 
-/** Turns skills on and off. `onEnabled` gets the skill as the server returns
- * it after a turn on. */
+/** Turns skills on and off, and confirms each plugin install. `onEnabled`
+ * gets the skill as the server returns it after a turn on. */
 export function usePluginEnablement(
   refresh: KeyedMutator<SkillsList>,
   onEnabled?: (skill: Skill) => void
@@ -522,6 +549,9 @@ export function usePluginEnablement(
     setOptimistic((current) => new Map(current).set(item.id, enabled));
     try {
       const updated = await setSkillEnabled(item.id, enabled);
+      // Every successful plugin install shows a toast that names the plugin.
+      if (enabled && updated.kind === "plugin")
+        toast.success(t("page.toasts.pluginInstalled", { name: updated.name }));
       if (enabled) onEnabled?.(updated);
       await refresh(
         (current) => {
