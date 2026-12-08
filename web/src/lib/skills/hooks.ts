@@ -57,6 +57,7 @@ import {
 } from "@/lib/skills/installationPolicy";
 import { skillLimitOf } from "@/lib/skills/limits";
 import { canShareSkill } from "@/lib/skills/sharing";
+import type { InstallState } from "@/lib/customize/catalog";
 import type {
   ChatSkill,
   CustomSkill,
@@ -141,6 +142,7 @@ export function useChatSkills({
             source: skill.source,
             description: skill.short_description ?? skill.description,
             pluginId: skill.plugin_id,
+            builtInSkillId: skill.built_in_skill_id,
           })
         ),
       apps: [],
@@ -484,6 +486,31 @@ export function useNameInUseCopy(): (nameInUse: SkillNameInUse) => string {
         source: nameInUse.used_by_source,
       }),
     [t]
+  );
+}
+
+/** Why the user cannot use a skill or plugin: its current version has
+ * errors, the user cannot turn it on, or another skill keeps its name. The
+ * first fact on its page, and on the pages of a plugin's skills. */
+export function useSkillProblemFact(): (
+  skill: Pick<Skill, "kind" | "is_valid" | "name_in_use">,
+  state: InstallState
+) => { label: string; value: string } | null {
+  const t = useTranslations("customize.detail.problem");
+  const nameInUseCopy = useNameInUseCopy();
+  return useCallback(
+    (skill, state) => {
+      const value =
+        skill.is_valid === false
+          ? t("invalid", { kind: skill.kind })
+          : state === "unavailable"
+            ? t("unavailable", { kind: skill.kind })
+            : skill.name_in_use
+              ? nameInUseCopy(skill.name_in_use)
+              : null;
+      return value === null ? null : { label: t("title"), value };
+    },
+    [t, nameInUseCopy]
   );
 }
 

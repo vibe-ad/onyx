@@ -879,7 +879,7 @@ test.describe("Skill Mentions", () => {
       await chatPage.inputBar.typeText(name.charAt(1));
       await chatPage.inputBar.pickSkill(name, "Enter");
       await expect(chatPage.inputBar.tile).toHaveCount(1);
-      await expect(chatPage.inputBar.textbox).toHaveText(`@${name}`);
+      await expect(chatPage.inputBar.textbox).toHaveText(name);
     } finally {
       await deleteSkill(chatPage.page.request, skill.id);
     }
