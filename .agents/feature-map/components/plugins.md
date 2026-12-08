@@ -25,7 +25,7 @@ Group or user restriction needs EE.
   `SearchableTable` as Admin Skills and Plugins: the search in the bar above
   the rows, the selected count at its start, and the `AdminBulkMenu` "…"
   with Uninstall, which calls `DELETE /admin/integrations/{id}` per selected
-  row; rows use `AdminNameCell`, and an integration with no brand logo gets
+  row, and a row the admin cannot delete has a disabled checkbox whose tooltip says why; rows use `AdminNameCell`, and an integration with no brand logo gets
   its type icon tinted by `sections/customize/skillIcon.tsx:stableTint`; below it `sections/integrations/RequestedIntegrations.tsx`
   lists `GET /admin/integrations/requested`, from
   `integrations/plugin_needs.py:requested_servers`: the not_added needs of the
@@ -134,7 +134,8 @@ Group or user restriction needs EE.
   mounted, `[pluginId]/page.tsx` renders nothing, and the page renders
   `sections/plugins/MemberPluginDetailPage.tsx` in place of the catalog, which
   `CustomizeDetailLayout` draws in `CustomizePanel` under Plugins > plugin
-  (Plugins > marketplace > plugin for a synced one). It has Share, a "..." menu
+  (also for a synced one, whose Overview names its marketplace as its Source
+  fact, `sections/skills/useSkillAudience.ts`). It has Share, a "..." menu
   (Upload New Version through `sections/plugins/UploadPluginFlow.tsx`,
   Delete Plugin) and Install or Uninstall in its header. When its current
   version has errors (`is_valid` false), the user cannot install it, or
@@ -154,7 +155,8 @@ Group or user restriction needs EE.
   plugins in `sections/skills/AdminSkillsTable.tsx`, not in groups; the
   source filter picks Organization library, Users' uploads or a marketplace.
   Rows the admin owns or edits (`lib/skills/sharing.ts:canManageSkill`) can be
-  selected; the others show a disabled checkbox. The selection gets the Admin
+  selected; the others show a disabled checkbox whose tooltip says why
+  (Opal `selectDisabledReason`). The selection gets the Admin
   Skills bulk actions (`sections/skills/usePluginBulkActions.tsx`: Share,
   Enable for me, Disable for me, Delete with a confirm that lists the
   plugins, all through `POST /plugins/bulk`), with plugin copy
@@ -204,9 +206,10 @@ Group or user restriction needs EE.
   form). A card's line is the integration's own description, else its
   ready-made app's, else its kind and host
   (`lib/customize/hooks.ts:useIntegrationDescription`); catalog cards in a
-  section are all one height (`CardGrid` `equalRows`). Its + installs an integration that needs no sign-in
-  in place; one that needs a sign-in opens the integration page, and a
-  preset card opens the add form at that preset. Onyx suggests no public MCP
+  section are all one height (`CardGrid` `equalRows`). Its + installs in place
+  and, when the integration needs a sign-in, signs in from the card in the
+  same click (`sections/customize/IntegrationAccessControls.tsx:IntegrationCardControl`,
+  through `useIntegrationConnect`); a preset card opens the add form at that preset. Onyx suggests no public MCP
   servers. No access, Turned off and not-set-up integrations are not shown. The header has a gear to `/admin/integrations`
   for that user. Each logo comes from `sections/integrations/integrationLogo.ts`
   (preset, then server host, then a brand word in the name, else the kind's
@@ -222,9 +225,10 @@ Group or user restriction needs EE.
   (`PUT /admin/integrations/{id}/installation-policy` with `AVAILABLE`, off
   without global manage:actions). A row opens
   `/app/customize/integrations/[id]` (`sections/customize/CustomizeIntegrationPage.tsx`)
-  as a subpage under Integrations > name (`sections/customize/CustomizePanel.tsx`): the logo, name,
-  description, server URL (MCP only) and status line, one fixed control (Install, Uninstall, or a
-  Required badge, so nothing shifts) with the "..." menu, then Actions
+  as a subpage under Integrations > name (`sections/customize/CustomizePanel.tsx`): the name,
+  the Required badge and the status line (`IntegrationPanelStatus`), then one
+  control (`IntegrationActions`: Install, Sign in for a Required one, or
+  Uninstall) with the "..." menu. Actions
   (`sections/plugins/AlwaysAllowList.tsx`:
   read then write actions in cards, each with the admin's Allow, Ask or
   Blocked, as an Allow/Ask/Blocked icon toggle
@@ -232,10 +236,11 @@ Group or user restriction needs EE.
   the admin's; Allow is disabled where the user cannot save it; the Set all
   toggle shows the overall value, or none when mixed, and changes all at once;
   admin-blocked actions are only a count; a choice shows at once, saves in
-  the order made, and goes back if its save fails), on an Actions tab
+  the order made, and goes back if its save fails) are on an Actions tab
   (`?tab=actions`) that shows when the integration has actions or the actions
   failed to load (with Retry); the Overview tab has the
-  description beside the facts (type, sign-in, owner, URL). The admin sets the
+  description beside the facts (type, sign-in, owner, URL) and the plugins
+  that use it. The admin sets the
   policy only on `/admin/integrations/[id]`. A plugin that holds one skill
   opens that skill's page. When the admin lets users save it, each action that asks offers
   Allow (saved as Always allow). A member with manage:actions adds a private integration

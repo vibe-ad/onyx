@@ -83,7 +83,7 @@ Click a plugin to open it. The plugin page has these tabs. A tab with nothing to
 | Tab | What it shows |
 | --- | --- |
 | **Overview** | The description and these facts, when they apply: **Problem**, why you cannot use the plugin; **Owner**; **Source**, where the plugin comes from; **Audience**, who gets it; **Groups**, the groups that have access; **Integrations**, how many of the needed integrations you can use; and for an uploaded plugin, the version in `plugin.json`, the author, the homepage, the license and the parts that Onyx does not use. |
-| **Skills** | The skills of the plugin. Click a skill to read its instructions. The path at the top, for example **Plugins > eng-onboarding > first-week-plan**, takes you back to the plugin. |
+| **Skills** | The skills of the plugin. Click a skill to read its instructions. The path at the top, for example **Plugins > eng-onboarding > first-week-plan**, takes you back to the plugin. A skill installs and uninstalls with its plugin, so its page has **Install plugin** or **Uninstall plugin**. |
 | **Integrations** | The integrations that an uploaded plugin needs, each with your state and one action. The count in the tab counts each integration, also one that Onyx does not support. |
 | **Versions** | The versions of a plugin that you own or can edit, with the version in `plugin.json`, the author and the date. **Restore** copies an older version into a new version. |
 
@@ -300,8 +300,7 @@ The plugins stay as they are. Fix the cause, then click **Sync now**.
 The content of a plugin from a marketplace comes only from GitHub. To change a skill, change it in the repository,
 then sync the marketplace. Onyx refuses to edit, upload a version of, restore, publish or delete the plugin.
 The **Versions** tab shows **This plugin syncs from GitHub,
-so you change it in GitHub.** The **Overview** tab names the marketplace. The path at the top,
-for example **Plugins > my-marketplace > github**, links to the marketplace page.
+so you change it in GitHub.** The **Overview** tab names the marketplace as the plugin's source.
 You can still turn the plugin on or off. You can share a plugin of a company marketplace and change its install setting.
 A plugin of a personal marketplace is only for you: you cannot share it or change its install setting.
 Remove the marketplace to delete its plugins.
@@ -334,17 +333,17 @@ The page of an integration shows your state under its name:
 | --- | --- |
 | **Installed for you** | You installed it, or it is your own. You can use it in Chat. |
 | **Installed for your organization** | Your admin turned it on for everyone, and it needs no sign-in from you, or you signed in. |
-| **Not installed** | Click **Install** to use it. |
+| **Not installed** | An admin turned it off or removed your access. The page says why. |
 | **Sign-in expired** or **Not signed in** | The integration does not work for you. The text after it says what to do: **Install to sign in**, **Sign in to use it**, **Sign in to Onyx again**, **Sign in to Onyx with single sign-on**, or **Waiting for an admin** when your admin must sign in for the organization. Point to the icon after the state to see the reason. |
 
-After an installed state, **Shared access** means that everyone uses one account of your organization.
+On **Overview**, the **Sign-in** fact **Shared access** means that everyone uses one account of your organization.
 **Personal access** means that each person connects their own account.
 Integrations that an admin turned off or did not share with you do not show,
 unless you added them or installed them before. Their pages say what changed.
 
 Click an integration to open its page. The page shows its state under the name, and **Install** or **Uninstall**.
 The **Overview** tab shows the description, the type, the sign-in, the owner, the server URL,
-and the plugins that use it. The **Actions** tab lists the actions.
+and the plugins that use it. The **Actions** tab lists the actions, and shows only when the integration has actions.
 Click **Integrations** in the path at the top to go back.
 
 - **Install** turns the integration on. If it needs your own account, **Install** also signs you in.
