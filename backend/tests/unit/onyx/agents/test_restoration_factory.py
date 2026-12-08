@@ -732,7 +732,7 @@ def test_a_resumed_chat_reads_memory_only_while_this_turn_allows_it(
         llm=llm,
         tools=[],
         user_identity=None,
-        subagent_factory=lambda _depth: pytest.fail("No agent tools"),
+        subagent_factory=lambda _depth, _definition: pytest.fail("No agent tools"),
         use_memories=use_memories,
     ).feature
     assert isinstance(rebuilt, ChatFeature)
