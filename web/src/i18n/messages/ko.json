@@ -17399,7 +17399,7 @@
   "actionPolicies": {
     "appTitle": "{name} 승인 설정",
     "title": "승인 설정",
-    "taskDescription": "이 작업에서 사용할 수 있는 통합을 선택한 다음 자동으로 실행되는 작업을 관리하세요. 변경 사항은 이 작업에만 적용됩니다.",
+    "taskDescription": "이 작업에서 사용할 수 있는 통합과 각 작업의 실행 방식을 선택하세요. 변경 사항은 이 작업에만 적용됩니다.",
     "userManagement": "사용자가 승인 설정을 관리하도록 허용",
     "userManagementDescription": "사용자는 사용 가능한 작업의 승인 설정을 변경할 수 있습니다.",
     "loading": "승인 설정 로드 중…",
@@ -17409,9 +17409,7 @@
     "cancel": "취소",
     "emptyActions": "알려진 작업이 없습니다. 알 수 없는 작업은 승인이 필요합니다.",
     "agentPermissionRequired": "작업에 승인이 필요하여 실행이 중지되었습니다. 권한을 검토한 후 다시 실행하세요.",
-    "enableForTask": "이 작업에서 활성화",
     "enableAppForTask": "이 작업에서 {app} 활성화",
-    "enabledForTask": "이 작업에서 활성화됨",
     "disabledForTask": "이 작업에서 비활성화됨",
     "taskAppsTitle": "통합",
     "taskAccessTitle": "통합 액세스",
@@ -17424,20 +17422,24 @@
     "applyMatching": "일치하는 편집 가능한 작업 {count}개",
     "close": "닫기",
     "saveChanges": "변경 사항 저장",
-    "resetDefaults": "모두 기본값으로 재설정",
-    "resetAll": "모두 워크스페이스 기본값으로 재설정",
+    "resetDefaults": "통합 설정으로 재설정",
     "needsSignIn": "{name}에 로그인해야 합니다.",
     "taskPolicyCounts": "허용 {allow} · 확인 {ask} · 차단 {blocked}",
     "actionSetting": "{action} 설정",
     "lockedAllow": "이 작업에는 워크스페이스 설정이 적용되므로 허용은 효과가 없습니다.",
-    "value": {
-      "inherit": "통합 설정 사용 ({policy})",
-      "allow": "허용",
-      "ask": "확인",
-      "blocked": "차단됨"
+    "newTaskIntegrationsDescription": "이 작업에서 사용할 수 있는 연결된 통합을 선택하세요. 변경하기 전까지 각 작업은 통합 설정을 사용합니다.",
+    "emptyIntegrations": "연결된 통합이 없습니다.",
+    "notRunnable": "{name}을(를) 지금 실행할 수 없으므로 작업에서 건너뜁니다.",
+    "moreIntegrations": {
+      "prompt": "다른 통합이 필요하신가요?",
+      "link": "사용자 지정에서 연결"
     },
-    "newTaskIntegrationsDescription": "이 작업에서 사용할 수 있는 통합을 켜세요. 변경하기 전까지 각 작업은 통합 설정을 사용합니다.",
-    "emptyIntegrations": "사용할 수 있는 통합이 없습니다.",
-    "notRunnable": "{name}을(를) 지금 실행할 수 없으므로 작업에서 건너뜁니다."
+    "setAll": "모두 설정",
+    "groups": {
+      "read": "읽기",
+      "write": "쓰기"
+    },
+    "adminBlocked": "{count, plural, other {작업 #개가 관리자에 의해 차단되었습니다.}}",
+    "manageActionsFor": "{name} 작업 관리"
   }
 }

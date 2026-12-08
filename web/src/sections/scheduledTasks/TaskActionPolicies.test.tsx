@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from "react";
-import { render, screen, setupUser } from "@tests/setup/test-utils";
+import { render, screen, setupUser, within } from "@tests/setup/test-utils";
 import TaskActionPolicies from "@/sections/scheduledTasks/TaskActionPolicies";
 import { SWR_KEYS } from "@/lib/swr-keys";
 import type {
@@ -26,6 +26,7 @@ const LINEAR_MCP: TaskIntegrationView = {
       key: "search",
       display_name: "Search issues",
       description: "Find issues",
+      read_only: true,
       integration_policy: "allow",
       locked: false,
     },
@@ -33,6 +34,7 @@ const LINEAR_MCP: TaskIntegrationView = {
       key: "create",
       display_name: "Create issue",
       description: null,
+      read_only: false,
       integration_policy: "ask",
       locked: false,
     },
@@ -73,6 +75,12 @@ function Form({ taskId = null }: { taskId?: string | null }) {
   );
 }
 
+function blockedButton(action: string) {
+  return within(
+    screen.getByRole("group", { name: `Setting for ${action}` })
+  ).getByRole("button", { name: "Blocked" });
+}
+
 async function renderLoaded(ui: ReactElement) {
   render(ui);
   await screen.findByRole("switch", { name: "Enable Linear for this task" });
@@ -83,7 +91,12 @@ beforeEach(() => {
   mockSave.mockClear();
   fetchSpy = jest
     .spyOn(global, "fetch")
-    .mockImplementation(async () => new Response(JSON.stringify(mockData)));
+    .mockImplementation(
+      async (input) =>
+        new Response(
+          JSON.stringify(input === "/api/integrations" ? [] : mockData)
+        )
+    );
 });
 
 afterEach(() => {
@@ -167,11 +180,10 @@ it("editing an integration that was turned off keeps its other settings", async 
   await user.click(
     screen.getByRole("switch", { name: "Enable Linear for this task" })
   );
-  await user.click(screen.getByRole("button", { name: "Manage actions" }));
   await user.click(
-    screen.getByRole("combobox", { name: "Setting for Create issue" })
+    screen.getByRole("button", { name: "Manage Linear actions" })
   );
-  await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{Enter}");
+  await user.click(blockedButton("Create issue"));
   await user.click(screen.getByRole("button", { name: "Save changes" }));
   await user.click(screen.getByRole("button", { name: "Save task" }));
   expect(mockSave).toHaveBeenLastCalledWith([
@@ -196,14 +208,14 @@ it("does not offer Allow for a locked action", async () => {
     }),
   ];
   await renderLoaded(<Form />);
-  await user.click(screen.getByRole("button", { name: "Manage actions" }));
   await user.click(
-    screen.getByRole("combobox", { name: "Setting for Create issue" })
+    screen.getByRole("button", { name: "Manage Linear actions" })
   );
-  expect(screen.getByRole("option", { name: "Allow" })).toHaveAttribute(
-    "aria-disabled",
-    "true"
-  );
+  expect(
+    within(
+      screen.getByRole("group", { name: "Setting for Create issue" })
+    ).getByRole("button", { name: "Allow" })
+  ).toBeDisabled();
 });
 
 it("counts a locked task Allow with the integration policy", async () => {
@@ -221,21 +233,21 @@ it("counts a locked task Allow with the integration policy", async () => {
   expect(screen.getByText("1 allow · 1 ask · 0 blocked")).toBeInTheDocument();
 });
 
-it("sets an action to Allow, Ask, Blocked or the integration setting", async () => {
+it("sets an action, sets all actions and resets to the integration settings", async () => {
   const user = setupUser();
   await renderLoaded(<Form />);
-  await user.click(screen.getByRole("button", { name: "Manage actions" }));
   await user.click(
-    screen.getByRole("combobox", { name: "Setting for Create issue" })
+    screen.getByRole("button", { name: "Manage Linear actions" })
   );
-  for (const label of [
-    "Use integration setting (Ask)",
-    "Allow",
-    "Ask",
-    "Blocked",
-  ])
-    expect(screen.getByRole("option", { name: label })).toBeInTheDocument();
-  await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{Enter}");
+  // Inherited actions show the integration policy.
+  expect(
+    within(
+      screen.getByRole("group", { name: "Setting for Search issues" })
+    ).getByRole("button", { name: "Allow" })
+  ).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByText("Read")).toBeInTheDocument();
+  expect(screen.getByText("Write")).toBeInTheDocument();
+  await user.click(blockedButton("Create issue"));
   await user.click(screen.getByRole("button", { name: "Save changes" }));
 
   expect(screen.getByText("1 allow · 0 ask · 1 blocked")).toBeInTheDocument();
@@ -246,6 +258,50 @@ it("sets an action to Allow, Ask, Blocked or the integration setting", async () 
       action_settings: { default: "inherit", actions: { create: "blocked" } },
     },
   ]);
+
+  await user.click(
+    screen.getByRole("button", { name: "Manage Linear actions" })
+  );
+  await user.click(
+    within(screen.getByRole("group", { name: "Set all" })).getByRole("button", {
+      name: "Ask",
+    })
+  );
+  await user.click(screen.getByRole("button", { name: "Save changes" }));
+  expect(screen.getByText("0 allow · 2 ask · 0 blocked")).toBeInTheDocument();
+
+  await user.click(
+    screen.getByRole("button", { name: "Manage Linear actions" })
+  );
+  await user.click(
+    screen.getByRole("button", { name: "Reset to integration settings" })
+  );
+  await user.click(screen.getByRole("button", { name: "Save changes" }));
+  await user.click(screen.getByRole("button", { name: "Save task" }));
+  expect(mockSave).toHaveBeenLastCalledWith([
+    {
+      integration_id: 7,
+      action_settings: { default: "inherit", actions: {} },
+    },
+  ]);
+});
+
+it("links to Customize for another integration", async () => {
+  await renderLoaded(<Form />);
+  const link = screen.getByRole("link", { name: "Connect it in Customize" });
+  expect(link).toHaveAttribute("href", "/app/customize/integrations");
+  expect(screen.getByText("Want another integration?")).toBeInTheDocument();
+});
+
+it("points to Customize when no integration is connected", async () => {
+  mockData = [];
+  render(<Form />);
+  expect(
+    await screen.findByText("You have no connected integrations.")
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("link", { name: "Connect it in Customize" })
+  ).toBeInTheDocument();
 });
 
 it("shows the sign-in reason of an integration that is not connected", async () => {

@@ -3,20 +3,27 @@
 import { useId, useState } from "react";
 import useSWR from "swr";
 import { useTranslations } from "next-intl";
-import { Text, useCreateModal } from "@opal/components";
+import {
+  Card,
+  EmptyMessageCard,
+  Text,
+  TextButton,
+  useCreateModal,
+} from "@opal/components";
 import { Section } from "@opal/layouts";
+import { SvgPlug } from "@opal/icons";
 import { errorHandlingFetcher } from "@/lib/fetcher";
+import { customizeTabHref } from "@/lib/customize/paths";
+import { useMemberIntegrations } from "@/lib/integrations/hooks";
 import type {
   TaskActionSettings,
   TaskIntegrationLink,
   TaskIntegrationView,
 } from "@/lib/scheduledTasks/taskTypes";
-import styles from "@/sections/plugins/PluginsPage.module.css";
-import TaskIntegrationCard from "@/sections/scheduledTasks/TaskIntegrationCard";
+import { INHERIT_ALL } from "@/lib/scheduledTasks/utils";
+import TaskIntegrationRow from "@/sections/scheduledTasks/TaskIntegrationRow";
 import TaskAppActionsModal from "@/sections/scheduledTasks/TaskAppActionsModal";
 import ActionPoliciesLoadError from "@/sections/scheduledTasks/ActionPoliciesLoadError";
-
-const INHERIT_ALL: TaskActionSettings = { default: "inherit", actions: {} };
 
 interface TaskActionPoliciesProps {
   taskId: string | null;
@@ -34,18 +41,19 @@ export default function TaskActionPolicies({
 }: TaskActionPoliciesProps) {
   const t = useTranslations("actionPolicies");
   const openingId = useId();
-  const [catalog, setCatalog] = useState<TaskIntegrationView[] | null>(null);
-  const { error, mutate } = useSWR<TaskIntegrationView[], Error>(
+  const [seeded, setSeeded] = useState(false);
+  // Refetched on focus, so an integration that the user connects in
+  // Customize in another tab shows here.
+  const { data, error, mutate } = useSWR<TaskIntegrationView[], Error>(
     [url, openingId],
     ([url]: [string, string]) => errorHandlingFetcher(url),
     {
-      revalidateOnFocus: false,
       revalidateOnMount: true,
-      onSuccess: (data) => {
-        if (catalog !== null) return;
-        setCatalog(data);
+      onSuccess: (catalog) => {
+        if (seeded) return;
+        setSeeded(true);
         onChange(
-          data
+          catalog
             .filter((integration) => integration.enabled)
             .map((integration) => ({
               integration_id: integration.id,
@@ -55,34 +63,61 @@ export default function TaskActionPolicies({
       },
     }
   );
-  if (!catalog && error)
+  if (!data && error)
     return <ActionPoliciesLoadError retry={() => void mutate()} />;
   return (
     <Section height="auto" alignItems="stretch" gap={3}>
-      <Text font="main-content-emphasis">{t("taskAppsTitle")}</Text>
-      <Text font="secondary-body" color="text-03">
-        {t(taskId ? "taskDescription" : "newTaskIntegrationsDescription")}
-      </Text>
-      <IntegrationGrid
-        integrations={catalog}
+      <Section height="auto" alignItems="stretch" gap={1}>
+        <Text as="p" font="main-content-emphasis">
+          {t("taskAppsTitle")}
+        </Text>
+        <Text as="p" font="secondary-body" color="text-03">
+          {t(taskId ? "taskDescription" : "newTaskIntegrationsDescription")}
+        </Text>
+      </Section>
+      <IntegrationList
+        integrations={data ?? null}
         value={value ?? []}
         onChange={onChange}
+        onConnected={() => void mutate()}
       />
+      <Section
+        flexDirection="row"
+        justifyContent="start"
+        alignItems="center"
+        height="auto"
+        gap={1}
+        wrap
+      >
+        <Text font="secondary-body" color="text-03">
+          {t("moreIntegrations.prompt")}
+        </Text>
+        <TextButton
+          font="secondary-action"
+          href={customizeTabHref("integrations")}
+          target="_blank"
+        >
+          {t("moreIntegrations.link")}
+        </TextButton>
+      </Section>
     </Section>
   );
 }
 
-interface IntegrationGridProps {
+interface IntegrationListProps {
   integrations: TaskIntegrationView[] | null;
   value: TaskIntegrationLink[];
   onChange: (value: TaskIntegrationLink[]) => void;
+  onConnected: () => void;
 }
-function IntegrationGrid({
+function IntegrationList({
   integrations,
   value,
   onChange,
-}: IntegrationGridProps) {
+  onConnected,
+}: IntegrationListProps) {
   const t = useTranslations("actionPolicies");
+  const members = useMemberIntegrations();
   const [editingId, setEditingId] = useState<number | null>(null);
   // The settings of an integration the user turned off, so turning it on
   // again restores them.
@@ -90,9 +125,14 @@ function IntegrationGrid({
     Record<number, TaskActionSettings>
   >({});
   const actionsModal = useCreateModal();
-  if (!integrations) return <Text font="secondary-body">{t("loading")}</Text>;
+  if (!integrations)
+    return (
+      <Text as="p" font="secondary-body" color="text-03">
+        {t("loading")}
+      </Text>
+    );
   if (integrations.length === 0)
-    return <Text font="secondary-body">{t("emptyIntegrations")}</Text>;
+    return <EmptyMessageCard icon={SvgPlug} title={t("emptyIntegrations")} />;
   const linkFor = (integrationId: number) =>
     value.find((link) => link.integration_id === integrationId);
   const editing = integrations.find(
@@ -106,15 +146,17 @@ function IntegrationGrid({
   }
   return (
     <>
-      <div className={styles.grid}>
+      <Card padding={1} rounding={4} border="solid" color="background-tint-01">
         {integrations.map((integration) => {
           const link = linkFor(integration.id);
           return (
-            <TaskIntegrationCard
+            <TaskIntegrationRow
               key={integration.id}
               integration={integration}
+              member={members.data?.find((item) => item.id === integration.id)}
               enabled={link !== undefined}
               settings={link?.action_settings ?? INHERIT_ALL}
+              onConnected={onConnected}
               onEdit={() => {
                 setEditingId(integration.id);
                 actionsModal.toggle(true);
@@ -141,7 +183,7 @@ function IntegrationGrid({
             />
           );
         })}
-      </div>
+      </Card>
       <actionsModal.Provider>
         {editing && (
           <TaskAppActionsModal

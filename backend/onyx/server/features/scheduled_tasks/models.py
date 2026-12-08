@@ -9,6 +9,8 @@ class TaskActionView(BaseModel):
     key: str
     display_name: str
     description: str | None
+    # None: the integration does not say.
+    read_only: bool | None
     integration_policy: EffectivePolicy
     # A task Allow keeps the integration policy.
     locked: bool

@@ -160,6 +160,8 @@ export interface TaskActionView {
   key: string;
   display_name: string;
   description: string | null;
+  /** Null: the integration does not say. */
+  read_only: boolean | null;
   integration_policy: PolicyValue;
   /** A task Allow keeps the integration policy. */
   locked: boolean;

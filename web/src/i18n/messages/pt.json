@@ -17399,7 +17399,7 @@
   "actionPolicies": {
     "appTitle": "Configurações de aprovação de {name}",
     "title": "Configurações de aprovação",
-    "taskDescription": "Escolha as integrações que esta tarefa pode usar e depois gerencie quais ações são executadas automaticamente. As alterações se aplicam somente a esta tarefa.",
+    "taskDescription": "Escolha as integrações que esta tarefa pode usar e como cada ação é executada. As alterações se aplicam apenas a esta tarefa.",
     "userManagement": "Permitir que usuários gerenciem configurações de aprovação",
     "userManagementDescription": "Usuários podem alterar a aprovação de ações disponíveis.",
     "loading": "Carregando configurações de aprovação…",
@@ -17409,9 +17409,7 @@
     "cancel": "Cancelar",
     "emptyActions": "Nenhuma ação conhecida. Ações desconhecidas exigem aprovação.",
     "agentPermissionRequired": "Esta execução parou porque uma ação precisava de aprovação. Revise as permissões e execute a tarefa novamente.",
-    "enableForTask": "Ativar para esta tarefa",
     "enableAppForTask": "Ativar {app} para esta tarefa",
-    "enabledForTask": "Ativado para esta tarefa",
     "disabledForTask": "Desativado para esta tarefa",
     "taskAppsTitle": "Integrações",
     "taskAccessTitle": "Acesso a Integrações",
@@ -17424,20 +17422,24 @@
     "applyMatching": "{count} ações editáveis correspondentes",
     "close": "Fechar",
     "saveChanges": "Salvar alterações",
-    "resetDefaults": "Redefinir tudo para os padrões",
-    "resetAll": "Redefinir tudo para os padrões do espaço de trabalho",
+    "resetDefaults": "Redefinir para as configurações da integração",
     "needsSignIn": "{name} exige login.",
     "taskPolicyCounts": "{allow} permitir · {ask} perguntar · {blocked} bloqueadas",
     "actionSetting": "Configuração de {action}",
     "lockedAllow": "As configurações do espaço de trabalho se aplicam a esta ação, então Permitir não tem efeito.",
-    "value": {
-      "inherit": "Usar a configuração da integração ({policy})",
-      "allow": "Permitir",
-      "ask": "Perguntar",
-      "blocked": "Bloqueada"
+    "newTaskIntegrationsDescription": "Escolha as integrações conectadas que esta tarefa pode usar. Cada ação usa sua configuração da integração até você alterá-la.",
+    "emptyIntegrations": "Você não tem integrações conectadas.",
+    "notRunnable": "A tarefa ignora {name} porque ele não pode ser executado agora.",
+    "moreIntegrations": {
+      "prompt": "Quer outra integração?",
+      "link": "Conecte-a em Personalizar"
     },
-    "newTaskIntegrationsDescription": "Ative as integrações que esta tarefa pode usar. Cada ação usa a configuração da integração até você alterá-la.",
-    "emptyIntegrations": "Nenhuma integração disponível.",
-    "notRunnable": "A tarefa ignora {name} porque ele não pode ser executado agora."
+    "setAll": "Definir tudo",
+    "groups": {
+      "read": "Leitura",
+      "write": "Escrita"
+    },
+    "adminBlocked": "{count, plural, one {# ação está bloqueada pelo seu administrador.} other {# ações estão bloqueadas pelo seu administrador.}}",
+    "manageActionsFor": "Gerenciar ações de {name}"
   }
 }

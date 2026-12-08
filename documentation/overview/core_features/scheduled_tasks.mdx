@@ -68,11 +68,13 @@ Replace the text in square brackets, such as `[your industry]`, before you save.
 
   <Step title="Choose integrations">
     Under **Integrations**, keep on only the integrations that the task must use without you present.
-    A new task starts with each available integration on.
-    The list shows the integrations that you turned on in **Customize → Integrations** and that a task can use.
-    When you edit a task, the list also shows each integration that the task already uses, so a save keeps its settings.
-    Open **Manage actions** on an integration to set a value for each of its actions.
-    Connect your account to each required integration before you create the task.
+    A new task starts with each listed integration on.
+    The list shows the integrations that you turned on in **Customize → Integrations**, that are connected,
+    and that a task can use. An integration that needs you to connect your account is not in the list. To add one,
+    select **Connect it in Customize**, connect your account, and then return to the task form. When you edit a task,
+    the list also shows each integration that the task already uses, so a save keeps its settings.
+    If one of these integrations needs sign-in, select **Connect** on its row.
+    Select the settings icon on an integration to set how each of its actions runs.
   </Step>
 
   <Step title="Save and test">
@@ -90,7 +92,7 @@ The approval card in the chat shows the schedule and the prompt of the task,
 and the number of its integrations and skills. Select them to see each one.
 If Onyx cannot load the integrations or skills, the card says so. Select **Create** to create the task,
 or **Resume** to turn a paused task on again. Select **Reject** to stop the change.
-A task that you create from a chat uses your time zone and starts with each available integration on.
+A task that you create from a chat uses your time zone and starts with each connected integration on.
 The chat links to the page of the new task.
 
 ### Write a prompt that can run unattended
@@ -134,16 +136,21 @@ When many runs are due at the same time, a run can also wait in the queue for a 
 ## Set task action settings carefully
 
 Each task has its own **Integrations** section. A run can use only the integrations that you turn on there.
-Other integrations are blocked. Each action starts with **Use integration setting**. Changes apply only to that task.
+Other integrations are blocked. Changes apply only to that task.
 
-| Task value                  | During a Scheduled Task                                                         |
-| --------------------------- | ------------------------------------------------------------------------------- |
-| **Use integration setting** | The action uses the setting of the integration, as the menu shows it.           |
-| **Allow**                   | The action runs without approval.                                               |
-| **Ask**                     | The run stops with the **Awaiting approval** status when it reaches the action. |
-| **Blocked**                 | The action is blocked.                                                          |
+Select the settings icon on an integration to open its actions. Each action shows **Allow**, **Ask**, and **Blocked**.
+At first, each action uses the setting of the integration, and the selected value shows that setting.
+**Set all** gives the same value to each action.
+**Reset to integration settings** makes each action use the setting of the integration again.
+When the integration marks which actions only read data, the actions show in **Read** and **Write** groups.
 
-If your admin set an action to **Blocked**, a task cannot turn it on.
+| Task value  | During a Scheduled Task                                                         |
+| ----------- | ------------------------------------------------------------------------------- |
+| **Allow**   | The action runs without approval.                                               |
+| **Ask**     | The run stops with the **Awaiting approval** status when it reaches the action. |
+| **Blocked** | The action is blocked.                                                          |
+
+If your admin set an action to **Blocked**, a task cannot turn it on, and the action list does not show it.
 If your admin does not let users save **Always allow** on an integration,
 **Allow** in a task does not change the admin setting. Saved **Always allow** choices do not apply to task runs:
 to run an action without approval, set it to **Allow** in the task, where your admin permits it.

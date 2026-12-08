@@ -8,7 +8,11 @@ import pytest
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
-from onyx.db.enums import PluginInstallationPolicy
+from onyx.db.enums import (
+    IntegrationAuthMethod,
+    IntegrationAuthMode,
+    PluginInstallationPolicy,
+)
 from onyx.db.models import Integration, ScheduledTask, User
 from onyx.db.scheduled_task import (
     create_scheduled_task,
@@ -51,12 +55,26 @@ def created(
         delete_integrations(db_session, integration_ids)
 
 
-def _mcp(db_session: Session, created: list[int], *, published: bool) -> Integration:
+def _mcp(
+    db_session: Session,
+    created: list[int],
+    *,
+    published: bool,
+    needs_sign_in: bool = False,
+) -> Integration:
     integration, _ = make_mcp_integration(
         db_session,
         server_url=f"https://api-{uuid4().hex[:8]}.example.com/mcp",
         name=f"task-mcp-{uuid4().hex[:8]}",
         tools=("search", "send_report"),
+        # A personal key that the owner did not save.
+        auth_mode=(
+            IntegrationAuthMode.INDIVIDUAL
+            if needs_sign_in
+            else IntegrationAuthMode.NONE
+        ),
+        auth_method=IntegrationAuthMethod.API_KEY if needs_sign_in else None,
+        header_template={"X-Api-Key": "{api_key}"} if needs_sign_in else None,
     )
     created.append(integration.id)
     give_access(
@@ -184,3 +202,23 @@ def test_a_save_keeps_a_link_the_owner_lost_access_to(
     assert _views(db_session, owner, task_id)[
         integration.id
     ].action_settings == ActionSettings(actions=allow)
+
+
+def test_the_catalog_lists_only_connected_integrations_and_keeps_task_links(
+    db_session: Session, created: list[int], owner: User
+) -> None:
+    connected = _mcp(db_session, created, published=True)
+    signed_out = _mcp(db_session, created, published=True, needs_sign_in=True)
+
+    catalog = {
+        view.id: view for view in list_task_integration_views(db_session, owner, None)
+    }
+    assert connected.id in catalog
+    assert signed_out.id not in catalog
+
+    # A task that already uses it shows it, so the owner can connect it or
+    # turn it off.
+    task_id = _create(db_session, owner, [_link(signed_out, {})])
+    view = _views(db_session, owner, task_id)[signed_out.id]
+    assert view.enabled is True
+    assert view.status.state == "not_connected"

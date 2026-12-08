@@ -17399,7 +17399,7 @@
   "actionPolicies": {
     "appTitle": "{name} Genehmigungseinstellungen",
     "title": "Genehmigungseinstellungen",
-    "taskDescription": "Wählen Sie die Integrationen, die diese Aufgabe verwenden kann, und legen Sie dann fest, welche Aktionen automatisch ausgeführt werden. Änderungen gelten nur für diese Aufgabe.",
+    "taskDescription": "Wählen Sie die Integrationen, die diese Aufgabe verwenden kann, und wie jede Aktion ausgeführt wird. Änderungen gelten nur für diese Aufgabe.",
     "userManagement": "Nutzer dürfen Genehmigungseinstellungen verwalten",
     "userManagementDescription": "Benutzer können Genehmigungseinstellungen für verfügbare Aktionen ändern.",
     "loading": "Genehmigungseinstellungen werden geladen…",
@@ -17409,9 +17409,7 @@
     "cancel": "Abbrechen",
     "emptyActions": "Keine bekannten Aktionen. Unbekannte Aktionen erfordern eine Genehmigung.",
     "agentPermissionRequired": "Dieser Lauf wurde gestoppt, weil eine Aktion eine Genehmigung benötigte. Prüfen Sie die Berechtigungen und starten Sie erneut.",
-    "enableForTask": "Für diese Aufgabe aktivieren",
     "enableAppForTask": "{app} für diese Aufgabe aktivieren",
-    "enabledForTask": "Für diese Aufgabe aktiviert",
     "disabledForTask": "Für diese Aufgabe deaktiviert",
     "taskAppsTitle": "Integrationen",
     "taskAccessTitle": "Integrationszugriff",
@@ -17424,20 +17422,24 @@
     "applyMatching": "{count} passende bearbeitbare Aktionen",
     "close": "Schließen",
     "saveChanges": "Änderungen speichern",
-    "resetDefaults": "Alle auf Standardwerte zurücksetzen",
-    "resetAll": "Alle auf Workspace-Standardwerte zurücksetzen",
+    "resetDefaults": "Auf Integrationseinstellungen zurücksetzen",
     "needsSignIn": "{name} erfordert eine Anmeldung.",
     "taskPolicyCounts": "{allow} erlauben · {ask} fragen · {blocked} blockiert",
     "actionSetting": "Einstellung für {action}",
     "lockedAllow": "Für diese Aktion gelten die Arbeitsbereichseinstellungen, daher hat Erlauben keine Wirkung.",
-    "value": {
-      "inherit": "Integrationseinstellung verwenden ({policy})",
-      "allow": "Erlauben",
-      "ask": "Fragen",
-      "blocked": "Blockiert"
+    "newTaskIntegrationsDescription": "Wählen Sie die verbundenen Integrationen, die diese Aufgabe verwenden kann. Jede Aktion verwendet Ihre Integrationseinstellung, bis Sie sie ändern.",
+    "emptyIntegrations": "Sie haben keine verbundenen Integrationen.",
+    "notRunnable": "Die Aufgabe überspringt {name}, weil es gerade nicht ausgeführt werden kann.",
+    "moreIntegrations": {
+      "prompt": "Möchten Sie eine weitere Integration?",
+      "link": "In Anpassen verbinden"
     },
-    "newTaskIntegrationsDescription": "Aktivieren Sie die Integrationen, die diese Aufgabe verwenden kann. Jede Aktion verwendet ihre Integrationseinstellung, bis Sie sie ändern.",
-    "emptyIntegrations": "Keine Integrationen verfügbar.",
-    "notRunnable": "Die Aufgabe überspringt {name}, weil es gerade nicht ausgeführt werden kann."
+    "setAll": "Alle festlegen",
+    "groups": {
+      "read": "Lesen",
+      "write": "Schreiben"
+    },
+    "adminBlocked": "{count, plural, one {# Aktion ist von Ihrem Administrator blockiert.} other {# Aktionen sind von Ihrem Administrator blockiert.}}",
+    "manageActionsFor": "{name}-Aktionen verwalten"
   }
 }

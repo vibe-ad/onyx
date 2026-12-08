@@ -22,7 +22,8 @@ from onyx.db.models import ExternalApp, Integration, IntegrationAction, User
 from onyx.error_handling.error_codes import OnyxErrorCode
 from onyx.error_handling.exceptions import OnyxError
 from onyx.integrations.actions import integration_actions
-from onyx.integrations.connections import integration_status
+from onyx.integrations.connection_models import ConnectionState, IntegrationStatus
+from onyx.integrations.connections import integration_statuses
 from onyx.integrations.models import (
     ActionSettings,
     ApiShape,
@@ -80,7 +81,7 @@ def _integration_view(
     db_session: Session,
     integration: Integration,
     actions: Sequence[IntegrationAction],
-    user: User,
+    status: IntegrationStatus,
     settings: ActionSettings | None,
     app: ExternalApp | None,
 ) -> TaskIntegrationView:
@@ -97,7 +98,7 @@ def _integration_view(
         name=integration.name,
         kind=integration.kind,
         app_type=app.app_type if app is not None else None,
-        status=integration_status(integration, user, db_session),
+        status=status,
         enabled=settings is not None,
         action_settings=(
             _known_actions(settings, {action.key for action in actions})
@@ -110,6 +111,7 @@ def _integration_view(
                 key=action.key,
                 display_name=action.display_name,
                 description=action.description,
+                read_only=action.read_only,
                 integration_policy=inherited[action.key],
                 locked=inherited[action.key] is EffectivePolicy.BLOCKED
                 or not integration.users_can_save_always_allow
@@ -147,9 +149,10 @@ def _known_actions(settings: ActionSettings, keys: set[str]) -> ActionSettings:
 def list_task_integration_views(
     db_session: Session, user: User, task_id: UUID | None
 ) -> list[TaskIntegrationView]:
-    """Each integration that is on for the user and that chat can run, and
-    each integration of the task that the user has access to, also one that
-    is off or that chat cannot run, so that a save keeps its settings.
+    """Each integration that is on for the user, that chat can run and that
+    is connected, and each integration of the task that the user has access
+    to, also one that is off, not connected or that chat cannot run, so that
+    a save keeps its settings.
     ``task_id`` None gives the catalog for a new task: each integration is
     enabled and each action inherits. The stored settings leave out action
     keys that the integration has no more, so a save does not send them
@@ -167,21 +170,28 @@ def list_task_integration_views(
         for state in load_user_integration_states([user.id], db_session)
     }
     apps = list_external_apps_by_integration(list(states), db_session)
-    views = [
-        _integration_view(
-            db_session,
-            integration,
-            integration_actions(integration.id, db_session),
-            user,
-            links.get(integration.id) if task_id is not None else ActionSettings(),
-            apps.get(integration.id),
-        )
+    candidates = [
+        integration
         for integration in list_integrations_by_ids(list(states), db_session)
         if integration.id in links
         or (
             states[integration.id].on
             and _has_chat_tools(integration, apps.get(integration.id))
         )
+    ]
+    statuses = integration_statuses(candidates, user, db_session)
+    views = [
+        _integration_view(
+            db_session,
+            integration,
+            integration_actions(integration.id, db_session),
+            statuses[integration.id],
+            links.get(integration.id) if task_id is not None else ActionSettings(),
+            apps.get(integration.id),
+        )
+        for integration in candidates
+        if integration.id in links
+        or statuses[integration.id].state is ConnectionState.CONNECTED
     ]
     return sorted(views, key=lambda view: (view.name.lower(), view.id))
 

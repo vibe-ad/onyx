@@ -17399,7 +17399,7 @@
   "actionPolicies": {
     "appTitle": "{name} の承認設定",
     "title": "承認設定",
-    "taskDescription": "このタスクで使える統合を選び、自動で実行するアクションを管理します。変更はこのタスクにのみ適用されます。",
+    "taskDescription": "このタスクで使用できる連携と、各アクションの実行方法を選択します。変更はこのタスクにのみ適用されます。",
     "userManagement": "ユーザーによる承認設定の管理を許可",
     "userManagementDescription": "ユーザーは利用可能なアクションの承認設定を変更できます。",
     "loading": "承認設定を読み込み中…",
@@ -17409,9 +17409,7 @@
     "cancel": "キャンセル",
     "emptyActions": "既知のアクションがありません。不明なアクションには承認が必要です。",
     "agentPermissionRequired": "アクションに承認が必要なため、この実行は停止しました。権限を確認してタスクを再実行してください。",
-    "enableForTask": "このタスクで有効にする",
     "enableAppForTask": "このタスクで{app}を有効にする",
-    "enabledForTask": "このタスクで有効",
     "disabledForTask": "このタスクで無効",
     "taskAppsTitle": "統合",
     "taskAccessTitle": "統合へのアクセス",
@@ -17424,20 +17422,24 @@
     "applyMatching": "一致する編集可能なアクション {count} 件",
     "close": "閉じる",
     "saveChanges": "変更を保存",
-    "resetDefaults": "すべて既定値に戻す",
-    "resetAll": "すべてワークスペースの既定値に戻す",
+    "resetDefaults": "連携の設定にリセット",
     "needsSignIn": "{name} にはサインインが必要です。",
     "taskPolicyCounts": "許可 {allow} · 確認 {ask} · ブロック {blocked}",
     "actionSetting": "{action} の設定",
     "lockedAllow": "このアクションにはワークスペースの設定が適用されるため、許可は効果がありません。",
-    "value": {
-      "inherit": "連携の設定を使用 ({policy})",
-      "allow": "許可",
-      "ask": "確認",
-      "blocked": "ブロック"
+    "newTaskIntegrationsDescription": "このタスクで使用できる接続済みの連携を選択します。変更するまで、各アクションは連携の設定を使用します。",
+    "emptyIntegrations": "接続済みの連携はありません。",
+    "notRunnable": "{name} は現在実行できないため、タスクはこれをスキップします。",
+    "moreIntegrations": {
+      "prompt": "別の連携が必要ですか？",
+      "link": "カスタマイズで接続"
     },
-    "newTaskIntegrationsDescription": "このタスクで使える統合をオンにします。変更するまで、各アクションは統合の設定を使います。",
-    "emptyIntegrations": "利用できる統合はありません。",
-    "notRunnable": "{name} は現在実行できないため、タスクはこれをスキップします。"
+    "setAll": "すべて設定",
+    "groups": {
+      "read": "読み取り",
+      "write": "書き込み"
+    },
+    "adminBlocked": "{count, plural, other {#件のアクションが管理者によってブロックされています。}}",
+    "manageActionsFor": "{name}のアクションを管理"
   }
 }

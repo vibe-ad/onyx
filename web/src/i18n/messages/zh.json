@@ -17399,7 +17399,7 @@
   "actionPolicies": {
     "appTitle": "{name} 审批设置",
     "title": "审批设置",
-    "taskDescription": "选择此任务可以使用的集成，然后管理哪些操作自动运行。更改仅适用于此任务。",
+    "taskDescription": "选择此任务可以使用的集成以及每个操作的运行方式。更改仅适用于此任务。",
     "userManagement": "允许用户管理审批设置",
     "userManagementDescription": "用户可以更改可用操作的审批设置。",
     "loading": "正在加载审批设置…",
@@ -17409,9 +17409,7 @@
     "cancel": "取消",
     "emptyActions": "没有已知操作。未知操作需要审批。",
     "agentPermissionRequired": "某项操作需要审批，因此本次运行已停止。请检查权限，然后重新运行任务。",
-    "enableForTask": "为此任务启用",
     "enableAppForTask": "为此任务启用 {app}",
-    "enabledForTask": "已为此任务启用",
     "disabledForTask": "已为此任务禁用",
     "taskAppsTitle": "集成",
     "taskAccessTitle": "集成访问",
@@ -17424,20 +17422,24 @@
     "applyMatching": "{count} 个匹配的可编辑操作",
     "close": "关闭",
     "saveChanges": "保存更改",
-    "resetDefaults": "全部重置为默认值",
-    "resetAll": "全部重置为工作区默认值",
+    "resetDefaults": "重置为集成设置",
     "needsSignIn": "{name} 需要登录。",
     "taskPolicyCounts": "允许 {allow} · 询问 {ask} · 已阻止 {blocked}",
     "actionSetting": "{action} 的设置",
     "lockedAllow": "此操作适用工作区设置，因此“允许”无效。",
-    "value": {
-      "inherit": "使用集成设置（{policy}）",
-      "allow": "允许",
-      "ask": "询问",
-      "blocked": "已阻止"
+    "newTaskIntegrationsDescription": "选择此任务可以使用的已连接集成。在您更改之前，每个操作都使用集成的设置。",
+    "emptyIntegrations": "您没有已连接的集成。",
+    "notRunnable": "{name} 目前无法运行，因此任务会跳过它。",
+    "moreIntegrations": {
+      "prompt": "需要其他集成？",
+      "link": "在自定义中连接"
     },
-    "newTaskIntegrationsDescription": "开启此任务可以使用的集成。在你更改之前，每个操作都使用其集成的设置。",
-    "emptyIntegrations": "没有可用的集成。",
-    "notRunnable": "{name} 目前无法运行，因此任务会跳过它。"
+    "setAll": "全部设置",
+    "groups": {
+      "read": "读取",
+      "write": "写入"
+    },
+    "adminBlocked": "{count, plural, other {# 个操作已被管理员阻止。}}",
+    "manageActionsFor": "管理 {name} 操作"
   }
 }

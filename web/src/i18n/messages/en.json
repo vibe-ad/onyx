@@ -17399,7 +17399,7 @@
   "actionPolicies": {
     "appTitle": "{name} Approval settings",
     "title": "Approval settings",
-    "taskDescription": "Choose the integrations this task can use, then manage which actions run automatically. Changes apply only to this task.",
+    "taskDescription": "Choose the integrations this task can use and how each action runs. Changes apply only to this task.",
     "userManagement": "Let users manage approval settings",
     "userManagementDescription": "Users can change approval settings for available actions.",
     "loading": "Loading approval settings…",
@@ -17409,9 +17409,7 @@
     "cancel": "Cancel",
     "emptyActions": "No known actions. Unknown actions require approval.",
     "agentPermissionRequired": "This run stopped because an action needed approval. Review approval settings, then run the task again.",
-    "enableForTask": "Enable for this task",
     "enableAppForTask": "Enable {app} for this task",
-    "enabledForTask": "Enabled for this task",
     "disabledForTask": "Disabled for this task",
     "taskAppsTitle": "Integrations",
     "taskAccessTitle": "Integration Access",
@@ -17424,20 +17422,24 @@
     "applyMatching": "{count} matching editable actions",
     "close": "Close",
     "saveChanges": "Save changes",
-    "resetDefaults": "Reset all to defaults",
-    "resetAll": "Reset all to workspace defaults",
+    "resetDefaults": "Reset to integration settings",
     "needsSignIn": "{name} needs sign-in.",
     "taskPolicyCounts": "{allow} allow · {ask} ask · {blocked} blocked",
     "actionSetting": "Setting for {action}",
     "lockedAllow": "Workspace settings apply to this action, so Allow has no effect.",
-    "value": {
-      "inherit": "Use integration setting ({policy})",
-      "allow": "Allow",
-      "ask": "Ask",
-      "blocked": "Blocked"
+    "newTaskIntegrationsDescription": "Choose the connected integrations this task can use. Each action uses your integration setting until you change it.",
+    "emptyIntegrations": "You have no connected integrations.",
+    "notRunnable": "The task skips {name} because it cannot run now.",
+    "moreIntegrations": {
+      "prompt": "Want another integration?",
+      "link": "Connect it in Customize"
     },
-    "newTaskIntegrationsDescription": "Turn on the integrations this task can use. Each action uses its integration setting until you change it.",
-    "emptyIntegrations": "No integrations are available.",
-    "notRunnable": "The task skips {name} because it cannot run now."
+    "setAll": "Set all",
+    "groups": {
+      "read": "Read",
+      "write": "Write"
+    },
+    "adminBlocked": "{count, plural, one {# action is blocked by your admin.} other {# actions are blocked by your admin.}}",
+    "manageActionsFor": "Manage {name} actions"
   }
 }

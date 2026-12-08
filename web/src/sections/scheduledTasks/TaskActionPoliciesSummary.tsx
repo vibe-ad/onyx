@@ -3,10 +3,12 @@
 import useSWR from "swr";
 import { useTranslations } from "next-intl";
 import { Text } from "@opal/components";
-import { Section, TagList } from "@opal/layouts";
+import { Content, Section } from "@opal/layouts";
 import { errorHandlingFetcher } from "@/lib/fetcher";
+import { useMemberIntegrations } from "@/lib/integrations/hooks";
 import type { TaskIntegrationView } from "@/lib/scheduledTasks/taskTypes";
 import ActionPoliciesLoadError from "@/sections/scheduledTasks/ActionPoliciesLoadError";
+import { taskIntegrationLogo } from "@/sections/scheduledTasks/taskIntegrationLogo";
 
 interface TaskActionPoliciesSummaryProps {
   /** The task's integrations. */
@@ -21,6 +23,7 @@ export default function TaskActionPoliciesSummary({
     url,
     errorHandlingFetcher
   );
+  const members = useMemberIntegrations().data;
   const enabledIntegrations = data?.filter(
     (integration) => integration.enabled
   );
@@ -40,12 +43,33 @@ export default function TaskActionPoliciesSummary({
           {t("noEnabledApps")}
         </Text>
       ) : (
-        <TagList
-          items={enabledIntegrations.map((integration) => ({
-            id: String(integration.id),
-            label: integration.name,
-          }))}
-        />
+        enabledIntegrations.map((integration) => {
+          const problem =
+            integration.status.state !== "connected"
+              ? t("needsSignIn", { name: integration.name })
+              : !integration.runnable
+                ? t("notRunnable", { name: integration.name })
+                : null;
+          return (
+            <Section
+              key={integration.id}
+              height="auto"
+              alignItems="stretch"
+              gap={0.25}
+            >
+              <Content
+                font="secondary-action"
+                icon={taskIntegrationLogo(integration, members)}
+                title={integration.name}
+              />
+              {problem && (
+                <Text as="p" font="secondary-body" color="status-warning-05">
+                  {problem}
+                </Text>
+              )}
+            </Section>
+          );
+        })
       )}
     </Section>
   );

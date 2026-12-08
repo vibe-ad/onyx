@@ -17,9 +17,15 @@ suggestions on the page (`lib/scheduledTasks/templates.ts`, which open
 `/app/scheduled-tasks/new?template=<id>` with a name, prompt and daily or weekly schedule filled
 in), writes a prompt, picks a
 schedule (an interval, a daily or weekly time, or a cron expression), and
-chooses which integrations the task may use. New tasks start with each
-available integration on, each action inherited. For each enabled integration the user can set Allow, Ask,
-Blocked or Inherit per action, within the limits the admin set. "Run once"
+chooses which integrations the task may use. The list shows only the
+integrations that are on for the user and connected, plus any integration the
+task already uses (one that needs sign-in shows a Connect button); a link below
+it opens Customize → Integrations to connect another. New tasks start with each
+listed integration on, each action inherited. For each enabled integration the
+user sets Allow, Ask or Blocked per action, or for all actions at once, with
+the same toggles as Customize (Read and Write groups when the integration marks
+read-only actions), or resets them to the integration settings, within the
+limits the admin set. "Run once"
 fires the task at once, even when it is paused. The "Run on schedule" switch
 on the task page (Pause or Resume in the list row menu) stops and starts the
 fires; Resume schedules the next fire from the time of resume, so missed fires
@@ -187,7 +193,9 @@ sandbox proxy all read it. The
 catalog (`list_task_integration_views`) lists what chat can run
 (`integrations/craft.py:_has_chat_tools`): MCP, OpenAPI and GraphQL
 integrations and built-in apps, not URL-pattern apps, which have no chat
-tools.
+tools. It leaves out an integration whose connection state for the user is
+not `connected`, unless the task already links it, so a new task, from the
+editor or from an agent tool, never gets an integration that it cannot call.
 
 **Agent tools.** `tools/tool_implementations/scheduled_tasks/` gives the
 root chat agent one tool per operation in the shape of its tool family
