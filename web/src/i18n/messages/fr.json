@@ -17033,6 +17033,7 @@
     "search": "Rechercher",
     "installed": {
       "title": "Installés",
+      "search": "Rechercher parmi les installés",
       "skillCount": "{count, plural, one {# compétence} other {# compétences}}"
     },
     "catalog": {
