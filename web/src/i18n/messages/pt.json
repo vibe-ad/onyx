@@ -10217,6 +10217,7 @@
           },
           "deleted": "{name} foi desinstalada.",
           "deleteFailed": "Não foi possível desinstalar a integração.",
+          "saveFailed": "Não foi possível salvar a alteração.",
           "menu": "Mais ações",
           "owner": "Proprietário",
           "urlPatternApp": {

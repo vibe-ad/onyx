@@ -10217,6 +10217,7 @@
           },
           "deleted": "{name} をアンインストールしました。",
           "deleteFailed": "連携をアンインストールできませんでした。",
+          "saveFailed": "変更を保存できませんでした。",
           "menu": "その他の操作",
           "owner": "所有者",
           "urlPatternApp": {

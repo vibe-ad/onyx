@@ -10217,6 +10217,7 @@
           },
           "deleted": "已卸载 {name}。",
           "deleteFailed": "无法卸载集成。",
+          "saveFailed": "无法保存更改。",
           "menu": "更多操作",
           "owner": "所有者",
           "urlPatternApp": {
