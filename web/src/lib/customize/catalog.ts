@@ -42,6 +42,11 @@ function sectionRank(key: SectionKey): number {
     : CATEGORIES.indexOf("organization") + 0.5;
 }
 
+/** A section's id: its category, or its marketplace's id. */
+export function sectionId(key: SectionKey): string {
+  return "category" in key ? key.category : `marketplace:${key.marketplace.id}`;
+}
+
 /** The items by section, in `CATEGORIES` order with the marketplaces after
  * "organization", keeping the items' order within a section. Sections with no
  * items are left out. */
@@ -53,8 +58,7 @@ export function groupBySection<T>(
   const byId = new Map<string, CatalogSection<T>>();
   for (const item of items) {
     const key = sectionOf(item);
-    const id =
-      "category" in key ? key.category : `marketplace:${key.marketplace.id}`;
+    const id = sectionId(key);
     const section = byId.get(id);
     if (section) section.items.push(item);
     else byId.set(id, { key, id, items: [item] });

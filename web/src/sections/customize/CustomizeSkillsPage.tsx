@@ -9,7 +9,11 @@ import { useNavigation, useParams, usePathname } from "@opal/navigation";
 import useUserSkills from "@/hooks/useUserSkills";
 import { skillChatHref } from "@/lib/chat/mentions";
 import { usePluginEntries, useSkillName } from "@/lib/customize/hooks";
-import { groupBySection, searchItems } from "@/lib/customize/catalog";
+import {
+  groupBySection,
+  searchItems,
+  sectionId,
+} from "@/lib/customize/catalog";
 import {
   customizeTabHref,
   newSkillHref,
@@ -121,15 +125,20 @@ export default function CustomizeSkillsPage() {
           ).length > 0
       )
     : [];
-  const ownMatches = pluginMatches.filter(({ skill: plugin }) => {
-    const key = skillSection(plugin);
-    return "category" in key && key.category === "mine";
-  }).length;
+  const ownMatches = pluginMatches.filter(
+    ({ skill: plugin }) => sectionId(skillSection(plugin)) === "mine"
+  ).length;
   const discoverMatches = pluginMatches.length - ownMatches;
   const pluginHint =
     discoverMatches > 0
-      ? { count: discoverMatches, filter: "" }
-      : { count: ownMatches, filter: "filter=mine&" };
+      ? { count: discoverMatches, params: [["q", query.trim()]] }
+      : {
+          count: ownMatches,
+          params: [
+            ["filter", "mine"],
+            ["q", query.trim()],
+          ],
+        };
 
   // A skill, a plugin's skill and the create pages are subpages in place of
   // the catalog. The skill page sends a plugin to Plugins.
@@ -234,7 +243,7 @@ export default function CustomizeSkillsPage() {
                 size="sm"
                 prominence="secondary"
                 {...navigation.linkTo(
-                  `${customizeTabHref("plugins")}?${pluginHint.filter}q=${encodeURIComponent(query.trim())}`
+                  `${customizeTabHref("plugins")}?${new URLSearchParams(pluginHint.params)}`
                 )}
               >
                 {catalogCopy("viewPlugins")}
