@@ -72,8 +72,9 @@ Replace the text in square brackets, such as `[your industry]`, before you save.
     Under **Integrations**, keep on only the integrations that the task must use without you present.
     A new task starts with each listed integration on.
     The list shows the integrations that you turned on in **Customize → Integrations**, that are connected,
-    and that a task can use. An integration that needs you to connect your account is not in the list. To add one,
-    select **Connect it in Customize**, connect your account, and then return to the task form. When you edit a task,
+    and that a task can use. To add another one, select **Connect one**.
+    A window lists the integrations that you can turn on or sign in to. When you connect one there,
+    it is added to the task, turned on, and your other changes stay. When you edit a task,
     the list also shows each integration that the task already uses, so a save keeps its settings.
     If one of these integrations needs sign-in, select **Connect** on its row.
     Select the settings icon on an integration to set how each of its actions runs.
@@ -162,6 +163,17 @@ to run an action without approval, set it to **Allow** in the task, where your a
   Allow only the actions that the task must perform. Be especially careful with integrations that can send messages,
   change customer data, delete content, or publish externally.
 </Warning>
+
+### When an integration stops working
+
+The task page and the **Scheduled** sidebar show a warning when an integration of the task cannot be used:
+
+| Problem                                                          | What happens to runs                                                                                                                                 |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| You must sign in again, or an admin must reconnect a shared key | Each run is skipped, with the reason in **Runs**. The task stays on. You get one notification until a run can start. Connect the integration in the task form. |
+| An admin turned the integration off                              | Runs go on without it.                                                                                                                               |
+| The integration is no longer available to you                    | Runs go on without it. The task keeps its settings in case your access comes back.                                                                  |
+| An admin deleted the integration                                 | Runs go on without it. You get a notification, and the task page shows a notice until you select **Dismiss**.                                         |
 
 ### Approve a run that waits
 

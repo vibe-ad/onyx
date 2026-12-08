@@ -63,6 +63,16 @@ marks the run viewed. "Mark all viewed" marks every run of the task.
 A failed run sends an INFO notification. A fire that overlaps a run that still
 runs is recorded as skipped. There are no automatic retries.
 
+A run whose task links an integration that needs a sign-in (the owner's, or
+an organization key that only an admin can fix) is skipped before its chat
+exists, with the reason in the run's details. The task stays on, and the
+owner gets one notification for a series of such skips. A disabled, lost or
+deleted integration does not skip the run: the run goes on without it. The
+sidebar row of the task shows a warning icon, and the task page a warning,
+for each of these problems; a deleted one stays as a notice that the owner
+dismisses. The task form's **Connect one** opens a modal that turns on or
+signs in to an integration and adds it to the task without leaving the form.
+
 Runs from before the move to chat have no chat and do not open.
 
 The chat agent can also manage the user's tasks with tools, when the user asks
@@ -196,6 +206,13 @@ integrations and built-in apps, not URL-pattern apps, which have no chat
 tools. It leaves out an integration whose connection state for the user is
 not `connected`, unless the task already links it, so a new task, from the
 editor or from an agent tool, never gets an integration that it cannot call.
+`integrations/craft.py:task_integration_problems` gives, for each task, the
+linked integrations that a run cannot use now (`TaskIntegrationProblemKind`):
+the task list and detail return them as `integration_problems`, and the
+executor skips a run on a sign-in kind (`ScheduledTaskSkipReason.NEEDS_SIGN_IN`).
+Deleting an integration (`integrations/service.py`) first appends its name to
+`scheduled_task.removed_integrations` of each live task that links it,
+because the link rows go with the integration.
 
 **Agent tools.** `tools/tool_implementations/scheduled_tasks/` gives the
 root chat agent one tool per operation in the shape of its tool family
