@@ -12,6 +12,8 @@ interface InstallToggleButtonProps {
   label?: string | RichStr;
   /** The accessible name, when the visible label needs the item's name. */
   ariaLabel?: string;
+  /** In place of Install or Uninstall. */
+  label?: string;
 }
 
 /** The Install or Uninstall button of every Customize page: Install is
@@ -22,6 +24,7 @@ export default function InstallToggleButton({
   disabled,
   label,
   ariaLabel,
+  label,
 }: InstallToggleButtonProps) {
   const t = useTranslations("customize.skills.menu");
   return (
