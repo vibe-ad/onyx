@@ -29,7 +29,9 @@ export class CustomizePage {
     await this.page.goto(
       `/app/customize/${tab.toLowerCase()}${filter === "mine" ? "?filter=mine" : ""}`
     );
-    await expect(this.page.getByLabel("admin-page-title")).toHaveText(tab);
+    await expect(
+      this.page.getByRole("heading", { level: 1, name: tab, exact: true })
+    ).toBeVisible();
   }
 
   /** Opens a tab and waits for its list, so a next click does not race the
@@ -40,7 +42,9 @@ export class CustomizePage {
       new RegExp(`/app/customize/${tab.toLowerCase()}$`)
     );
     // The URL changes before the page renders; the title shows the new tab.
-    await expect(this.page.getByLabel("admin-page-title")).toHaveText(tab);
+    await expect(
+      this.page.getByRole("heading", { level: 1, name: tab, exact: true })
+    ).toBeVisible();
     await expect(this.searchInput).toBeVisible();
   }
 

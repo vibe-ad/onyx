@@ -635,3 +635,32 @@ describe("admin page", () => {
     ).toBeDisabled();
   });
 });
+
+test("a search finds a plugin by its skills' descriptions", async () => {
+  window.history.replaceState(null, "", "/app/customize/plugins?q=budget");
+  mockFetch({
+    "/api/plugins": {
+      builtins: [],
+      customs: [
+        plugin("kit", "finance-kit", {
+          plugin: {
+            manifest: null,
+            needs: [],
+            skills: [
+              {
+                path: "skills/plan",
+                name: "plan",
+                description: "Plan the budget",
+              },
+            ],
+          },
+        }),
+        plugin("other", "notes-kit"),
+      ],
+    },
+  });
+  render(<CustomizePluginsPage />);
+
+  expect(await screen.findByText("finance-kit")).toBeInTheDocument();
+  expect(screen.queryByText("notes-kit")).not.toBeInTheDocument();
+});

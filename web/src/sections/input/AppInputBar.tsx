@@ -144,7 +144,8 @@ export type ComposerSubmission = ComposedMessage & {
 export interface AppInputBarProps {
   /** What a link puts in a new chat's composer: a message and the skills it
    * picks, as from the `@` menu. It fills the composer once the composer
-   * takes input and the menu offers each picked skill, and it never loads
+   * takes input and the menu offers each picked skill, unless the user typed
+   * first, and it never loads
    * or saves the chat's draft. */
   initialContent?: ComposedMessage | null;
   stopGenerating: () => void;
@@ -350,18 +351,23 @@ const AppInputBar = React.memo(function AppInputBar({
     [insertMentionTile]
   );
   // A link's content fills the composer once it takes input and the `@`
-  // menu offers each skill it picks, with the caret at its end.
+  // menu offers each skill it picks, with the caret at its end. Text the
+  // user typed first stays, and the link fills nothing.
   const seededContent = useRef<string | null>(null);
   useEffect(() => {
     const key = initialContent && JSON.stringify(initialContent);
     if (disabled || !initialContent || seededContent.current === key) return;
+    if (message) {
+      seededContent.current = key;
+      return;
+    }
     const offered = initialContent.mentions.every((mention) =>
       chatSkills.entries.skills.some((skill) => skill.name === mention.name)
     );
     if (!offered) return;
     seededContent.current = key;
     setMessage(initialContent.message, initialContent.mentions);
-  }, [disabled, initialContent, chatSkills.entries, setMessage]);
+  }, [disabled, initialContent, message, chatSkills.entries, setMessage]);
   const mentionPicker = useEntryPicker({
     trigger: MENTION_TRIGGER,
     entries: mentionEntries,
