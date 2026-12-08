@@ -17151,8 +17151,8 @@
       }
     },
     "detail": {
-      "title": "计划任务",
-      "back": "计划任务",
+      "title": "任务",
+      "back": "已计划",
       "loadFailed": "无法加载此计划任务。",
       "tabs": {
         "runs": "运行",
@@ -17176,8 +17176,8 @@
       "notFound": "此计划任务已被删除，或属于其他用户。"
     },
     "editor": {
-      "newTitle": "新建计划任务",
-      "editTitle": "编辑计划任务",
+      "newTitle": "新建任务",
+      "editTitle": "编辑任务",
       "description": "每次运行都会将提示词发送到使用默认智能体的新聊天。",
       "loadFailed": "无法加载此计划任务。",
       "save": "保存",

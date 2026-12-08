@@ -17151,8 +17151,8 @@
       }
     },
     "detail": {
-      "title": "Scheduled Task",
-      "back": "Scheduled Tasks",
+      "title": "Task",
+      "back": "Scheduled",
       "loadFailed": "Could not load this scheduled task.",
       "tabs": {
         "runs": "Runs",
@@ -17176,8 +17176,8 @@
       "notFound": "This scheduled task was deleted, or it belongs to another user."
     },
     "editor": {
-      "newTitle": "New Scheduled Task",
-      "editTitle": "Edit Scheduled Task",
+      "newTitle": "New Task",
+      "editTitle": "Edit Task",
       "description": "Each run sends the prompt to a new chat with the default agent.",
       "loadFailed": "Could not load this scheduled task.",
       "save": "Save",

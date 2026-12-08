@@ -17151,8 +17151,8 @@
       }
     },
     "detail": {
-      "title": "Tarea programada",
-      "back": "Tareas programadas",
+      "title": "Tarea",
+      "back": "Programadas",
       "loadFailed": "No se pudo cargar esta tarea programada.",
       "tabs": {
         "runs": "Ejecuciones",
@@ -17176,8 +17176,8 @@
       "notFound": "Esta tarea programada se eliminó o pertenece a otro usuario."
     },
     "editor": {
-      "newTitle": "Nueva tarea programada",
-      "editTitle": "Editar tarea programada",
+      "newTitle": "Nueva tarea",
+      "editTitle": "Editar tarea",
       "description": "Cada ejecución envía el prompt a un nuevo chat con el agente predeterminado.",
       "loadFailed": "No se pudo cargar esta tarea programada.",
       "save": "Guardar",

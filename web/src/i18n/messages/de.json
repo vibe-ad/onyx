@@ -17151,8 +17151,8 @@
       }
     },
     "detail": {
-      "title": "Geplante Aufgabe",
-      "back": "Geplante Aufgaben",
+      "title": "Aufgabe",
+      "back": "Geplant",
       "loadFailed": "Diese geplante Aufgabe konnte nicht geladen werden.",
       "tabs": {
         "runs": "Ausführungen",
@@ -17176,8 +17176,8 @@
       "notFound": "Diese geplante Aufgabe wurde gelöscht oder gehört einem anderen Benutzer."
     },
     "editor": {
-      "newTitle": "Neue geplante Aufgabe",
-      "editTitle": "Geplante Aufgabe bearbeiten",
+      "newTitle": "Neue Aufgabe",
+      "editTitle": "Aufgabe bearbeiten",
       "description": "Jede Ausführung sendet den Prompt an einen neuen Chat mit dem Standard-Agenten.",
       "loadFailed": "Diese geplante Aufgabe konnte nicht geladen werden.",
       "save": "Speichern",

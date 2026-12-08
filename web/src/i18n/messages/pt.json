@@ -17151,8 +17151,8 @@
       }
     },
     "detail": {
-      "title": "Tarefa agendada",
-      "back": "Tarefas agendadas",
+      "title": "Tarefa",
+      "back": "Agendadas",
       "loadFailed": "Não foi possível carregar esta tarefa agendada.",
       "tabs": {
         "runs": "Execuções",
@@ -17176,8 +17176,8 @@
       "notFound": "Esta tarefa agendada foi excluída ou pertence a outro usuário."
     },
     "editor": {
-      "newTitle": "Nova tarefa agendada",
-      "editTitle": "Editar tarefa agendada",
+      "newTitle": "Nova tarefa",
+      "editTitle": "Editar tarefa",
       "description": "Cada execução envia o prompt para um novo chat com o agente padrão.",
       "loadFailed": "Não foi possível carregar esta tarefa agendada.",
       "save": "Salvar",

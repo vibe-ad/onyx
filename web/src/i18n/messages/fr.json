@@ -17151,8 +17151,8 @@
       }
     },
     "detail": {
-      "title": "Tâche planifiée",
-      "back": "Tâches planifiées",
+      "title": "Tâche",
+      "back": "Planifiées",
       "loadFailed": "Impossible de charger cette tâche planifiée.",
       "tabs": {
         "runs": "Exécutions",
@@ -17176,8 +17176,8 @@
       "notFound": "Cette tâche planifiée a été supprimée ou appartient à un autre utilisateur."
     },
     "editor": {
-      "newTitle": "Nouvelle tâche planifiée",
-      "editTitle": "Modifier la tâche planifiée",
+      "newTitle": "Nouvelle tâche",
+      "editTitle": "Modifier la tâche",
       "description": "Chaque exécution envoie le prompt à un nouveau chat avec l'agent par défaut.",
       "loadFailed": "Impossible de charger cette tâche planifiée.",
       "save": "Enregistrer",
