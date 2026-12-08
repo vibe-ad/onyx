@@ -143,14 +143,6 @@ export function useContentEditable({
   }, []);
 
   useEffect(() => {
-    return () => {
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-      }
-    };
-  }, []);
-
-  useEffect(() => {
     if (!pasteTilesEnabled) return;
 
     function handleSelectionChange() {
@@ -503,6 +495,7 @@ export function useContentEditable({
         return;
       }
 
+      // No cancel on unmount: a dev double mount would drop the caret move.
       rafRef.current = requestAnimationFrame(() => {
         rafRef.current = null;
         if (ref.current) {
