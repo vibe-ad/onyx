@@ -63,14 +63,6 @@ function scheduledTasksClient(apiBase: string) {
       return (await request(taskUrl(taskId), "PATCH", body)).json();
     },
 
-    async dismissRemovedIntegrations(
-      taskId: string
-    ): Promise<ScheduledTaskDetail> {
-      return (
-        await request(`${taskUrl(taskId)}/removed-integrations`, "DELETE")
-      ).json();
-    },
-
     async deleteScheduledTask(taskId: string): Promise<void> {
       await request(taskUrl(taskId), "DELETE");
     },
@@ -109,7 +101,6 @@ export const {
   createScheduledTask,
   updateScheduledTask,
   deleteScheduledTask,
-  dismissRemovedIntegrations,
   runScheduledTaskNow,
   listScheduledTaskRuns,
   markScheduledRunsViewed,

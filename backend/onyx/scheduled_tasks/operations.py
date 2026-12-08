@@ -287,19 +287,6 @@ def update_task(
     return _detail(db_session, task)
 
 
-def dismiss_removed_integrations(
-    db_session: Session, user: User, task_id: UUID
-) -> ScheduledTaskDetail:
-    """Clear the notices of integrations that an admin deleted."""
-    task = get_scheduled_task(
-        db_session=db_session, task_id=task_id, user_id=user.id, lock=True
-    )
-    task.removed_integrations = []
-    db_session.commit()
-    db_session.refresh(task)
-    return _detail(db_session, task)
-
-
 def delete_task(db_session: Session, user: User, task_id: UUID) -> None:
     """Soft-delete a task; the task keeps its runs. A task that is deleted
     already stays deleted."""

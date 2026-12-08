@@ -8981,11 +8981,6 @@ class ScheduledTask(Base):
     deleted: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
-    # The integrations that an admin deleted while the task used them, as
-    # ``{"name", "removed_at"}``; the link rows go with the integration.
-    removed_integrations: Mapped[list[dict[str, Any]]] = mapped_column(
-        PGJSONB(), nullable=False, default=list, server_default=text("'[]'::jsonb")
-    )
 
     created_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

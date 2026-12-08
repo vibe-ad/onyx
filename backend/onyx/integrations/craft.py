@@ -8,6 +8,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from onyx.configs.constants import NotificationType
 from onyx.db.enums import ExternalAppType, IntegrationAuthMode, IntegrationKind
 from onyx.db.integration import (
     list_external_apps_by_integration,
@@ -26,6 +27,7 @@ from onyx.db.models import (
     ScheduledTask,
     User,
 )
+from onyx.db.notification import get_notifications
 from onyx.error_handling.error_codes import OnyxErrorCode
 from onyx.error_handling.exceptions import OnyxError
 from onyx.integrations.actions import integration_actions
@@ -251,6 +253,24 @@ def task_integration_problems(
             else TaskIntegrationProblemKind.NEEDS_ADMIN
         )
 
+    # A deleted integration has no link row left; the owner's notification of
+    # the deletion stands for it until dismissed.
+    removed: dict[str, list[TaskIntegrationProblem]] = {}
+    for notice in get_notifications(
+        user,
+        db_session,
+        notif_type=NotificationType.SCHEDULED_TASK_INTEGRATION_REMOVED,
+        include_dismissed=False,
+    ):
+        data = notice.additional_data or {}
+        removed.setdefault(str(data.get("task_id")), []).append(
+            TaskIntegrationProblem(
+                integration_id=None,
+                name=str(data.get("integration_name", "")),
+                kind=TaskIntegrationProblemKind.REMOVED,
+                notification_id=notice.id,
+            )
+        )
     problems: dict[UUID, list[TaskIntegrationProblem]] = {}
     for task in tasks:
         found = [
@@ -264,14 +284,7 @@ def task_integration_problems(
             )
             if (kind := problem(integration)) is not None
         ]
-        found.extend(
-            TaskIntegrationProblem(
-                integration_id=None,
-                name=str(removed.get("name", "")),
-                kind=TaskIntegrationProblemKind.REMOVED,
-            )
-            for removed in task.removed_integrations
-        )
+        found.extend(removed.get(str(task.id), []))
         problems[task.id] = found
     return problems
 

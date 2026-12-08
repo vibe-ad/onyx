@@ -378,3 +378,21 @@ it("saves the form before a sign-in leaves the page, without a leave warning", a
   expect(unload.defaultPrevented).toBe(false);
   sessionStorage.clear();
 });
+
+it("warns before leaving a restored draft even when only its integrations changed", () => {
+  sessionStorage.setItem(
+    draftKey("scheduledTask", "new"),
+    JSON.stringify({
+      name: "",
+      prompt: "",
+      mode: "interval",
+      payload: { unit: "hours", every: 1 },
+      integrations: { links: [], connectingId: 9 },
+    })
+  );
+  render(<ScheduledTaskEditor />);
+
+  const unload = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(unload);
+  expect(unload.defaultPrevented).toBe(true);
+});

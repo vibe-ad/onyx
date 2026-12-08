@@ -54,6 +54,8 @@ class TaskIntegrationProblem(BaseModel):
     integration_id: int | None
     name: str
     kind: TaskIntegrationProblemKind
+    # The notice of a deleted integration; dismissing it clears the problem.
+    notification_id: int | None = None
 
     @property
     def blocks_runs(self) -> bool:

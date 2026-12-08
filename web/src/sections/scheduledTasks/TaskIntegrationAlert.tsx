@@ -7,7 +7,10 @@ import { Button, MessageCard } from "@opal/components";
 import { Section, toast } from "@opal/layouts";
 import { useNavigation } from "@opal/navigation";
 import { editScheduledTaskHref } from "@/lib/scheduledTasks/paths";
-import { dismissRemovedIntegrations } from "@/lib/scheduledTasks/svc";
+import {
+  dismissNotification,
+  invalidateNotificationCaches,
+} from "@/lib/notifications/api";
 import type { ScheduledTaskDetail } from "@/lib/scheduledTasks/types";
 import { SWR_KEYS } from "@/lib/swr-keys";
 import {
@@ -35,12 +38,18 @@ export default function TaskIntegrationAlert({
   async function dismiss() {
     setBusy(true);
     try {
-      const saved = await dismissRemovedIntegrations(task.id);
+      // A deleted integration's record is its notification.
+      await Promise.all(
+        problems.flatMap((problem) =>
+          problem.kind === "removed" && problem.notification_id
+            ? [dismissNotification(problem.notification_id)]
+            : []
+        )
+      );
       await Promise.all([
-        mutate(SWR_KEYS.chatScheduledTask(task.id), saved, {
-          revalidate: false,
-        }),
+        mutate(SWR_KEYS.chatScheduledTask(task.id)),
         mutate(SWR_KEYS.chatScheduledTasks),
+        invalidateNotificationCaches(),
       ]);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("dismissFailed"));

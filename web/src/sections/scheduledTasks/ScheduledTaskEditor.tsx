@@ -199,7 +199,10 @@ function TaskForm({ task, draft }: TaskFormProps) {
     !scheduleReadOnly &&
     (mode !== initial.mode ||
       JSON.stringify(payload) !== JSON.stringify(initial.payload));
+  // A draft restored after a sign-in holds edits that no save has kept,
+  // whatever they changed.
   const dirty =
+    restored !== null ||
     name !== baseName ||
     prompt !== basePrompt ||
     scheduleChanged ||

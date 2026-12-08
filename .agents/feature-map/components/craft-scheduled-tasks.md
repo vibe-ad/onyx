@@ -210,9 +210,12 @@ editor or from an agent tool, never gets an integration that it cannot call.
 linked integrations that a run cannot use now (`TaskIntegrationProblemKind`):
 the task list and detail return them as `integration_problems`, and the
 executor skips a run on a sign-in kind (`ScheduledTaskSkipReason.NEEDS_SIGN_IN`).
-Deleting an integration (`integrations/service.py`) first appends its name to
-`scheduled_task.removed_integrations` of each live task that links it,
-because the link rows go with the integration.
+Deleting an integration (`integrations/service.py`) first sends each owner of
+a live task that links it a `SCHEDULED_TASK_INTEGRATION_REMOVED` notification,
+because the link rows go with the integration. That notification is the
+task's only record of the loss: `task_integration_problems` reads the owner's
+undismissed ones, and dismissing it clears the problem. The hook locks no
+task row, so a delete cannot deadlock with a task save.
 
 **Agent tools.** `tools/tool_implementations/scheduled_tasks/` gives the
 root chat agent one tool per operation in the shape of its tool family

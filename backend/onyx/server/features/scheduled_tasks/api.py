@@ -303,16 +303,6 @@ def patch_task(
     )
 
 
-@router.delete("/{task_id}/removed-integrations")
-def dismiss_removed_integrations(
-    task_id: UUID,
-    user: User = Depends(require_permission(Permission.BASIC_ACCESS)),
-    db_session: Session = Depends(get_session),
-) -> ScheduledTaskDetail:
-    """Clear the notices of integrations that an admin deleted."""
-    return operations.dismiss_removed_integrations(db_session, user, task_id)
-
-
 @router.delete("/{task_id}")
 def delete_task(
     task_id: UUID,

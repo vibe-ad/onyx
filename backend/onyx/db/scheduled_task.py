@@ -778,8 +778,10 @@ def clip_summary(text: str) -> str:
 def record_removed_task_integration__no_commit(
     db_session: Session, integration_id: int, name: str
 ) -> None:
-    """Before an integration is deleted, note it on each live task that uses
-    it and tell each owner. The link rows go with the integration."""
+    """Before an integration is deleted, tell the owner of each live task
+    that uses it. The notification is the task's record of the loss until
+    the owner dismisses it; the link rows go with the integration. No task
+    row is locked, so a delete cannot deadlock with a task save."""
     tasks = db_session.scalars(
         select(ScheduledTask)
         .join(
@@ -790,14 +792,8 @@ def record_removed_task_integration__no_commit(
             ScheduledTask__Integration.integration_id == integration_id,
             ScheduledTask.deleted.is_(False),
         )
-        .with_for_update(of=ScheduledTask)
     ).all()
-    removed_at = datetime.now(tz=UTC).isoformat()
     for task in tasks:
-        task.removed_integrations = [
-            *task.removed_integrations,
-            {"name": name, "removed_at": removed_at},
-        ]
         try:
             with db_session.begin_nested():
                 create_notification(
@@ -811,6 +807,7 @@ def record_removed_task_integration__no_commit(
                     additional_data={
                         "task_id": str(task.id),
                         "integration_id": integration_id,
+                        "integration_name": name,
                         "link": f"/app/scheduled-tasks/{task.id}",
                     },
                     autocommit=False,
