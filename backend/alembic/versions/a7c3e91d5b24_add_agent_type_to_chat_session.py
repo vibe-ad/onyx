@@ -7,7 +7,7 @@ so that code from before this revision still reads the row: that code
 refuses an unknown field of the configuration and ignores this column.
 
 Revision ID: a7c3e91d5b24
-Revises: a466739e2e2a
+Revises: 6f3e2a9c1b7d
 Create Date: 2026-12-03 20:10:00.000000
 
 ADD COLUMN of a nullable column with no default rewrites no row. It takes an
@@ -24,7 +24,7 @@ from onyx.db.engine.migration_lock_wait import with_bounded_lock_wait
 
 # revision identifiers, used by Alembic.
 revision = "a7c3e91d5b24"
-down_revision = "a466739e2e2a"
+down_revision = "6f3e2a9c1b7d"
 branch_labels = None
 depends_on = None
 
