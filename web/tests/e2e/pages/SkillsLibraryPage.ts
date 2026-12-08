@@ -17,7 +17,9 @@ export class SkillsLibraryPage {
   /** Created by you: the user's own skills, which Discover leaves out. */
   async goto(): Promise<void> {
     await this.page.goto(`${SKILLS_PATH}?filter=mine`);
-    await expect(this.page.getByLabel("admin-page-title")).toHaveText("Skills");
+    await expect(
+      this.page.getByRole("heading", { level: 1, name: "Skills", exact: true })
+    ).toBeVisible();
   }
 
   /** The link of a catalog card's name, which opens the skill's page. The
