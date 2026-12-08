@@ -17337,7 +17337,8 @@
       "integrations": {
         "count": "{count, plural, one {# 件の連携} other {# 件の連携}}",
         "countNeedsSignIn": "{count, plural, =1 {# 件の連携（サインインが必要）} other {# 件の連携（一部サインインが必要）}}",
-        "loadFailed": "連携を読み込めませんでした"
+        "loadFailed": "連携を読み込めませんでした",
+        "removeHint": "{count, plural, other {このタスクは#件の連携を使用できます。}} 不要なものはタスクページで削除してください。"
       },
       "skills": {
         "count": "{count, plural, one {# 件のスキル} other {# 件のスキル}}",
@@ -17354,6 +17355,38 @@
         }
       },
       "openTask": "タスクを開く"
+    },
+    "integrationProblems": {
+      "kind": {
+        "needs_sign_in": "{name}にはサインインが必要です。",
+        "needs_admin": "{name}は管理者による再接続が必要です。",
+        "disabled": "管理者が{name}をオフにしました。",
+        "no_access": "{name}は利用できなくなりました。",
+        "removed": "管理者が{name}を削除しました。"
+      },
+      "title": {
+        "skipped": "これらの連携が使えるようになるまで実行はスキップされます",
+        "without": "これらの連携なしで実行が続きます"
+      },
+      "dismiss": "閉じる",
+      "fix": "エディタで修正",
+      "dismissFailed": "閉じられませんでした。もう一度お試しください。"
+    },
+    "connectIntegrations": {
+      "title": "連携を接続",
+      "description": "連携をオンにするか、サインインします。このタスクに追加され、編集内容は保持されます。",
+      "loading": "連携を読み込み中…",
+      "empty": "接続できる連携は他にありません。",
+      "browse": "カスタマイズですべて表示",
+      "done": "完了",
+      "turnOn": "オンにする",
+      "turnOnLabel": "{name}をオンにする",
+      "turnOnFailed": "{name}をオンにできませんでした。",
+      "askAdmin": "管理者に依頼してください",
+      "state": {
+        "off": "カスタマイズでオフ",
+        "signIn": "サインインが必要"
+      }
     }
   },
   "profile": {
@@ -17434,13 +17467,14 @@
     "notRunnable": "{name} は現在実行できないため、タスクはこれをスキップします。",
     "moreIntegrations": {
       "prompt": "別の連携が必要ですか？",
-      "link": "カスタマイズで接続"
+      "link": "接続する"
     },
     "setAll": "すべて設定",
     "groups": {
       "read": "読み取り",
       "write": "書き込み"
     },
-    "adminBlocked": "{count, plural, other {#件のアクションが管理者によってブロックされています。}}"
+    "adminBlocked": "{count, plural, other {#件のアクションが管理者によってブロックされています。}}",
+    "taskPolicyCountsOffInChats": "許可 {allow} · 確認 {ask} · ブロック {blocked} · チャットではオフ"
   }
 }

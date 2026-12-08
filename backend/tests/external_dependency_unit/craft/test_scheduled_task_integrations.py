@@ -5,24 +5,40 @@ from collections.abc import Generator
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from onyx.configs.constants import NotificationType
 from onyx.db.enums import (
     IntegrationAuthMethod,
     IntegrationAuthMode,
     PluginInstallationPolicy,
+    ScheduledTaskRunStatus,
+    ScheduledTaskSkipReason,
+    ScheduledTaskTriggerSource,
 )
-from onyx.db.models import Integration, ScheduledTask, User
+from onyx.db.integration import delete_integration__no_commit
+from onyx.db.models import Integration, Notification, ScheduledTask, User
 from onyx.db.scheduled_task import (
     create_scheduled_task,
+    get_run,
     get_scheduled_task,
+    insert_run,
+    record_removed_task_integration__no_commit,
     update_scheduled_task,
 )
 from onyx.error_handling.exceptions import OnyxError
-from onyx.integrations.craft import list_task_integration_views
+from onyx.integrations.craft import (
+    list_task_integration_views,
+    task_integration_problems,
+)
 from onyx.integrations.models import ActionSettings, LinkValue
-from onyx.server.features.scheduled_tasks.models import TaskIntegrationView
+from onyx.scheduled_tasks.executor import run_scheduled_task_logic
+from onyx.scheduled_tasks.operations import dismiss_removed_integrations
+from onyx.server.features.scheduled_tasks.models import (
+    TaskIntegrationProblemKind,
+    TaskIntegrationView,
+)
 from onyx.tools.models import IntegrationLinkConfiguration
 from tests.external_dependency_unit.conftest import MakeTestUser
 from tests.external_dependency_unit.integration_helpers import (
@@ -61,6 +77,7 @@ def _mcp(
     *,
     published: bool,
     needs_sign_in: bool = False,
+    shared: bool = False,
 ) -> Integration:
     integration, _ = make_mcp_integration(
         db_session,
@@ -69,7 +86,7 @@ def _mcp(
         tools=("search", "send_report"),
         # A personal key that the owner did not save.
         auth_mode=(
-            IntegrationAuthMode.INDIVIDUAL
+            (IntegrationAuthMode.SHARED if shared else IntegrationAuthMode.INDIVIDUAL)
             if needs_sign_in
             else IntegrationAuthMode.NONE
         ),
@@ -222,3 +239,96 @@ def test_the_catalog_lists_only_connected_integrations_and_keeps_task_links(
     view = _views(db_session, owner, task_id)[signed_out.id]
     assert view.enabled is True
     assert view.status.state == "not_connected"
+
+
+def _kinds(
+    db_session: Session, owner: User, task_id: UUID
+) -> dict[str, TaskIntegrationProblemKind]:
+    task = get_scheduled_task(db_session=db_session, task_id=task_id, user_id=owner.id)
+    return {
+        problem.name: problem.kind
+        for problem in task_integration_problems(db_session, owner, [task])[task_id]
+    }
+
+
+def test_task_integration_problems_name_each_case(
+    db_session: Session, created: list[int], owner: User
+) -> None:
+    ok = _mcp(db_session, created, published=True)
+    signed_out = _mcp(db_session, created, published=True, needs_sign_in=True)
+    org_key = _mcp(db_session, created, published=True, needs_sign_in=True, shared=True)
+    disabled = _mcp(db_session, created, published=True)
+    lost = _mcp(db_session, created, published=True)
+    removed = _mcp(db_session, created, published=True)
+    task_id = _create(
+        db_session,
+        owner,
+        [_link(i, {}) for i in (ok, signed_out, org_key, disabled, lost, removed)],
+    )
+    disabled.enabled = False
+    lost.installation_policy = PluginInstallationPolicy.NOT_AVAILABLE
+    record_removed_task_integration__no_commit(db_session, removed.id, removed.name)
+    delete_integration__no_commit(removed, db_session)
+    db_session.commit()
+    created.remove(removed.id)
+
+    assert _kinds(db_session, owner, task_id) == {
+        signed_out.name: TaskIntegrationProblemKind.NEEDS_SIGN_IN,
+        org_key.name: TaskIntegrationProblemKind.NEEDS_ADMIN,
+        disabled.name: TaskIntegrationProblemKind.DISABLED,
+        lost.name: TaskIntegrationProblemKind.NO_ACCESS,
+        removed.name: TaskIntegrationProblemKind.REMOVED,
+    }
+    notices = db_session.scalars(
+        select(Notification).where(
+            Notification.user_id == owner.id,
+            Notification.notif_type
+            == NotificationType.SCHEDULED_TASK_INTEGRATION_REMOVED,
+        )
+    ).all()
+    assert [(notice.additional_data or {}).get("task_id") for notice in notices] == [
+        str(task_id)
+    ]
+
+    dismiss_removed_integrations(db_session, owner, task_id)
+    assert removed.name not in _kinds(db_session, owner, task_id)
+
+
+def test_a_run_skips_while_an_integration_needs_sign_in_and_notifies_once(
+    db_session: Session, created: list[int], owner: User
+) -> None:
+    signed_out = _mcp(db_session, created, published=True, needs_sign_in=True)
+    task_id = _create(db_session, owner, [_link(signed_out, {})])
+
+    def run_once() -> UUID:
+        run = insert_run(
+            db_session=db_session,
+            task_id=task_id,
+            trigger_source=ScheduledTaskTriggerSource.MANUAL_RUN_NOW,
+        )
+        db_session.commit()
+        run_scheduled_task_logic(run.id)
+        db_session.expire_all()
+        return run.id
+
+    def sign_in_notices() -> int:
+        return len(
+            db_session.scalars(
+                select(Notification).where(
+                    Notification.user_id == owner.id,
+                    Notification.notif_type
+                    == NotificationType.SCHEDULED_TASK_NEEDS_SIGN_IN,
+                )
+            ).all()
+        )
+
+    first = get_run(db_session=db_session, run_id=run_once())
+    assert first.status == ScheduledTaskRunStatus.SKIPPED
+    assert first.skip_reason == ScheduledTaskSkipReason.NEEDS_SIGN_IN
+    assert first.chat_session_id is None
+    assert first.error_detail == f"Sign in to {signed_out.name}."
+    assert sign_in_notices() == 1
+
+    second = get_run(db_session=db_session, run_id=run_once())
+    assert second.status == ScheduledTaskRunStatus.SKIPPED
+    assert sign_in_notices() == 1

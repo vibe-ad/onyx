@@ -405,6 +405,7 @@ function TaskForm({ task, draft }: TaskFormProps) {
               ? SWR_KEYS.chatScheduledTaskActionPolicies(task.id)
               : SWR_KEYS.chatScheduledTaskCatalog
           }
+          problems={task?.integration_problems}
         />
       </SettingsLayouts.Body>
       <UnsavedChangesModal

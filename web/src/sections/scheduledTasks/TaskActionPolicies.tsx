@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import useSWR from "swr";
 import { useTranslations } from "next-intl";
 import {
@@ -13,17 +13,19 @@ import {
 import { Section } from "@opal/layouts";
 import { SvgPlug } from "@opal/icons";
 import { errorHandlingFetcher } from "@/lib/fetcher";
-import { customizeTabHref } from "@/lib/customize/paths";
 import { useMemberIntegrations } from "@/lib/integrations/hooks";
 import type {
   TaskActionSettings,
   TaskIntegrationLink,
+  TaskIntegrationProblem,
   TaskIntegrationView,
 } from "@/lib/scheduledTasks/taskTypes";
 import { INHERIT_ALL } from "@/lib/scheduledTasks/utils";
 import TaskIntegrationRow from "@/sections/scheduledTasks/TaskIntegrationRow";
 import TaskAppActionsModal from "@/sections/scheduledTasks/TaskAppActionsModal";
 import ActionPoliciesLoadError from "@/sections/scheduledTasks/ActionPoliciesLoadError";
+import TaskConnectIntegrationsModal from "@/sections/scheduledTasks/TaskConnectIntegrationsModal";
+import { useIntegrationProblemText } from "@/sections/scheduledTasks/useIntegrationProblems";
 
 interface TaskActionPoliciesProps {
   taskId: string | null;
@@ -31,6 +33,9 @@ interface TaskActionPoliciesProps {
   onChange: (value: TaskIntegrationLink[]) => void;
   /** The task's integrations, or the catalog for a new task. */
   url: string;
+  /** The task's integrations that a run cannot use; those without a row in
+   * the list (no access, removed) show as their own rows. */
+  problems?: readonly TaskIntegrationProblem[];
 }
 
 export default function TaskActionPolicies({
@@ -38,10 +43,15 @@ export default function TaskActionPolicies({
   value,
   onChange,
   url,
+  problems = [],
 }: TaskActionPoliciesProps) {
   const t = useTranslations("actionPolicies");
   const openingId = useId();
   const [seeded, setSeeded] = useState(false);
+  const [connecting, setConnecting] = useState(false);
+  // Integrations made ready from the connect modal; the next list turns
+  // them on for the task.
+  const readied = useRef(new Set<number>());
   // Refetched on focus, so an integration that the user connects in
   // Customize in another tab shows here.
   const { data, error, mutate } = useSWR<TaskIntegrationView[], Error>(
@@ -53,10 +63,23 @@ export default function TaskActionPolicies({
         if (seeded) {
           // A save must not send an integration that left the list.
           const listed = new Set(catalog.map((integration) => integration.id));
-          const kept = (value ?? []).filter((link) =>
+          const current = value ?? [];
+          const kept = current.filter((link) =>
             listed.has(link.integration_id)
           );
-          if (kept.length !== (value ?? []).length) onChange(kept);
+          const added = catalog
+            .filter(
+              (integration) =>
+                readied.current.has(integration.id) &&
+                !kept.some((link) => link.integration_id === integration.id)
+            )
+            .map((integration) => ({
+              integration_id: integration.id,
+              action_settings: integration.action_settings ?? INHERIT_ALL,
+            }));
+          for (const link of added) readied.current.delete(link.integration_id);
+          if (kept.length !== current.length || added.length > 0)
+            onChange([...kept, ...added]);
           return;
         }
         setSeeded(true);
@@ -88,6 +111,10 @@ export default function TaskActionPolicies({
         value={value ?? []}
         onChange={onChange}
         onConnected={() => void mutate()}
+        unavailable={problems.filter(
+          (problem) =>
+            problem.kind === "no_access" || problem.kind === "removed"
+        )}
       />
       <Section
         flexDirection="row"
@@ -100,14 +127,20 @@ export default function TaskActionPolicies({
         <Text font="secondary-body" color="text-03">
           {t("moreIntegrations.prompt")}
         </Text>
-        <TextButton
-          font="secondary-action"
-          href={customizeTabHref("integrations")}
-          target="_blank"
-        >
+        <TextButton font="secondary-action" onClick={() => setConnecting(true)}>
           {t("moreIntegrations.link")}
         </TextButton>
       </Section>
+      {connecting && (
+        <TaskConnectIntegrationsModal
+          listedIds={new Set((data ?? []).map((integration) => integration.id))}
+          onReady={(integrationId) => {
+            readied.current.add(integrationId);
+            void mutate();
+          }}
+          onClose={() => setConnecting(false)}
+        />
+      )}
     </Section>
   );
 }
@@ -117,15 +150,18 @@ interface IntegrationListProps {
   value: TaskIntegrationLink[];
   onChange: (value: TaskIntegrationLink[]) => void;
   onConnected: () => void;
+  unavailable: TaskIntegrationProblem[];
 }
 function IntegrationList({
   integrations,
   value,
   onChange,
   onConnected,
+  unavailable,
 }: IntegrationListProps) {
   const t = useTranslations("actionPolicies");
   const members = useMemberIntegrations();
+  const problemText = useIntegrationProblemText();
   const [editingId, setEditingId] = useState<number | null>(null);
   // The settings of an integration the user turned off, so turning it on
   // again restores them.
@@ -139,7 +175,7 @@ function IntegrationList({
         {t("loading")}
       </Text>
     );
-  if (integrations.length === 0)
+  if (integrations.length === 0 && unavailable.length === 0)
     return <EmptyMessageCard icon={SvgPlug} title={t("emptyIntegrations")} />;
   const linkFor = (integrationId: number) =>
     value.find((link) => link.integration_id === integrationId);
@@ -191,6 +227,40 @@ function IntegrationList({
             />
           );
         })}
+        {unavailable.map((problem) => (
+          <Section
+            key={`${problem.kind}-${problem.integration_id ?? problem.name}`}
+            flexDirection="row"
+            justifyContent="start"
+            alignItems="center"
+            height="auto"
+            gap={0.75}
+            padding={2}
+            role="group"
+            aria-label={problem.name}
+          >
+            <div className="shrink-0">
+              <SvgPlug size={20} className="text-text-02" />
+            </div>
+            <Section
+              alignItems="start"
+              height="auto"
+              gap={0}
+              className="min-w-0"
+            >
+              <Text font="main-ui-action" color="text-02" maxLines={1}>
+                {problem.name}
+              </Text>
+              <Text
+                font="secondary-body"
+                color="status-warning-05"
+                maxLines={2}
+              >
+                {problemText(problem)}
+              </Text>
+            </Section>
+          </Section>
+        ))}
       </Card>
       <actionsModal.Provider>
         {editing && (

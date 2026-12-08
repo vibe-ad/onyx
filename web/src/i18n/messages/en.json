@@ -17337,7 +17337,8 @@
       "integrations": {
         "count": "{count, plural, one {# integration} other {# integrations}}",
         "countNeedsSignIn": "{count, plural, one {# integration, needs sign-in} other {# integrations, some need sign-in}}",
-        "loadFailed": "Could not load the integrations"
+        "loadFailed": "Could not load the integrations",
+        "removeHint": "{count, plural, one {This task can use # integration.} other {This task can use # integrations.}} Remove any it doesn't need from the task page."
       },
       "skills": {
         "count": "{count, plural, one {# skill} other {# skills}}",
@@ -17354,6 +17355,38 @@
         }
       },
       "openTask": "Open task"
+    },
+    "integrationProblems": {
+      "kind": {
+        "needs_sign_in": "{name} needs sign-in.",
+        "needs_admin": "{name} needs an admin to reconnect it.",
+        "disabled": "An admin turned off {name}.",
+        "no_access": "{name} is no longer available to you.",
+        "removed": "{name} was removed by an admin."
+      },
+      "title": {
+        "skipped": "Runs are skipped until these integrations work",
+        "without": "Runs go on without these integrations"
+      },
+      "dismiss": "Dismiss",
+      "fix": "Fix in editor",
+      "dismissFailed": "Could not dismiss. Try again."
+    },
+    "connectIntegrations": {
+      "title": "Connect an Integration",
+      "description": "Turn on or sign in to an integration. It is added to this task, and your edits stay.",
+      "loading": "Loading integrations…",
+      "empty": "No other integrations are available to connect.",
+      "browse": "Browse all in Customize",
+      "done": "Done",
+      "turnOn": "Turn on",
+      "turnOnLabel": "Turn on {name}",
+      "turnOnFailed": "Could not turn on {name}.",
+      "askAdmin": "Ask your admin",
+      "state": {
+        "off": "Off in Customize",
+        "signIn": "Needs sign-in"
+      }
     }
   },
   "profile": {
@@ -17434,13 +17467,14 @@
     "notRunnable": "The task skips {name} because it cannot run now.",
     "moreIntegrations": {
       "prompt": "Want another integration?",
-      "link": "Connect it in Customize"
+      "link": "Connect one"
     },
     "setAll": "Set all",
     "groups": {
       "read": "Read",
       "write": "Write"
     },
-    "adminBlocked": "{count, plural, one {# action is blocked by your admin.} other {# actions are blocked by your admin.}}"
+    "adminBlocked": "{count, plural, one {# action is blocked by your admin.} other {# actions are blocked by your admin.}}",
+    "taskPolicyCountsOffInChats": "{allow} allow · {ask} ask · {blocked} blocked · off in your chats"
   }
 }

@@ -11,8 +11,14 @@ import TaskActionPolicies from "@/sections/scheduledTasks/TaskActionPolicies";
 import { SWR_KEYS } from "@/lib/swr-keys";
 import type {
   TaskIntegrationLink,
+  TaskIntegrationProblem,
   TaskIntegrationView,
 } from "@/lib/scheduledTasks/taskTypes";
+import type { MemberIntegration } from "@/lib/integrations/types";
+import {
+  makeAccess,
+  makeMemberIntegration,
+} from "@tests/setup/memberIntegrationTestUtils";
 
 jest.mock("next/navigation", () => ({
   ...jest.requireActual<typeof import("@tests/setup/mocks/nextNavigation")>(
@@ -58,10 +64,17 @@ function integrationView(
 }
 
 let mockData: TaskIntegrationView[] = [integrationView()];
+let mockMembers: MemberIntegration[] = [];
 const mockSave = jest.fn();
 let fetchSpy: jest.SpyInstance;
 
-function Form({ taskId = null }: { taskId?: string | null }) {
+function Form({
+  taskId = null,
+  problems,
+}: {
+  taskId?: string | null;
+  problems?: TaskIntegrationProblem[];
+}) {
   const [value, setValue] = useState<TaskIntegrationLink[] | null>(null);
   return (
     <>
@@ -74,6 +87,7 @@ function Form({ taskId = null }: { taskId?: string | null }) {
             ? SWR_KEYS.chatScheduledTaskActionPolicies(taskId)
             : SWR_KEYS.chatScheduledTaskCatalog
         }
+        problems={problems}
       />
       <button disabled={value === null} onClick={() => mockSave(value)}>
         Save task
@@ -95,15 +109,22 @@ async function renderLoaded(ui: ReactElement) {
 
 beforeEach(() => {
   mockData = [integrationView()];
+  mockMembers = [];
   mockSave.mockClear();
-  fetchSpy = jest
-    .spyOn(global, "fetch")
-    .mockImplementation(
-      async (input) =>
-        new Response(
-          JSON.stringify(input === "/api/integrations" ? [] : mockData)
-        )
-    );
+  fetchSpy = jest.spyOn(global, "fetch").mockImplementation(async (input) => {
+    const url = String(input);
+    if (url === "/api/integrations")
+      return new Response(JSON.stringify(mockMembers));
+    if (url.startsWith("/api/integrations/")) {
+      const turnedOn = mockMembers.map((member) => ({
+        ...member,
+        access: { ...member.access, state: "on" as const },
+      }));
+      mockMembers = turnedOn;
+      return new Response(JSON.stringify(turnedOn[0]));
+    }
+    return new Response(JSON.stringify(mockData));
+  });
 });
 
 afterEach(() => {
@@ -293,22 +314,61 @@ it("sets an action, sets all actions and resets to the integration settings", as
   ]);
 });
 
-it("links to Customize for another integration", async () => {
+it("turns on an integration from the connect modal and adds it to the task", async () => {
+  const user = setupUser();
+  const jira = makeMemberIntegration({
+    id: 9,
+    name: "Jira",
+    status: { state: "connected", reason: null },
+    access: makeAccess({ state: "turn_on" }),
+  });
+  mockMembers = [jira];
   await renderLoaded(<Form />);
-  const link = screen.getByRole("link", { name: "Connect it in Customize" });
-  expect(link).toHaveAttribute("href", "/app/customize/integrations");
-  expect(screen.getByText("Want another integration?")).toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "Connect one" }));
+  expect(
+    screen.getByRole("link", { name: "Browse all in Customize" })
+  ).toHaveAttribute("href", "/app/customize/integrations");
+  mockData = [integrationView(), integrationView({ id: 9, name: "Jira" })];
+  await user.click(screen.getByRole("button", { name: "Turn on Jira" }));
+
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("button", { name: "Turn on Jira" })
+    ).not.toBeInTheDocument()
+  );
+  await user.click(screen.getByRole("button", { name: "Done" }));
+  await screen.findByRole("switch", { name: "Enable Jira for this task" });
+  await user.click(screen.getByRole("button", { name: "Save task" }));
+  expect(mockSave).toHaveBeenLastCalledWith([
+    { integration_id: 7, action_settings: { default: "inherit", actions: {} } },
+    { integration_id: 9, action_settings: { default: "inherit", actions: {} } },
+  ]);
 });
 
-it("points to Customize when no integration is connected", async () => {
+it("offers to connect one when no integration is connected", async () => {
   mockData = [];
   render(<Form />);
   expect(
     await screen.findByText("You have no connected integrations.")
   ).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Connect one" })).toBeVisible();
+});
+
+it("shows an integration the owner lost or an admin removed as its own row", async () => {
+  render(
+    <Form
+      taskId="task-1"
+      problems={[
+        { integration_id: 3, name: "Linear", kind: "no_access" },
+        { integration_id: null, name: "Notion", kind: "removed" },
+      ]}
+    />
+  );
   expect(
-    screen.getByRole("link", { name: "Connect it in Customize" })
-  ).toBeInTheDocument();
+    await screen.findByText("Linear is no longer available to you.")
+  ).toBeVisible();
+  expect(screen.getByText("Notion was removed by an admin.")).toBeVisible();
 });
 
 it("shows the sign-in reason of an integration that is not connected", async () => {

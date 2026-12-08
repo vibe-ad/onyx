@@ -17337,7 +17337,8 @@
       "integrations": {
         "count": "{count, plural, one {# intégration} other {# intégrations}}",
         "countNeedsSignIn": "{count, plural, one {# intégration, connexion requise} other {# intégrations, connexion requise pour certaines}}",
-        "loadFailed": "Impossible de charger les intégrations"
+        "loadFailed": "Impossible de charger les intégrations",
+        "removeHint": "{count, plural, one {Cette tâche peut utiliser # intégration.} other {Cette tâche peut utiliser # intégrations.}} Retirez celles qui ne servent pas depuis la page de la tâche."
       },
       "skills": {
         "count": "{count, plural, one {# compétence} other {# compétences}}",
@@ -17354,6 +17355,38 @@
         }
       },
       "openTask": "Ouvrir la tâche"
+    },
+    "integrationProblems": {
+      "kind": {
+        "needs_sign_in": "{name} nécessite une connexion.",
+        "needs_admin": "{name} doit être reconnecté par un administrateur.",
+        "disabled": "Un administrateur a désactivé {name}.",
+        "no_access": "{name} n’est plus disponible pour vous.",
+        "removed": "{name} a été supprimé par un administrateur."
+      },
+      "title": {
+        "skipped": "Les exécutions sont ignorées tant que ces intégrations ne fonctionnent pas",
+        "without": "Les exécutions continuent sans ces intégrations"
+      },
+      "dismiss": "Ignorer",
+      "fix": "Corriger dans l’éditeur",
+      "dismissFailed": "Impossible d’ignorer. Réessayez."
+    },
+    "connectIntegrations": {
+      "title": "Connecter une intégration",
+      "description": "Activez une intégration ou connectez-vous. Elle est ajoutée à cette tâche, et vos modifications sont conservées.",
+      "loading": "Chargement des intégrations…",
+      "empty": "Aucune autre intégration à connecter.",
+      "browse": "Tout parcourir dans Personnaliser",
+      "done": "Terminé",
+      "turnOn": "Activer",
+      "turnOnLabel": "Activer {name}",
+      "turnOnFailed": "Impossible d’activer {name}.",
+      "askAdmin": "Demandez à votre administrateur",
+      "state": {
+        "off": "Désactivée dans Personnaliser",
+        "signIn": "Connexion requise"
+      }
     }
   },
   "profile": {
@@ -17434,13 +17467,14 @@
     "notRunnable": "La tâche ignore {name}, car il ne peut pas s’exécuter pour le moment.",
     "moreIntegrations": {
       "prompt": "Vous voulez une autre intégration ?",
-      "link": "Connectez-la dans Personnaliser"
+      "link": "En connecter une"
     },
     "setAll": "Tout définir",
     "groups": {
       "read": "Lecture",
       "write": "Écriture"
     },
-    "adminBlocked": "{count, plural, one {# action est bloquée par votre administrateur.} other {# actions sont bloquées par votre administrateur.}}"
+    "adminBlocked": "{count, plural, one {# action est bloquée par votre administrateur.} other {# actions sont bloquées par votre administrateur.}}",
+    "taskPolicyCountsOffInChats": "{allow} autoriser · {ask} demander · {blocked} bloquées · désactivée dans vos chats"
   }
 }

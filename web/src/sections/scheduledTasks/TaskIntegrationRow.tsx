@@ -81,7 +81,11 @@ export default function TaskIntegrationRow({
             maxLines={2}
           >
             {problem ??
-              (enabled ? t("taskPolicyCounts", counts) : t("disabledForTask"))}
+              (enabled
+                ? member?.access.state === "turn_on"
+                  ? t("taskPolicyCountsOffInChats", counts)
+                  : t("taskPolicyCounts", counts)
+                : t("disabledForTask"))}
           </Text>
         </Section>
       </Section>

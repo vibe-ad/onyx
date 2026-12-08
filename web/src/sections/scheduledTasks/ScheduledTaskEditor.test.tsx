@@ -26,6 +26,7 @@ function savedTask(fields: Partial<ScheduledTaskDetail>): ScheduledTaskDetail {
     next_runs: [],
     last_run: null,
     integrations: [],
+    integration_problems: [],
     human_readable_schedule: "Every hour at minute 0",
     created_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z",

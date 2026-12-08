@@ -218,6 +218,8 @@ export default function ScheduledRunHistory({
       return t("errorDetail", { detail: run.error_detail });
     if (run.error_class)
       return t("errorClass", { errorClass: run.error_class });
+    if (run.skip_reason === "needs_sign_in" && run.error_detail)
+      return run.error_detail;
     return run.skip_reason ?? "";
   }
 

@@ -35,6 +35,7 @@ from onyx.db.models import (
     ChatMessage,
     ChatSession,
     ScheduledTask,
+    ScheduledTask__Integration,
     ScheduledTaskRun,
     User,
 )
@@ -583,6 +584,20 @@ def latest_runs_for_tasks(
     return {run.task_id: run for run in db_session.execute(stmt).scalars()}
 
 
+def previous_run(db_session: Session, run: ScheduledTaskRun) -> ScheduledTaskRun | None:
+    """The run of the same task just before ``run``."""
+    return db_session.scalars(
+        select(ScheduledTaskRun)
+        .where(
+            ScheduledTaskRun.task_id == run.task_id,
+            ScheduledTaskRun.id != run.id,
+            ScheduledTaskRun.started_at <= run.started_at,
+        )
+        .order_by(desc(ScheduledTaskRun.started_at), desc(ScheduledTaskRun.id))
+        .limit(1)
+    ).first()
+
+
 def unread_run_counts_for_user(
     *,
     db_session: Session,
@@ -760,16 +775,63 @@ def clip_summary(text: str) -> str:
     return clipped.rstrip() + "…"
 
 
+def record_removed_task_integration__no_commit(
+    db_session: Session, integration_id: int, name: str
+) -> None:
+    """Before an integration is deleted, note it on each live task that uses
+    it and tell each owner. The link rows go with the integration."""
+    tasks = db_session.scalars(
+        select(ScheduledTask)
+        .join(
+            ScheduledTask__Integration,
+            ScheduledTask__Integration.scheduled_task_id == ScheduledTask.id,
+        )
+        .where(
+            ScheduledTask__Integration.integration_id == integration_id,
+            ScheduledTask.deleted.is_(False),
+        )
+        .with_for_update(of=ScheduledTask)
+    ).all()
+    removed_at = datetime.now(tz=UTC).isoformat()
+    for task in tasks:
+        task.removed_integrations = [
+            *task.removed_integrations,
+            {"name": name, "removed_at": removed_at},
+        ]
+        try:
+            with db_session.begin_nested():
+                create_notification(
+                    user_id=task.user_id,
+                    notif_type=NotificationType.SCHEDULED_TASK_INTEGRATION_REMOVED,
+                    db_session=db_session,
+                    title=(
+                        f'{name} was removed, so scheduled task "{task.name}" '
+                        "no longer uses it"
+                    ),
+                    additional_data={
+                        "task_id": str(task.id),
+                        "integration_id": integration_id,
+                        "link": f"/app/scheduled-tasks/{task.id}",
+                    },
+                    autocommit=False,
+                )
+        except Exception:
+            logger.exception(
+                "Failed to create scheduled-task notification (task=%s)", task.id
+            )
+
+
 def notify_run_owner__no_commit(
     db_session: Session, run: ScheduledTaskRun, notif_type: NotificationType
 ) -> None:
     """Best effort: a notification error must not undo the status change."""
     task = run.task
-    title = (
-        f'Scheduled task "{task.name}" failed'
-        if notif_type == NotificationType.SCHEDULED_TASK_FAILED
-        else f'Scheduled task "{task.name}" needs approval'
-    )
+    title = {
+        NotificationType.SCHEDULED_TASK_FAILED: f'Scheduled task "{task.name}" failed',
+        NotificationType.SCHEDULED_TASK_NEEDS_SIGN_IN: (
+            f'Scheduled task "{task.name}" skipped a run: an integration needs sign-in'
+        ),
+    }.get(notif_type, f'Scheduled task "{task.name}" needs approval')
     try:
         with db_session.begin_nested():
             notification = create_notification(

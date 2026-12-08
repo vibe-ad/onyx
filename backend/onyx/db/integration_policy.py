@@ -142,6 +142,25 @@ def list_task_integration_links(
     )
 
 
+def list_task_integration_ids(
+    db_session: Session, task_ids: Collection[UUID]
+) -> dict[UUID, list[int]]:
+    """The integration ids of each task, in one query."""
+    if not task_ids:
+        return {}
+    ids: dict[UUID, list[int]] = {task_id: [] for task_id in task_ids}
+    for task_id, integration_id in db_session.execute(
+        select(
+            ScheduledTask__Integration.scheduled_task_id,
+            ScheduledTask__Integration.integration_id,
+        )
+        .where(ScheduledTask__Integration.scheduled_task_id.in_(task_ids))
+        .order_by(ScheduledTask__Integration.integration_id)
+    ):
+        ids[task_id].append(integration_id)
+    return ids
+
+
 def list_chat_task_links(
     db_session: Session, chat_session_id: UUID
 ) -> list[ScheduledTask__Integration] | None:

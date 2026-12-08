@@ -17337,7 +17337,8 @@
       "integrations": {
         "count": "{count, plural, one {통합 #개} other {통합 #개}}",
         "countNeedsSignIn": "{count, plural, =1 {통합 #개, 로그인 필요} other {통합 #개, 일부 로그인 필요}}",
-        "loadFailed": "통합을 불러올 수 없습니다"
+        "loadFailed": "통합을 불러올 수 없습니다",
+        "removeHint": "{count, plural, other {이 작업은 통합 #개를 사용할 수 있습니다.}} 필요 없는 통합은 작업 페이지에서 제거하세요."
       },
       "skills": {
         "count": "{count, plural, one {스킬 #개} other {스킬 #개}}",
@@ -17354,6 +17355,38 @@
         }
       },
       "openTask": "작업 열기"
+    },
+    "integrationProblems": {
+      "kind": {
+        "needs_sign_in": "{name}에 로그인해야 합니다.",
+        "needs_admin": "{name}은(는) 관리자가 다시 연결해야 합니다.",
+        "disabled": "관리자가 {name}을(를) 껐습니다.",
+        "no_access": "{name}을(를) 더 이상 사용할 수 없습니다.",
+        "removed": "관리자가 {name}을(를) 삭제했습니다."
+      },
+      "title": {
+        "skipped": "이 통합이 작동할 때까지 실행을 건너뜁니다",
+        "without": "이 통합 없이 실행이 계속됩니다"
+      },
+      "dismiss": "닫기",
+      "fix": "편집기에서 수정",
+      "dismissFailed": "닫을 수 없습니다. 다시 시도하세요."
+    },
+    "connectIntegrations": {
+      "title": "통합 연결",
+      "description": "통합을 켜거나 로그인하세요. 이 작업에 추가되며 편집 내용은 유지됩니다.",
+      "loading": "통합을 불러오는 중…",
+      "empty": "연결할 수 있는 다른 통합이 없습니다.",
+      "browse": "사용자 지정에서 모두 보기",
+      "done": "완료",
+      "turnOn": "켜기",
+      "turnOnLabel": "{name} 켜기",
+      "turnOnFailed": "{name}을(를) 켤 수 없습니다.",
+      "askAdmin": "관리자에게 문의하세요",
+      "state": {
+        "off": "사용자 지정에서 꺼짐",
+        "signIn": "로그인 필요"
+      }
     }
   },
   "profile": {
@@ -17434,13 +17467,14 @@
     "notRunnable": "{name}을(를) 지금 실행할 수 없으므로 작업에서 건너뜁니다.",
     "moreIntegrations": {
       "prompt": "다른 통합이 필요하신가요?",
-      "link": "사용자 지정에서 연결"
+      "link": "연결하기"
     },
     "setAll": "모두 설정",
     "groups": {
       "read": "읽기",
       "write": "쓰기"
     },
-    "adminBlocked": "{count, plural, other {작업 #개가 관리자에 의해 차단되었습니다.}}"
+    "adminBlocked": "{count, plural, other {작업 #개가 관리자에 의해 차단되었습니다.}}",
+    "taskPolicyCountsOffInChats": "허용 {allow} · 확인 {ask} · 차단 {blocked} · 채팅에서 꺼짐"
   }
 }

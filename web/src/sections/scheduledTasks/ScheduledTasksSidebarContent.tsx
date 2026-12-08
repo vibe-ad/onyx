@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Button, SidebarTab, Text } from "@opal/components";
+import { Button, IconTooltip, SidebarTab, Text } from "@opal/components";
+import { SvgAlertTriangle } from "@opal/icons";
 import { Hoverable } from "@opal/core";
 import { Section, SidebarLayouts } from "@opal/layouts";
 import { SidebarLoader } from "@opal/loaders";
@@ -12,6 +13,7 @@ import { useScheduledTasks } from "@/lib/scheduledTasks/hooks";
 import { scheduledTaskHref } from "@/lib/scheduledTasks/paths";
 import type { ScheduledTaskListItem } from "@/lib/scheduledTasks/types";
 import ScheduledTaskMenu from "@/sections/scheduledTasks/ScheduledTaskMenu";
+import { useIntegrationProblemText } from "@/sections/scheduledTasks/useIntegrationProblems";
 
 interface TaskRowProps {
   task: ScheduledTaskListItem;
@@ -21,23 +23,39 @@ interface TaskRowProps {
 function TaskRow({ task, selected }: TaskRowProps) {
   const t = useTranslations("scheduledTasks");
   const navigation = useNavigation();
+  const problemText = useIntegrationProblemText();
   const menu = <ScheduledTaskMenu task={task} />;
+  const unviewed = task.unviewed_run_count > 0;
+  const problems = task.integration_problems;
+  const atRest = unviewed || problems.length > 0;
   return (
     <Hoverable.Root group="ScheduledTaskRow" data-testid="ScheduledTaskRow">
       <SidebarTab
         {...navigation.linkTo(scheduledTaskHref(task.id), { scroll: false })}
         selected={selected}
-        rightChildrenAtRest={task.unviewed_run_count > 0}
+        rightChildrenAtRest={atRest}
         rightChildren={
-          task.unviewed_run_count > 0 ? (
+          atRest ? (
             <Hoverable.Item
               group="ScheduledTaskRow"
               variant="replace-on-hover"
               resting={
-                <UnseenMarker
-                  label={t("unviewedResults")}
-                  className="mx-2 block"
-                />
+                <Section flexDirection="row" width="auto" height="auto" gap={0}>
+                  {problems.length > 0 && (
+                    <IconTooltip
+                      icon={SvgAlertTriangle}
+                      status="warning"
+                      tooltip={problems.map(problemText).join(" ")}
+                      aria-label={problems.map(problemText).join(" ")}
+                    />
+                  )}
+                  {unviewed && (
+                    <UnseenMarker
+                      label={t("unviewedResults")}
+                      className="mx-2 block"
+                    />
+                  )}
+                </Section>
               }
             >
               {menu}

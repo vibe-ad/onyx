@@ -323,6 +323,14 @@ export default function ScheduledTaskApprovalCard({
       body={
         <Section gap={0.5} alignItems="stretch" height="auto">
           <div className="py-1">{prompt}</div>
+          {status === "pending" &&
+            action === "create" &&
+            integrations !== null &&
+            integrations.length > 0 && (
+              <Text as="p" font="secondary-body" color="text-03">
+                {t("integrations.removeHint", { count: integrations.length })}
+              </Text>
+            )}
           {status !== "pending" && metaParts && (
             <Section
               flexDirection="row"

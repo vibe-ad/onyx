@@ -17337,7 +17337,8 @@
       "integrations": {
         "count": "{count, plural, one {# 个集成} other {# 个集成}}",
         "countNeedsSignIn": "{count, plural, =1 {# 个集成，需要登录} other {# 个集成，部分需要登录}}",
-        "loadFailed": "无法加载集成"
+        "loadFailed": "无法加载集成",
+        "removeHint": "{count, plural, other {此任务可以使用 # 个集成。}} 请在任务页面移除不需要的集成。"
       },
       "skills": {
         "count": "{count, plural, one {# 个技能} other {# 个技能}}",
@@ -17354,6 +17355,38 @@
         }
       },
       "openTask": "打开任务"
+    },
+    "integrationProblems": {
+      "kind": {
+        "needs_sign_in": "{name} 需要登录。",
+        "needs_admin": "{name} 需要管理员重新连接。",
+        "disabled": "管理员已关闭 {name}。",
+        "no_access": "{name} 已不再对您可用。",
+        "removed": "管理员已删除 {name}。"
+      },
+      "title": {
+        "skipped": "在这些集成恢复之前，运行将被跳过",
+        "without": "运行将在没有这些集成的情况下继续"
+      },
+      "dismiss": "关闭",
+      "fix": "在编辑器中修复",
+      "dismissFailed": "无法关闭。请重试。"
+    },
+    "connectIntegrations": {
+      "title": "连接集成",
+      "description": "打开集成或登录。它会添加到此任务，您的编辑会保留。",
+      "loading": "正在加载集成…",
+      "empty": "没有其他可连接的集成。",
+      "browse": "在自定义中浏览全部",
+      "done": "完成",
+      "turnOn": "打开",
+      "turnOnLabel": "打开 {name}",
+      "turnOnFailed": "无法打开 {name}。",
+      "askAdmin": "请联系管理员",
+      "state": {
+        "off": "在自定义中已关闭",
+        "signIn": "需要登录"
+      }
     }
   },
   "profile": {
@@ -17434,13 +17467,14 @@
     "notRunnable": "{name} 目前无法运行，因此任务会跳过它。",
     "moreIntegrations": {
       "prompt": "需要其他集成？",
-      "link": "在自定义中连接"
+      "link": "连接一个"
     },
     "setAll": "全部设置",
     "groups": {
       "read": "读取",
       "write": "写入"
     },
-    "adminBlocked": "{count, plural, other {# 个操作已被管理员阻止。}}"
+    "adminBlocked": "{count, plural, other {# 个操作已被管理员阻止。}}",
+    "taskPolicyCountsOffInChats": "允许 {allow} · 询问 {ask} · 阻止 {blocked} · 在您的聊天中已关闭"
   }
 }

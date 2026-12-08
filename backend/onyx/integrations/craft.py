@@ -8,17 +8,24 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from onyx.db.enums import ExternalAppType, IntegrationKind
+from onyx.db.enums import ExternalAppType, IntegrationAuthMode, IntegrationKind
 from onyx.db.integration import (
     list_external_apps_by_integration,
     list_integrations_by_ids,
 )
 from onyx.db.integration_access import load_user_integration_states
 from onyx.db.integration_policy import (
+    list_task_integration_ids,
     list_task_integration_links,
     replace_task_integration_links__no_commit,
 )
-from onyx.db.models import ExternalApp, Integration, IntegrationAction, User
+from onyx.db.models import (
+    ExternalApp,
+    Integration,
+    IntegrationAction,
+    ScheduledTask,
+    User,
+)
 from onyx.error_handling.error_codes import OnyxErrorCode
 from onyx.error_handling.exceptions import OnyxError
 from onyx.integrations.actions import integration_actions
@@ -38,9 +45,12 @@ from onyx.integrations.policy import (
 )
 from onyx.server.features.scheduled_tasks.models import (
     TaskActionView,
+    TaskIntegrationProblem,
+    TaskIntegrationProblemKind,
     TaskIntegrationView,
 )
 from onyx.tools.models import IntegrationLinkConfiguration
+from onyx.tools.tool_implementations.api_app.connect_tool import card_can_connect
 
 
 def load_usable_integration_ids(
@@ -194,6 +204,76 @@ def list_task_integration_views(
         or statuses[integration.id].state is ConnectionState.CONNECTED
     ]
     return sorted(views, key=lambda view: (view.name.lower(), view.id))
+
+
+def task_integration_problems(
+    db_session: Session, user: User, tasks: Sequence[ScheduledTask]
+) -> dict[UUID, list[TaskIntegrationProblem]]:
+    """The integrations of each task of ``user`` that a run cannot use now,
+    in one pass for all tasks. A sign-in problem blocks the runs; the
+    others let a run go on without the integration."""
+    ids_by_task = list_task_integration_ids(db_session, [task.id for task in tasks])
+    linked = {iid for ids in ids_by_task.values() for iid in ids}
+    integrations = {
+        integration.id: integration
+        for integration in list_integrations_by_ids(linked, db_session)
+    }
+    accessible = {
+        state.integration_id
+        for state in load_user_integration_states([user.id], db_session, linked)
+    }
+    statuses = integration_statuses(
+        [
+            integration
+            for integration in integrations.values()
+            if integration.id in accessible and integration.enabled
+        ],
+        user,
+        db_session,
+    )
+
+    def problem(integration: Integration) -> TaskIntegrationProblemKind | None:
+        if integration.id not in accessible:
+            return TaskIntegrationProblemKind.NO_ACCESS
+        if not integration.enabled:
+            return TaskIntegrationProblemKind.DISABLED
+        state = statuses[integration.id].state
+        if state is ConnectionState.CONNECTED:
+            return None
+        owner_can_connect = (
+            state is not ConnectionState.NOT_SET_UP
+            and integration.auth_mode is not IntegrationAuthMode.SHARED
+            and card_can_connect(integration.auth_method)
+        )
+        return (
+            TaskIntegrationProblemKind.NEEDS_SIGN_IN
+            if owner_can_connect
+            else TaskIntegrationProblemKind.NEEDS_ADMIN
+        )
+
+    problems: dict[UUID, list[TaskIntegrationProblem]] = {}
+    for task in tasks:
+        found = [
+            TaskIntegrationProblem(
+                integration_id=integration.id, name=integration.name, kind=kind
+            )
+            for integration in (
+                integrations[iid]
+                for iid in ids_by_task.get(task.id, [])
+                if iid in integrations
+            )
+            if (kind := problem(integration)) is not None
+        ]
+        found.extend(
+            TaskIntegrationProblem(
+                integration_id=None,
+                name=str(removed.get("name", "")),
+                kind=TaskIntegrationProblemKind.REMOVED,
+            )
+            for removed in task.removed_integrations
+        )
+        problems[task.id] = found
+    return problems
 
 
 def replace_task_integrations__no_commit(

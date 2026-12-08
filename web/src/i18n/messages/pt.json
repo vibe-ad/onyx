@@ -17337,7 +17337,8 @@
       "integrations": {
         "count": "{count, plural, one {# integração} other {# integrações}}",
         "countNeedsSignIn": "{count, plural, one {# integração, requer login} other {# integrações, algumas requerem login}}",
-        "loadFailed": "Não foi possível carregar as integrações"
+        "loadFailed": "Não foi possível carregar as integrações",
+        "removeHint": "{count, plural, one {Esta tarefa pode usar # integração.} other {Esta tarefa pode usar # integrações.}} Remova as que ela não precisa na página da tarefa."
       },
       "skills": {
         "count": "{count, plural, one {# habilidade} other {# habilidades}}",
@@ -17354,6 +17355,38 @@
         }
       },
       "openTask": "Abrir tarefa"
+    },
+    "integrationProblems": {
+      "kind": {
+        "needs_sign_in": "{name} precisa de login.",
+        "needs_admin": "{name} precisa que um administrador o reconecte.",
+        "disabled": "Um administrador desativou {name}.",
+        "no_access": "{name} não está mais disponível para você.",
+        "removed": "{name} foi removido por um administrador."
+      },
+      "title": {
+        "skipped": "As execuções são ignoradas até que essas integrações funcionem",
+        "without": "As execuções continuam sem essas integrações"
+      },
+      "dismiss": "Dispensar",
+      "fix": "Corrigir no editor",
+      "dismissFailed": "Não foi possível dispensar. Tente novamente."
+    },
+    "connectIntegrations": {
+      "title": "Conectar uma integração",
+      "description": "Ative uma integração ou faça login nela. Ela é adicionada a esta tarefa, e suas edições são mantidas.",
+      "loading": "Carregando integrações…",
+      "empty": "Não há outras integrações disponíveis para conectar.",
+      "browse": "Ver todas em Personalizar",
+      "done": "Concluído",
+      "turnOn": "Ativar",
+      "turnOnLabel": "Ativar {name}",
+      "turnOnFailed": "Não foi possível ativar {name}.",
+      "askAdmin": "Peça ao seu administrador",
+      "state": {
+        "off": "Desativada em Personalizar",
+        "signIn": "Precisa de login"
+      }
     }
   },
   "profile": {
@@ -17434,13 +17467,14 @@
     "notRunnable": "A tarefa ignora {name} porque ele não pode ser executado agora.",
     "moreIntegrations": {
       "prompt": "Quer outra integração?",
-      "link": "Conecte-a em Personalizar"
+      "link": "Conectar uma"
     },
     "setAll": "Definir tudo",
     "groups": {
       "read": "Leitura",
       "write": "Escrita"
     },
-    "adminBlocked": "{count, plural, one {# ação está bloqueada pelo seu administrador.} other {# ações estão bloqueadas pelo seu administrador.}}"
+    "adminBlocked": "{count, plural, one {# ação está bloqueada pelo seu administrador.} other {# ações estão bloqueadas pelo seu administrador.}}",
+    "taskPolicyCountsOffInChats": "{allow} permitir · {ask} perguntar · {blocked} bloqueadas · desativada nos seus chats"
   }
 }

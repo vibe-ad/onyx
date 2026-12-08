@@ -68,6 +68,22 @@ export interface ScheduledRunSummary {
   viewed_revision: number | null;
 }
 
+/** Why a run cannot use an integration of the task now. Sign-in problems
+ * skip the runs; the others let a run go on without the integration. */
+export type TaskIntegrationProblemKind =
+  | "needs_sign_in"
+  | "needs_admin"
+  | "disabled"
+  | "no_access"
+  | "removed";
+
+export interface TaskIntegrationProblem {
+  /** Null for an integration that was deleted. */
+  integration_id: number | null;
+  name: string;
+  kind: TaskIntegrationProblemKind;
+}
+
 export interface ScheduledTaskListItem {
   id: string;
   name: string;
@@ -86,6 +102,7 @@ export interface ScheduledTaskListItem {
   status: ScheduledTaskStatus;
   next_run_at: string | null;
   last_run: ScheduledRunSummary | null;
+  integration_problems: TaskIntegrationProblem[];
   unviewed_run_count: number;
   created_at: string;
   updated_at: string;
@@ -111,6 +128,7 @@ export interface ScheduledTaskDetail {
   next_run_at: string | null;
   next_runs: string[];
   last_run: ScheduledRunSummary | null;
+  integration_problems: TaskIntegrationProblem[];
   integrations: TaskIntegrationLink[];
   created_at: string;
   updated_at: string;

@@ -406,6 +406,10 @@ class NotificationType(str, Enum):
     SCHEDULED_TASK_FAILED = "scheduled_task_failed"
     SCHEDULED_TASK_AWAITING_APPROVAL = "scheduled_task_awaiting_approval"
     SCHEDULED_TASK_PRE_APPROVED_ACTION = "scheduled_task_pre_approved_action"
+    # A run was skipped because an integration of the task needs sign-in.
+    SCHEDULED_TASK_NEEDS_SIGN_IN = "scheduled_task_needs_sign_in"
+    # An admin deleted an integration that a task used.
+    SCHEDULED_TASK_INTEGRATION_REMOVED = "scheduled_task_integration_removed"
     # A critical issue on the OpenSearch cluster, for full admins.
     OPENSEARCH_CLUSTER_ISSUE = "opensearch_cluster_issue"
 
