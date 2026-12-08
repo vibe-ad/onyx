@@ -17372,9 +17372,10 @@
         "skipped": "Las ejecuciones se omiten hasta que estas integraciones funcionen",
         "without": "Las ejecuciones continúan sin estas integraciones"
       },
-      "dismiss": "Descartar",
       "fix": "Corregir en el editor",
-      "dismissFailed": "No se pudo descartar. Inténtalo de nuevo."
+      "removeFromTask": "Quitar de la tarea",
+      "removeLabel": "Quitar {name} de esta tarea",
+      "removeFailed": "No se pudo quitar. Inténtalo de nuevo."
     },
     "connectIntegrations": {
       "title": "Conectar una integración",

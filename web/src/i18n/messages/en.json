@@ -17372,9 +17372,10 @@
         "skipped": "Runs are skipped until these integrations work",
         "without": "Runs go on without these integrations"
       },
-      "dismiss": "Dismiss",
       "fix": "Fix in editor",
-      "dismissFailed": "Could not dismiss. Try again."
+      "removeFromTask": "Remove from task",
+      "removeLabel": "Remove {name} from this task",
+      "removeFailed": "Could not remove. Try again."
     },
     "connectIntegrations": {
       "title": "Connect an Integration",

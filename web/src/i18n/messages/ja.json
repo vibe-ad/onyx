@@ -17372,9 +17372,10 @@
         "skipped": "これらの連携が使えるようになるまで実行はスキップされます",
         "without": "これらの連携なしで実行が続きます"
       },
-      "dismiss": "閉じる",
       "fix": "エディタで修正",
-      "dismissFailed": "閉じられませんでした。もう一度お試しください。"
+      "removeFromTask": "タスクから削除",
+      "removeLabel": "{name}をこのタスクから削除",
+      "removeFailed": "削除できませんでした。もう一度お試しください。"
     },
     "connectIntegrations": {
       "title": "連携を接続",

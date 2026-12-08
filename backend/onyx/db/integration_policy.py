@@ -15,6 +15,7 @@ from onyx.db.models import (
     Persona__Integration,
     ScheduledTask,
     ScheduledTask__Integration,
+    ScheduledTask__RemovedIntegration,
     ScheduledTaskRun,
     Tool,
 )
@@ -159,6 +160,21 @@ def list_task_integration_ids(
     ):
         ids[task_id].append(integration_id)
     return ids
+
+
+def list_removed_integrations(
+    db_session: Session, task_ids: Collection[UUID]
+) -> list[ScheduledTask__RemovedIntegration]:
+    """The deleted integrations recorded on the tasks, in one query."""
+    if not task_ids:
+        return []
+    return list(
+        db_session.scalars(
+            select(ScheduledTask__RemovedIntegration)
+            .where(ScheduledTask__RemovedIntegration.scheduled_task_id.in_(task_ids))
+            .order_by(ScheduledTask__RemovedIntegration.id)
+        ).all()
+    )
 
 
 def list_chat_task_links(

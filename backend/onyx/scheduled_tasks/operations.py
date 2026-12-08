@@ -23,6 +23,7 @@ from onyx.db.models import ScheduledTask, ScheduledTaskRun, User
 from onyx.db.scheduled_task import (
     clip_summary,
     create_scheduled_task,
+    delete_removed_integration__no_commit,
     get_scheduled_task,
     has_in_flight_run_for_task,
     insert_run,
@@ -284,6 +285,17 @@ def update_task(
     )
     db_session.commit()
     db_session.refresh(task)
+    return _detail(db_session, task)
+
+
+def remove_deleted_integration(
+    db_session: Session, user: User, task_id: UUID, removed_id: int
+) -> ScheduledTaskDetail:
+    """Remove the record of an integration that an admin deleted from a task
+    of ``user``."""
+    task = get_scheduled_task(db_session=db_session, task_id=task_id, user_id=user.id)
+    delete_removed_integration__no_commit(db_session, task.id, removed_id)
+    db_session.commit()
     return _detail(db_session, task)
 
 

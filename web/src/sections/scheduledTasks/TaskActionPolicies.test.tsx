@@ -524,3 +524,53 @@ it("brings back a link that a refetch dropped when its integration returns", asy
     { integration_id: 8, action_settings: { default: "ask", actions: {} } },
   ]);
 });
+
+it("offers only Connect on a row whose integration needs sign-in", async () => {
+  mockMembers = [
+    makeMemberIntegration({
+      id: 7,
+      name: "Linear",
+      auth_mode: "individual",
+      status: { state: "not_connected", reason: null },
+      access: makeAccess({ state: "sign_in" }),
+    }),
+  ];
+  mockData = [
+    integrationView({ status: { state: "not_connected", reason: null } }),
+  ];
+  render(<Form taskId="task-1" />);
+
+  expect(
+    await screen.findByRole("button", { name: "Connect Linear" })
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("switch", { name: "Enable Linear for this task" })
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Linear Approval settings" })
+  ).not.toBeInTheDocument();
+});
+
+it("removes a deleted integration from the task", async () => {
+  const user = setupUser();
+  render(
+    <Form
+      taskId="task-1"
+      problems={[
+        {
+          integration_id: null,
+          name: "Notion",
+          kind: "removed",
+          removed_id: 5,
+        },
+      ]}
+    />
+  );
+  await user.click(
+    await screen.findByRole("button", { name: "Remove Notion from this task" })
+  );
+  expect(fetchSpy).toHaveBeenCalledWith(
+    "/api/scheduled-tasks/task-1/removed-integrations/5",
+    expect.objectContaining({ method: "DELETE" })
+  );
+});

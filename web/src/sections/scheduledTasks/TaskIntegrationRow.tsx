@@ -106,27 +106,32 @@ export default function TaskIntegrationRow({
         gap={1}
         className="shrink-0"
       >
-        {member && signInProblem && (
+        {/* An integration that needs a sign-in offers only that; the task
+            keeps its link, so it works once connected. */}
+        {member && signInProblem ? (
           <IntegrationConnectButton
             integration={member}
             returnPath={returnPath}
             onConnected={onConnected}
             onRedirect={onRedirect}
           />
+        ) : (
+          <>
+            <Button
+              icon={SvgShield}
+              size="sm"
+              prominence="tertiary"
+              aria-label={t("appTitle", { name: integration.name })}
+              tooltip={t("title")}
+              onClick={onEdit}
+            />
+            <InputSwitch
+              checked={enabled}
+              aria-label={t("enableAppForTask", { app: integration.name })}
+              onCheckedChange={onToggle}
+            />
+          </>
         )}
-        <Button
-          icon={SvgShield}
-          size="sm"
-          prominence="tertiary"
-          aria-label={t("appTitle", { name: integration.name })}
-          tooltip={t("title")}
-          onClick={onEdit}
-        />
-        <InputSwitch
-          checked={enabled}
-          aria-label={t("enableAppForTask", { app: integration.name })}
-          onCheckedChange={onToggle}
-        />
       </Section>
     </Section>
   );

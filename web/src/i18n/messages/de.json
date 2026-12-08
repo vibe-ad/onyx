@@ -17372,9 +17372,10 @@
         "skipped": "Ausführungen werden übersprungen, bis diese Integrationen funktionieren",
         "without": "Ausführungen laufen ohne diese Integrationen weiter"
       },
-      "dismiss": "Ausblenden",
       "fix": "Im Editor beheben",
-      "dismissFailed": "Ausblenden nicht möglich. Versuchen Sie es erneut."
+      "removeFromTask": "Aus Aufgabe entfernen",
+      "removeLabel": "{name} aus dieser Aufgabe entfernen",
+      "removeFailed": "Entfernen nicht möglich. Versuchen Sie es erneut."
     },
     "connectIntegrations": {
       "title": "Integration verbinden",

@@ -82,8 +82,9 @@ export interface TaskIntegrationProblem {
   integration_id: number | null;
   name: string;
   kind: TaskIntegrationProblemKind;
-  /** The notice of a deleted integration; dismissing it clears the problem. */
-  notification_id?: number | null;
+  /** The record of a deleted integration, which the owner removes from the
+   * task; null for the other kinds. */
+  removed_id?: number | null;
 }
 
 export interface ScheduledTaskListItem {

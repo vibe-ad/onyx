@@ -17,7 +17,18 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import and_, case, desc, exists, func, literal, or_, select, update
+from sqlalchemy import (
+    and_,
+    case,
+    delete,
+    desc,
+    exists,
+    func,
+    literal,
+    or_,
+    select,
+    update,
+)
 from sqlalchemy.orm import Session, selectinload
 
 from onyx.agents.models import RunFailureKind, RunStatus
@@ -36,6 +47,7 @@ from onyx.db.models import (
     ChatSession,
     ScheduledTask,
     ScheduledTask__Integration,
+    ScheduledTask__RemovedIntegration,
     ScheduledTaskRun,
     User,
 )
@@ -778,10 +790,10 @@ def clip_summary(text: str) -> str:
 def record_removed_task_integration__no_commit(
     db_session: Session, integration_id: int, name: str
 ) -> None:
-    """Before an integration is deleted, tell the owner of each live task
-    that uses it. The notification is the task's record of the loss until
-    the owner dismisses it; the link rows go with the integration. No task
-    row is locked, so a delete cannot deadlock with a task save."""
+    """Before an integration is deleted, record it on each live task that
+    uses it and tell each owner; the link rows go with the integration. The
+    record has no foreign key and no task row is locked, so a delete cannot
+    deadlock with a task save."""
     tasks = db_session.scalars(
         select(ScheduledTask)
         .join(
@@ -794,6 +806,11 @@ def record_removed_task_integration__no_commit(
         )
     ).all()
     for task in tasks:
+        db_session.add(
+            ScheduledTask__RemovedIntegration(
+                scheduled_task_id=task.id, integration_name=name
+            )
+        )
         try:
             with db_session.begin_nested():
                 create_notification(
@@ -807,7 +824,6 @@ def record_removed_task_integration__no_commit(
                     additional_data={
                         "task_id": str(task.id),
                         "integration_id": integration_id,
-                        "integration_name": name,
                         "link": f"/app/scheduled-tasks/{task.id}",
                     },
                     autocommit=False,
@@ -816,6 +832,17 @@ def record_removed_task_integration__no_commit(
             logger.exception(
                 "Failed to create scheduled-task notification (task=%s)", task.id
             )
+
+
+def delete_removed_integration__no_commit(
+    db_session: Session, task_id: UUID, removed_id: int
+) -> None:
+    db_session.execute(
+        delete(ScheduledTask__RemovedIntegration).where(
+            ScheduledTask__RemovedIntegration.id == removed_id,
+            ScheduledTask__RemovedIntegration.scheduled_task_id == task_id,
+        )
+    )
 
 
 def notify_run_owner__no_commit(

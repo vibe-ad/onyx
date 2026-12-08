@@ -68,9 +68,9 @@ an organization key that only an admin can fix) is skipped before its chat
 exists, with the reason in the run's details. The task stays on, and the
 owner gets one notification for a series of such skips. A disabled, lost or
 deleted integration does not skip the run: the run goes on without it. The
-sidebar row of the task shows a warning icon, and the task page a warning,
-for each of these problems; a deleted one stays as a notice that the owner
-dismisses. The task form's **Connect one** opens a modal that turns on or
+sidebar row of the task shows a warning icon (in place of the unviewed dot),
+and the task page a warning, for each of these problems; a deleted one stays
+as a row that the owner removes from the task. The task form's **Connect one** opens a modal that turns on or
 signs in to an integration and adds it to the task without leaving the form.
 
 Runs from before the move to chat have no chat and do not open.
@@ -210,12 +210,13 @@ editor or from an agent tool, never gets an integration that it cannot call.
 linked integrations that a run cannot use now (`TaskIntegrationProblemKind`):
 the task list and detail return them as `integration_problems`, and the
 executor skips a run on a sign-in kind (`ScheduledTaskSkipReason.NEEDS_SIGN_IN`).
-Deleting an integration (`integrations/service.py`) first sends each owner of
-a live task that links it a `SCHEDULED_TASK_INTEGRATION_REMOVED` notification,
-because the link rows go with the integration. That notification is the
-task's only record of the loss: `task_integration_problems` reads the owner's
-undismissed ones, and dismissing it clears the problem. The hook locks no
-task row, so a delete cannot deadlock with a task save.
+Deleting an integration (`integrations/service.py`) first writes a
+`scheduled_task__removed_integration` row for each live task that links it
+and notifies each owner, because the link rows go with the integration. The
+row is the task's record of the loss until the owner selects **Remove from
+task** (`DELETE /scheduled-tasks/{id}/removed-integrations/{removed_id}`);
+reading the notification does not clear it. The table has no foreign key and
+the hook locks no task row, so a delete cannot deadlock with a task save.
 
 **Agent tools.** `tools/tool_implementations/scheduled_tasks/` gives the
 root chat agent one tool per operation in the shape of its tool family

@@ -17372,9 +17372,10 @@
         "skipped": "Les exécutions sont ignorées tant que ces intégrations ne fonctionnent pas",
         "without": "Les exécutions continuent sans ces intégrations"
       },
-      "dismiss": "Ignorer",
       "fix": "Corriger dans l’éditeur",
-      "dismissFailed": "Impossible d’ignorer. Réessayez."
+      "removeFromTask": "Retirer de la tâche",
+      "removeLabel": "Retirer {name} de cette tâche",
+      "removeFailed": "Impossible de retirer. Réessayez."
     },
     "connectIntegrations": {
       "title": "Connecter une intégration",

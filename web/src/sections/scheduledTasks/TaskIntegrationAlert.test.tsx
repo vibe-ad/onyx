@@ -1,13 +1,7 @@
-import { render, screen, setupUser } from "@tests/setup/test-utils";
+import { render, screen } from "@tests/setup/test-utils";
 import TaskIntegrationAlert from "@/sections/scheduledTasks/TaskIntegrationAlert";
-import { dismissNotification } from "@/lib/notifications/api";
 import type { ScheduledTaskDetail } from "@/lib/scheduledTasks/types";
 import type { TaskIntegrationProblem } from "@/lib/scheduledTasks/taskTypes";
-
-jest.mock("@/lib/notifications/api", () => ({
-  dismissNotification: jest.fn().mockResolvedValue(undefined),
-  invalidateNotificationCaches: jest.fn().mockResolvedValue(undefined),
-}));
 
 function task(problems: TaskIntegrationProblem[]): ScheduledTaskDetail {
   return {
@@ -47,33 +41,21 @@ it("says runs are skipped and links to the editor for a sign-in problem", () => 
     "href",
     "/app/scheduled-tasks/task-1/edit"
   );
-  expect(
-    screen.queryByRole("button", { name: "Dismiss" })
-  ).not.toBeInTheDocument();
 });
 
-it("dismisses the notice of a removed integration", async () => {
-  const user = setupUser();
+it("sends a removed integration to the editor too", () => {
   render(
     <TaskIntegrationAlert
       task={task([
-        {
-          integration_id: null,
-          name: "Asana",
-          kind: "removed",
-          notification_id: 41,
-        },
+        { integration_id: null, name: "Asana", kind: "removed", removed_id: 3 },
       ])}
     />
   );
   expect(
     screen.getByText("Runs go on without these integrations")
   ).toBeVisible();
-  expect(
-    screen.queryByRole("link", { name: "Fix in editor" })
-  ).not.toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Dismiss" }));
-  expect(dismissNotification).toHaveBeenCalledWith(41);
+  expect(screen.getByText("Asana was removed by an admin.")).toBeVisible();
+  expect(screen.getByRole("link", { name: "Fix in editor" })).toBeVisible();
 });
 
 it("shows nothing for a task whose integrations work", () => {

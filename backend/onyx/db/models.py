@@ -6814,6 +6814,24 @@ class Persona__Integration(Base):
     )
 
 
+class ScheduledTask__RemovedIntegration(Base):
+    """An integration that an admin deleted while the task used it. It stays
+    until the owner removes it from the task. No foreign key: a write from
+    the integration delete must not lock the task row, or it can deadlock
+    with a task save."""
+
+    __tablename__ = "scheduled_task__removed_integration"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    scheduled_task_id: Mapped[UUID] = mapped_column(
+        PGUUID(as_uuid=True), nullable=False, index=True
+    )
+    integration_name: Mapped[str] = mapped_column(String, nullable=False)
+    removed_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 class ScheduledTask__Integration(Base):
     """An integration on a task."""
 

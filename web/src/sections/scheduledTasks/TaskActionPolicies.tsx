@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import useSWR from "swr";
+import useSWR, { mutate as swrMutate } from "swr";
 import { useTranslations } from "next-intl";
 import {
   Card,
@@ -9,8 +9,9 @@ import {
   Text,
   TextButton,
   useCreateModal,
+  Button,
 } from "@opal/components";
-import { Section } from "@opal/layouts";
+import { Section, toast } from "@opal/layouts";
 import { SvgPlug } from "@opal/icons";
 import { errorHandlingFetcher } from "@/lib/fetcher";
 import { useMemberIntegrations } from "@/lib/integrations/hooks";
@@ -21,6 +22,8 @@ import type {
   TaskIntegrationView,
 } from "@/lib/scheduledTasks/taskTypes";
 import { INHERIT_ALL } from "@/lib/scheduledTasks/utils";
+import { removeDeletedIntegration } from "@/lib/scheduledTasks/svc";
+import { SWR_KEYS } from "@/lib/swr-keys";
 import TaskIntegrationRow from "@/sections/scheduledTasks/TaskIntegrationRow";
 import TaskAppActionsModal from "@/sections/scheduledTasks/TaskAppActionsModal";
 import ActionPoliciesLoadError from "@/sections/scheduledTasks/ActionPoliciesLoadError";
@@ -163,6 +166,7 @@ export default function TaskActionPolicies({
         onChange={onChange}
         onConnected={() => void mutate()}
         onRedirect={onRedirect}
+        taskId={taskId}
         unavailable={problems.filter(
           (problem) =>
             problem.kind === "no_access" || problem.kind === "removed"
@@ -204,6 +208,7 @@ interface IntegrationListProps {
   onChange: (value: TaskIntegrationLink[]) => void;
   onConnected: () => void;
   onRedirect?: (integrationId: number) => void;
+  taskId: string | null;
   unavailable: TaskIntegrationProblem[];
 }
 function IntegrationList({
@@ -212,11 +217,11 @@ function IntegrationList({
   onChange,
   onConnected,
   onRedirect,
+  taskId,
   unavailable,
 }: IntegrationListProps) {
   const t = useTranslations("actionPolicies");
   const members = useMemberIntegrations();
-  const problemText = useIntegrationProblemText();
   const [editingId, setEditingId] = useState<number | null>(null);
   // The settings of an integration the user turned off, so turning it on
   // again restores them.
@@ -284,38 +289,11 @@ function IntegrationList({
           );
         })}
         {unavailable.map((problem) => (
-          <Section
-            key={`${problem.kind}-${problem.integration_id ?? problem.name}`}
-            flexDirection="row"
-            justifyContent="start"
-            alignItems="center"
-            height="auto"
-            gap={0.75}
-            padding={2}
-            role="group"
-            aria-label={problem.name}
-          >
-            <div className="shrink-0">
-              <SvgPlug size={20} className="text-text-02" />
-            </div>
-            <Section
-              alignItems="start"
-              height="auto"
-              gap={0}
-              className="min-w-0"
-            >
-              <Text font="main-ui-action" color="text-02" maxLines={1}>
-                {problem.name}
-              </Text>
-              <Text
-                font="secondary-body"
-                color="status-warning-05"
-                maxLines={2}
-              >
-                {problemText(problem)}
-              </Text>
-            </Section>
-          </Section>
+          <UnavailableRow
+            key={`${problem.kind}-${problem.removed_id ?? problem.integration_id}`}
+            problem={problem}
+            taskId={taskId}
+          />
         ))}
       </Card>
       <actionsModal.Provider>
@@ -337,5 +315,94 @@ function IntegrationList({
         )}
       </actionsModal.Provider>
     </>
+  );
+}
+
+interface UnavailableRowProps {
+  problem: TaskIntegrationProblem;
+  taskId: string | null;
+}
+
+/** An integration the task linked that it cannot use: no access, or deleted
+ * by an admin. A deleted one stays until the owner removes it. */
+function UnavailableRow({ problem, taskId }: UnavailableRowProps) {
+  const t = useTranslations("scheduledTasks.integrationProblems");
+  const problemText = useIntegrationProblemText();
+  const [busy, setBusy] = useState(false);
+  const removable =
+    problem.kind === "removed" && problem.removed_id != null && taskId !== null;
+
+  async function remove() {
+    if (!taskId || problem.removed_id == null) return;
+    setBusy(true);
+    try {
+      const saved = await removeDeletedIntegration(taskId, problem.removed_id);
+      await Promise.all([
+        swrMutate(SWR_KEYS.chatScheduledTask(taskId), saved, {
+          revalidate: false,
+        }),
+        swrMutate(SWR_KEYS.chatScheduledTasks),
+      ]);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("removeFailed"));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Section
+      flexDirection="row"
+      justifyContent="between"
+      alignItems="center"
+      height="auto"
+      gap={3}
+      padding={2}
+      role="group"
+      aria-label={problem.name}
+    >
+      <Section
+        flexDirection="row"
+        justifyContent="start"
+        alignItems="center"
+        height="auto"
+        gap={0.75}
+        grow={1}
+        basis={0}
+        className="min-w-0"
+      >
+        <div className="shrink-0">
+          <SvgPlug size={20} className="text-text-02" />
+        </div>
+        <Section alignItems="start" height="auto" gap={0} className="min-w-0">
+          <Text
+            font="main-ui-action"
+            color="text-02"
+            maxLines={1}
+            overflowTooltip
+          >
+            {problem.name}
+          </Text>
+          <Text
+            font="secondary-body"
+            color="status-warning-05"
+            maxLines={2}
+            overflowTooltip
+          >
+            {problemText(problem)}
+          </Text>
+        </Section>
+      </Section>
+      {removable && (
+        <Button
+          size="md"
+          prominence="secondary"
+          disabled={busy}
+          aria-label={t("removeLabel", { name: problem.name })}
+          onClick={() => void remove()}
+        >
+          {t("removeFromTask")}
+        </Button>
+      )}
+    </Section>
   );
 }

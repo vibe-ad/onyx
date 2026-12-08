@@ -19,7 +19,6 @@ from onyx.db.enums import (
 )
 from onyx.db.integration import delete_integration__no_commit
 from onyx.db.models import Integration, Notification, ScheduledTask, User
-from onyx.db.notification import dismiss_notification
 from onyx.db.scheduled_task import (
     create_scheduled_task,
     get_run,
@@ -35,6 +34,7 @@ from onyx.integrations.craft import (
 )
 from onyx.integrations.models import ActionSettings, LinkValue
 from onyx.scheduled_tasks.executor import run_scheduled_task_logic
+from onyx.scheduled_tasks.operations import remove_deleted_integration
 from onyx.server.features.scheduled_tasks.models import (
     TaskIntegrationProblemKind,
     TaskIntegrationView,
@@ -290,8 +290,18 @@ def test_task_integration_problems_name_each_case(
         str(task_id)
     ]
 
-    # The notification is the record: dismissing it clears the problem.
-    dismiss_notification(notices[0], db_session)
+    # Reading the notification does not clear the record; removing it does.
+    notices[0].dismissed = True
+    db_session.commit()
+    task = get_scheduled_task(db_session=db_session, task_id=task_id, user_id=owner.id)
+    record = next(
+        problem
+        for problem in task_integration_problems(db_session, owner, [task])[task_id]
+        if problem.kind is TaskIntegrationProblemKind.REMOVED
+    )
+    assert record.name == removed.name
+    assert record.removed_id is not None
+    remove_deleted_integration(db_session, owner, task_id, record.removed_id)
     assert removed.name not in _kinds(db_session, owner, task_id)
 
 

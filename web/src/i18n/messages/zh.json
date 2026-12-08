@@ -17372,9 +17372,10 @@
         "skipped": "在这些集成恢复之前，运行将被跳过",
         "without": "运行将在没有这些集成的情况下继续"
       },
-      "dismiss": "关闭",
       "fix": "在编辑器中修复",
-      "dismissFailed": "无法关闭。请重试。"
+      "removeFromTask": "从任务中移除",
+      "removeLabel": "从此任务中移除 {name}",
+      "removeFailed": "无法移除。请重试。"
     },
     "connectIntegrations": {
       "title": "连接集成",
