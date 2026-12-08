@@ -4,6 +4,7 @@
  */
 
 import { type Locator, type Page, expect } from "@playwright/test";
+import { CustomizePage } from "@tests/e2e/pages/CustomizePage";
 
 const SKILLS_PATH = "/app/customize/skills";
 
@@ -16,10 +17,7 @@ export class SkillsLibraryPage {
 
   /** Created by you: the user's own skills, which Discover leaves out. */
   async goto(): Promise<void> {
-    await this.page.goto(`${SKILLS_PATH}?filter=mine`);
-    await expect(
-      this.page.getByRole("heading", { level: 1, name: "Skills", exact: true })
-    ).toBeVisible();
+    await new CustomizePage(this.page).goto("Skills", "mine");
   }
 
   /** The link of a catalog card's name, which opens the skill's page. The

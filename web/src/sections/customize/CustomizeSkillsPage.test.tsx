@@ -371,6 +371,36 @@ test("a search that matches only the user's own plugins points to Plugins under 
   ).toHaveAttribute("href", "/app/customize/plugins?filter=mine&q=budget");
 });
 
+test("a search that matches own and shared plugins counts and points to the shared ones on Discover", async () => {
+  const kit = (id: string, name: string) => ({
+    kind: "plugin" as const,
+    enabled: false,
+    plugin: {
+      manifest: null,
+      needs: [],
+      skills: [{ path: `skills/${id}`, name, description: "" }],
+    },
+  });
+  open([
+    own("own-kit", "own-kit", kit("own", "budget-own")),
+    shared("team-kit", "team-kit", kit("team", "budget-team")),
+    shared("other-kit", "other-kit", kit("other", "budget-other")),
+  ]);
+  await user().type(await screen.findByRole("searchbox"), "budget");
+
+  expect(
+    await screen.findByText(
+      catalogCopy.pluginMatches.replace(
+        "{count, plural, one {# plugin has} other {# plugins have}}",
+        "2 plugins have"
+      )
+    )
+  ).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: catalogCopy.viewPlugins })
+  ).toHaveAttribute("href", "/app/customize/plugins?q=budget");
+});
+
 test("a link to a skill that is gone says so, not the catalog", async () => {
   open([shared("on", "team-notes")], {
     path: "/app/customize/skills/gone-skill",
