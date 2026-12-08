@@ -17280,25 +17280,18 @@
       }
     },
     "scheduleEditor": {
-      "timeZoneHint": "تستخدم الأوقات المنطقة الزمنية {timeZone}.",
       "dailyWeekly": {
         "atLabel": "الوقت",
-        "daysLabel": "الأيام",
-        "runsEveryDay": "يعمل كل يوم",
-        "runsOn": "يعمل أيام {days}"
+        "daysLabel": "الأيام"
       },
       "interval": {
-        "everyLabel": "التكرار كل"
+        "everyLabel": "التكرار كل",
+        "unitLabel": "الوحدة"
       },
       "intervalUnits": {
         "days": "أيام",
         "hours": "ساعات",
         "minutes": "دقائق"
-      },
-      "tabs": {
-        "dailyWeekly": "يومي / أسبوعي",
-        "interval": "الفاصل الزمني",
-        "advanced": "متقدم"
       },
       "weekdays": {
         "fri": "الجمعة",
@@ -17311,7 +17304,6 @@
       },
       "advanced": {
         "cronLabel": "تعبير cron",
-        "hint": "خمسة حقول: الدقيقة، الساعة، اليوم، الشهر، يوم الأسبوع. يعمل التعبير بالمنطقة الزمنية {timeZone}.",
         "placeholder": "على سبيل المثال، 0 9 * * 1-5"
       },
       "errors": {
@@ -17321,7 +17313,19 @@
         "weekdayOutOfRange": "يجب أن تكون قيم أيام الأسبوع بين 0 و6 (الأحد..السبت).",
         "cronRequired": "أدخل تعبير cron.",
         "cronFieldCount": "يجب أن يحتوي cron على 5 حقول بالضبط (الدقيقة الساعة اليوم الشهر يوم الأسبوع)."
-      }
+      },
+      "frequency": {
+        "label": "التكرار",
+        "options": {
+          "hourly": "كل ساعة",
+          "daily": "كل يوم",
+          "weekdays": "كل يوم عمل",
+          "weekly": "في الأيام المختارة",
+          "interval": "فاصل زمني مخصص",
+          "cron": "تعبير Cron"
+        }
+      },
+      "summary": "{schedule} ({timeZone})"
     },
     "approval": {
       "headline": {

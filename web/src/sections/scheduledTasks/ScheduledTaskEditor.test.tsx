@@ -61,19 +61,15 @@ jest.mock("swr", () => ({
   }),
   mutate: jest.fn().mockResolvedValue(undefined),
 }));
-// Switches modes as the real editor does: the mode first, then a default
-// payload for the new mode.
 jest.mock("@/sections/scheduledTasks/ScheduleEditor", () => ({
   __esModule: true,
   default: function MockScheduleEditor({
     payload,
-    onModeChange,
-    onPayloadChange,
+    onChange,
     timeZone,
   }: {
     payload: unknown;
-    onModeChange: (mode: string) => void;
-    onPayloadChange: (payload: unknown) => void;
+    onChange: (mode: string, payload: unknown) => void;
     timeZone: string;
   }) {
     return (
@@ -82,24 +78,10 @@ jest.mock("@/sections/scheduledTasks/ScheduleEditor", () => ({
           {JSON.stringify(payload)}
         </output>
         <output data-testid="schedule-editor-time-zone">{timeZone}</output>
-        <button onClick={() => onPayloadChange({ unit: "minutes", every: 15 })}>
+        <button
+          onClick={() => onChange("interval", { unit: "minutes", every: 15 })}
+        >
           every 15 minutes
-        </button>
-        <button
-          onClick={() => {
-            onModeChange("daily_weekly");
-            onPayloadChange({ weekdays: [1], time: "09:00" });
-          }}
-        >
-          daily
-        </button>
-        <button
-          onClick={() => {
-            onModeChange("interval");
-            onPayloadChange({ unit: "hours", every: 1 });
-          }}
-        >
-          interval
         </button>
       </>
     );
@@ -157,22 +139,6 @@ it("creates a task in the browser time zone and runs it", async () => {
   expect(mockPolicyUrls).toContain("/api/scheduled-tasks/action-policies");
   await waitFor(() =>
     expect(window.location.pathname).toBe("/app/scheduled-tasks/task")
-  );
-});
-
-it("keeps a mode's schedule when the user switches modes and back", async () => {
-  const user = setupUser();
-  render(<ScheduledTaskEditor />);
-
-  await user.click(screen.getByRole("button", { name: "every 15 minutes" }));
-  await user.click(screen.getByRole("button", { name: "daily" }));
-  expect(screen.getByTestId("schedule-payload")).toHaveTextContent(
-    JSON.stringify({ weekdays: [1], time: "09:00" })
-  );
-  await user.click(screen.getByRole("button", { name: "interval" }));
-
-  expect(screen.getByTestId("schedule-payload")).toHaveTextContent(
-    JSON.stringify({ unit: "minutes", every: 15 })
   );
 });
 

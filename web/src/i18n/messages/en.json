@@ -17280,25 +17280,18 @@
       }
     },
     "scheduleEditor": {
-      "timeZoneHint": "Times use the {timeZone} time zone.",
       "dailyWeekly": {
         "atLabel": "Time",
-        "daysLabel": "Days",
-        "runsEveryDay": "Runs every day",
-        "runsOn": "Runs on {days}"
+        "daysLabel": "Days"
       },
       "interval": {
-        "everyLabel": "Repeat every"
+        "everyLabel": "Repeat every",
+        "unitLabel": "Unit"
       },
       "intervalUnits": {
         "days": "days",
         "hours": "hours",
         "minutes": "minutes"
-      },
-      "tabs": {
-        "dailyWeekly": "Daily / Weekly",
-        "interval": "Interval",
-        "advanced": "Advanced"
       },
       "weekdays": {
         "fri": "Fri",
@@ -17311,7 +17304,6 @@
       },
       "advanced": {
         "cronLabel": "Cron Expression",
-        "hint": "Five fields: minute, hour, day, month, weekday. The expression runs in the {timeZone} time zone.",
         "placeholder": "For example, 0 9 * * 1-5"
       },
       "errors": {
@@ -17321,7 +17313,19 @@
         "weekdayOutOfRange": "Weekday values must be 0-6 (Sun..Sat).",
         "cronRequired": "Enter a cron expression.",
         "cronFieldCount": "Cron must have exactly 5 fields (minute hour day month weekday)."
-      }
+      },
+      "frequency": {
+        "label": "Frequency",
+        "options": {
+          "hourly": "Every hour",
+          "daily": "Every day",
+          "weekdays": "Every weekday",
+          "weekly": "On chosen days",
+          "interval": "Custom interval",
+          "cron": "Cron expression"
+        }
+      },
+      "summary": "{schedule} ({timeZone})"
     },
     "approval": {
       "headline": {

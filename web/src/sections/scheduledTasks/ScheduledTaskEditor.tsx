@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import useSWR, { mutate } from "swr";
 import { useFormatter, useTranslations } from "next-intl";
 import {
@@ -153,13 +153,6 @@ function TaskForm({ task, draft }: TaskFormProps) {
   const [initialIntegrations, setInitialIntegrations] = useState<
     TaskIntegrationLink[] | null
   >(null);
-  // The last payload of each mode, so switching modes and back keeps it.
-  const payloadByMode = useRef<Partial<Record<EditorMode, EditorPayload>>>({
-    [initial.mode]: initial.payload,
-  });
-  // A mode switch restored a payload; the editor's default for the new mode
-  // that follows in the same event must not replace it.
-  const restoredPayload = useRef(false);
   const [touched, setTouched] = useState({ name: false, prompt: false });
   const [saving, setSaving] = useState(false);
   // State updates land on the next render; the ref stops a second click
@@ -193,22 +186,8 @@ function TaskForm({ task, draft }: TaskFormProps) {
     JSON.stringify(integrations) !== JSON.stringify(initialIntegrations);
   const unsaved = useUnsavedChangesGuard({ isDirty: dirty && !saving });
 
-  useEffect(() => {
-    restoredPayload.current = false;
-  }, [mode]);
-
-  function changeMode(next: EditorMode) {
-    payloadByMode.current[mode] = payload;
-    setMode(next);
-    const remembered = payloadByMode.current[next];
-    if (remembered) {
-      setPayload(remembered);
-      restoredPayload.current = true;
-    }
-  }
-
-  function changePayload(next: EditorPayload) {
-    if (restoredPayload.current) return;
+  function changeSchedule(nextMode: EditorMode, next: EditorPayload) {
+    setMode(nextMode);
     setPayload(next);
   }
 
@@ -386,9 +365,8 @@ function TaskForm({ task, draft }: TaskFormProps) {
           ) : (
             <ScheduleEditor
               mode={mode}
-              onModeChange={changeMode}
               payload={payload}
-              onPayloadChange={changePayload}
+              onChange={changeSchedule}
               error={
                 scheduleProblem
                   ? tScheduleEditor(`errors.${scheduleProblem}`)

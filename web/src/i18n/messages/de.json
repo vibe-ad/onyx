@@ -17280,25 +17280,18 @@
       }
     },
     "scheduleEditor": {
-      "timeZoneHint": "Zeiten verwenden die Zeitzone {timeZone}.",
       "dailyWeekly": {
         "atLabel": "Uhrzeit",
-        "daysLabel": "Tage",
-        "runsEveryDay": "Läuft jeden Tag",
-        "runsOn": "Läuft am {days}"
+        "daysLabel": "Tage"
       },
       "interval": {
-        "everyLabel": "Wiederholen alle"
+        "everyLabel": "Wiederholen alle",
+        "unitLabel": "Einheit"
       },
       "intervalUnits": {
         "days": "Tage",
         "hours": "Stunden",
         "minutes": "Minuten"
-      },
-      "tabs": {
-        "dailyWeekly": "Täglich / Wöchentlich",
-        "interval": "Intervall",
-        "advanced": "Erweitert"
       },
       "weekdays": {
         "fri": "Fr",
@@ -17311,7 +17304,6 @@
       },
       "advanced": {
         "cronLabel": "Cron-Ausdruck",
-        "hint": "Fünf Felder: Minute, Stunde, Tag, Monat, Wochentag. Der Ausdruck läuft in der Zeitzone {timeZone}.",
         "placeholder": "Zum Beispiel 0 9 * * 1-5"
       },
       "errors": {
@@ -17321,7 +17313,19 @@
         "weekdayOutOfRange": "Wochentagswerte müssen zwischen 0 und 6 liegen (So..Sa).",
         "cronRequired": "Geben Sie einen Cron-Ausdruck ein.",
         "cronFieldCount": "Cron muss genau 5 Felder haben (Minute Stunde Tag Monat Wochentag)."
-      }
+      },
+      "frequency": {
+        "label": "Häufigkeit",
+        "options": {
+          "hourly": "Jede Stunde",
+          "daily": "Jeden Tag",
+          "weekdays": "Jeden Werktag",
+          "weekly": "An ausgewählten Tagen",
+          "interval": "Eigenes Intervall",
+          "cron": "Cron-Ausdruck"
+        }
+      },
+      "summary": "{schedule} ({timeZone})"
     },
     "approval": {
       "headline": {

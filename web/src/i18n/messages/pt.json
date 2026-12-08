@@ -17280,25 +17280,18 @@
       }
     },
     "scheduleEditor": {
-      "timeZoneHint": "Os horários usam o fuso horário {timeZone}.",
       "dailyWeekly": {
         "atLabel": "Horário",
-        "daysLabel": "Dias",
-        "runsEveryDay": "Executa todos os dias",
-        "runsOn": "Executa em {days}"
+        "daysLabel": "Dias"
       },
       "interval": {
-        "everyLabel": "Repetir a cada"
+        "everyLabel": "Repetir a cada",
+        "unitLabel": "Unidade"
       },
       "intervalUnits": {
         "days": "dias",
         "hours": "horas",
         "minutes": "minutos"
-      },
-      "tabs": {
-        "dailyWeekly": "Diário / Semanal",
-        "interval": "Intervalo",
-        "advanced": "Avançado"
       },
       "weekdays": {
         "fri": "Sex",
@@ -17311,7 +17304,6 @@
       },
       "advanced": {
         "cronLabel": "Expressão cron",
-        "hint": "Cinco campos: minuto, hora, dia, mês, dia da semana. A expressão é executada no fuso horário {timeZone}.",
         "placeholder": "Por exemplo, 0 9 * * 1-5"
       },
       "errors": {
@@ -17321,7 +17313,19 @@
         "weekdayOutOfRange": "Os dias da semana devem ser 0-6 (dom..sáb).",
         "cronRequired": "Insira uma expressão cron.",
         "cronFieldCount": "O cron deve ter exatamente 5 campos (minuto hora dia mês dia da semana)."
-      }
+      },
+      "frequency": {
+        "label": "Frequência",
+        "options": {
+          "hourly": "A cada hora",
+          "daily": "Todos os dias",
+          "weekdays": "Todo dia útil",
+          "weekly": "Nos dias escolhidos",
+          "interval": "Intervalo personalizado",
+          "cron": "Expressão cron"
+        }
+      },
+      "summary": "{schedule} ({timeZone})"
     },
     "approval": {
       "headline": {

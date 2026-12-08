@@ -17280,25 +17280,18 @@
       }
     },
     "scheduleEditor": {
-      "timeZoneHint": "時刻にはタイムゾーン {timeZone} を使用します。",
       "dailyWeekly": {
         "atLabel": "時刻",
-        "daysLabel": "曜日",
-        "runsEveryDay": "毎日実行されます",
-        "runsOn": "{days} に実行されます"
+        "daysLabel": "曜日"
       },
       "interval": {
-        "everyLabel": "繰り返し間隔"
+        "everyLabel": "繰り返し間隔",
+        "unitLabel": "単位"
       },
       "intervalUnits": {
         "days": "日",
         "hours": "時間",
         "minutes": "分"
-      },
-      "tabs": {
-        "dailyWeekly": "毎日 / 毎週",
-        "interval": "間隔",
-        "advanced": "詳細"
       },
       "weekdays": {
         "fri": "金",
@@ -17311,7 +17304,6 @@
       },
       "advanced": {
         "cronLabel": "cron 式",
-        "hint": "5 つのフィールド: 分、時、日、月、曜日。式はタイムゾーン {timeZone} で実行されます。",
         "placeholder": "例: 0 9 * * 1-5"
       },
       "errors": {
@@ -17321,7 +17313,19 @@
         "weekdayOutOfRange": "曜日の値は 0〜6（日〜土）である必要があります。",
         "cronRequired": "cron 式を入力してください。",
         "cronFieldCount": "cron はちょうど 5 つのフィールド（分 時 日 月 曜日）が必要です。"
-      }
+      },
+      "frequency": {
+        "label": "頻度",
+        "options": {
+          "hourly": "1時間ごと",
+          "daily": "毎日",
+          "weekdays": "平日",
+          "weekly": "選択した曜日",
+          "interval": "カスタム間隔",
+          "cron": "Cron式"
+        }
+      },
+      "summary": "{schedule}（{timeZone}）"
     },
     "approval": {
       "headline": {

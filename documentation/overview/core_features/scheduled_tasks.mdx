@@ -62,8 +62,10 @@ Replace the text in square brackets, such as `[your industry]`, before you save.
   </Step>
 
   <Step title="Choose a schedule">
-    Use **Interval** to run every set number of minutes or hours. Use **Daily / Weekly** to choose a time and,
-    optionally, specific days of the week. Use **Advanced** to enter a five-field cron expression.
+    Select a **Frequency**: **Every hour**, **Every day**, **Every weekday**, **On chosen days**, **Custom interval**,
+    or **Cron expression**. The form then shows only the fields that the frequency needs: a time, the days of the week,
+    a number of minutes or hours, or a five-field cron expression.
+    A line under the fields shows the schedule and its time zone.
   </Step>
 
   <Step title="Choose integrations">
@@ -126,7 +128,7 @@ Each task runs in a time zone. When you create a task or change its schedule, On
 The task page shows the time zone. Daily, weekly,
 and cron schedules keep their local time when daylight saving time starts or ends.
 Minute and hour intervals count elapsed time, so their local clock times move by the change.
-**Interval** schedules repeat at a fixed interval from when you set the interval,
+**Every hour** and **Custom interval** schedules repeat at a fixed interval from when you set the interval,
 not at a fixed delay after the previous run ends. By default,
 Onyx queues each run up to five minutes after its scheduled time. The delay is the same for every run of a task,
 so tasks that share a schedule do not all start at the same time.
