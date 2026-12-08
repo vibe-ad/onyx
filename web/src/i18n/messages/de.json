@@ -14821,6 +14821,9 @@
           "hide": {
             "label": "Ausblenden"
           }
+        },
+        "rail": {
+          "label": "Erste Schritte: {done} von {total}"
         }
       }
     },
