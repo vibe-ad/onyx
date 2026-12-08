@@ -17199,7 +17199,6 @@
       "newTitle": "Neue geplante Aufgabe",
       "editTitle": "Geplante Aufgabe bearbeiten",
       "description": "Jede Ausführung sendet den Prompt an einen neuen Chat mit dem Standard-Agenten.",
-      "back": "Zurück",
       "loadFailed": "Diese geplante Aufgabe konnte nicht geladen werden.",
       "save": "Speichern",
       "saveAndRun": "Speichern und jetzt ausführen",
@@ -17415,7 +17414,6 @@
     "taskAccessTitle": "Integrationszugriff",
     "noEnabledApps": "Für diese Aufgabe sind keine Integrationen aktiviert.",
     "actionPolicies": "Genehmigungseinstellungen",
-    "manageActions": "Aktionen verwalten",
     "taskModalDescription": "Änderungen gelten, wenn Sie die Aufgabe speichern. Workspace-Einschränkungen gelten immer.",
     "searchActions": "Aktionen suchen",
     "setPermissions": "Berechtigungen festlegen",
@@ -17439,7 +17437,6 @@
       "read": "Lesen",
       "write": "Schreiben"
     },
-    "adminBlocked": "{count, plural, one {# Aktion ist von Ihrem Administrator blockiert.} other {# Aktionen sind von Ihrem Administrator blockiert.}}",
-    "manageActionsFor": "{name}-Aktionen verwalten"
+    "adminBlocked": "{count, plural, one {# Aktion ist von Ihrem Administrator blockiert.} other {# Aktionen sind von Ihrem Administrator blockiert.}}"
   }
 }

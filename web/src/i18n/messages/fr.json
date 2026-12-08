@@ -17199,7 +17199,6 @@
       "newTitle": "Nouvelle tâche planifiée",
       "editTitle": "Modifier la tâche planifiée",
       "description": "Chaque exécution envoie le prompt à un nouveau chat avec l'agent par défaut.",
-      "back": "Retour",
       "loadFailed": "Impossible de charger cette tâche planifiée.",
       "save": "Enregistrer",
       "saveAndRun": "Enregistrer et exécuter maintenant",
@@ -17415,7 +17414,6 @@
     "taskAccessTitle": "Accès aux Intégrations",
     "noEnabledApps": "Aucune intégration n'est activée pour cette tâche.",
     "actionPolicies": "Paramètres d’approbation",
-    "manageActions": "Gérer les actions",
     "taskModalDescription": "Les modifications s’appliquent lorsque vous enregistrez la tâche. Les restrictions de l’espace de travail s’appliquent toujours.",
     "searchActions": "Rechercher des actions",
     "setPermissions": "Définir les autorisations",
@@ -17439,7 +17437,6 @@
       "read": "Lecture",
       "write": "Écriture"
     },
-    "adminBlocked": "{count, plural, one {# action est bloquée par votre administrateur.} other {# actions sont bloquées par votre administrateur.}}",
-    "manageActionsFor": "Gérer les actions de {name}"
+    "adminBlocked": "{count, plural, one {# action est bloquée par votre administrateur.} other {# actions sont bloquées par votre administrateur.}}"
   }
 }

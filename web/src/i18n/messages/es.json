@@ -17199,7 +17199,6 @@
       "newTitle": "Nueva tarea programada",
       "editTitle": "Editar tarea programada",
       "description": "Cada ejecución envía el prompt a un nuevo chat con el agente predeterminado.",
-      "back": "Volver",
       "loadFailed": "No se pudo cargar esta tarea programada.",
       "save": "Guardar",
       "saveAndRun": "Guardar y ejecutar ahora",
@@ -17415,7 +17414,6 @@
     "taskAccessTitle": "Acceso a Integraciones",
     "noEnabledApps": "No hay integraciones activadas para esta tarea.",
     "actionPolicies": "Ajustes de aprobación",
-    "manageActions": "Gestionar acciones",
     "taskModalDescription": "Los cambios se aplican al guardar la tarea. Las restricciones del espacio de trabajo siempre se aplican.",
     "searchActions": "Buscar acciones",
     "setPermissions": "Establecer permisos",
@@ -17439,7 +17437,6 @@
       "read": "Lectura",
       "write": "Escritura"
     },
-    "adminBlocked": "{count, plural, one {Tu administrador bloqueó # acción.} other {Tu administrador bloqueó # acciones.}}",
-    "manageActionsFor": "Gestionar acciones de {name}"
+    "adminBlocked": "{count, plural, one {Tu administrador bloqueó # acción.} other {Tu administrador bloqueó # acciones.}}"
   }
 }

@@ -17199,7 +17199,6 @@
       "newTitle": "新建计划任务",
       "editTitle": "编辑计划任务",
       "description": "每次运行都会将提示词发送到使用默认智能体的新聊天。",
-      "back": "返回",
       "loadFailed": "无法加载此计划任务。",
       "save": "保存",
       "saveAndRun": "保存并立即运行",
@@ -17415,7 +17414,6 @@
     "taskAccessTitle": "集成访问",
     "noEnabledApps": "此任务未开启任何集成。",
     "actionPolicies": "审批设置",
-    "manageActions": "管理操作",
     "taskModalDescription": "更改将在保存任务时生效。工作区限制始终适用。",
     "searchActions": "搜索操作",
     "setPermissions": "设置权限",
@@ -17439,7 +17437,6 @@
       "read": "读取",
       "write": "写入"
     },
-    "adminBlocked": "{count, plural, other {# 个操作已被管理员阻止。}}",
-    "manageActionsFor": "管理 {name} 操作"
+    "adminBlocked": "{count, plural, other {# 个操作已被管理员阻止。}}"
   }
 }

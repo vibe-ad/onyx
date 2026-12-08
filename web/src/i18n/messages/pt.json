@@ -17199,7 +17199,6 @@
       "newTitle": "Nova tarefa agendada",
       "editTitle": "Editar tarefa agendada",
       "description": "Cada execução envia o prompt para um novo chat com o agente padrão.",
-      "back": "Voltar",
       "loadFailed": "Não foi possível carregar esta tarefa agendada.",
       "save": "Salvar",
       "saveAndRun": "Salvar e executar agora",
@@ -17415,7 +17414,6 @@
     "taskAccessTitle": "Acesso a Integrações",
     "noEnabledApps": "Nenhuma integração ativada para esta tarefa.",
     "actionPolicies": "Configurações de aprovação",
-    "manageActions": "Gerenciar ações",
     "taskModalDescription": "As alterações se aplicam ao salvar a tarefa. As restrições do espaço de trabalho sempre se aplicam.",
     "searchActions": "Buscar ações",
     "setPermissions": "Definir permissões",
@@ -17439,7 +17437,6 @@
       "read": "Leitura",
       "write": "Escrita"
     },
-    "adminBlocked": "{count, plural, one {# ação está bloqueada pelo seu administrador.} other {# ações estão bloqueadas pelo seu administrador.}}",
-    "manageActionsFor": "Gerenciar ações de {name}"
+    "adminBlocked": "{count, plural, one {# ação está bloqueada pelo seu administrador.} other {# ações estão bloqueadas pelo seu administrador.}}"
   }
 }

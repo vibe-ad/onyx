@@ -17199,7 +17199,6 @@
       "newTitle": "新しいスケジュールされたタスク",
       "editTitle": "スケジュールされたタスクを編集",
       "description": "各実行は、デフォルトのエージェントを使用する新しいチャットにプロンプトを送信します。",
-      "back": "戻る",
       "loadFailed": "このスケジュールされたタスクを読み込めませんでした。",
       "save": "保存",
       "saveAndRun": "保存して今すぐ実行",
@@ -17415,7 +17414,6 @@
     "taskAccessTitle": "統合へのアクセス",
     "noEnabledApps": "このタスクでオンになっている統合はありません。",
     "actionPolicies": "承認設定",
-    "manageActions": "アクションを管理",
     "taskModalDescription": "変更はタスクの保存時に適用されます。ワークスペースの制限は常に適用されます。",
     "searchActions": "アクションを検索",
     "setPermissions": "権限を設定",
@@ -17439,7 +17437,6 @@
       "read": "読み取り",
       "write": "書き込み"
     },
-    "adminBlocked": "{count, plural, other {#件のアクションが管理者によってブロックされています。}}",
-    "manageActionsFor": "{name}のアクションを管理"
+    "adminBlocked": "{count, plural, other {#件のアクションが管理者によってブロックされています。}}"
   }
 }

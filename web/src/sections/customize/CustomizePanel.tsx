@@ -180,7 +180,7 @@ interface BreadcrumbProps {
 }
 
 /** Plugins > GitHub: each page above is a link back to it. */
-function Breadcrumb({ trail, current, canLeave }: BreadcrumbProps) {
+export function Breadcrumb({ trail, current, canLeave }: BreadcrumbProps) {
   const t = useTranslations("customize.drawer");
   const navigation = useNavigation();
   return (

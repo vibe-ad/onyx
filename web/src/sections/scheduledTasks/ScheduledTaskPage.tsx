@@ -27,16 +27,14 @@ import {
 } from "@/lib/scheduledTasks/paths";
 import type { ScheduledTaskDetail } from "@/lib/scheduledTasks/types";
 import { SWR_KEYS } from "@/lib/swr-keys";
-import {
-  BackLink,
-  DetailOverview,
-} from "@/sections/customize/CustomizeDetailLayout";
+import { DetailOverview } from "@/sections/customize/CustomizeDetailLayout";
 import CustomizePanel, {
   type DetailTab,
 } from "@/sections/customize/CustomizePanel";
 import ScheduledRunHistory from "@/sections/scheduledTasks/ScheduledRunHistory";
 import { TaskStatusBadge } from "@/sections/scheduledTasks/StatusBadges";
 import { useScheduledTaskActions } from "@/sections/scheduledTasks/ScheduledTaskMenu";
+import { useTasksCrumb } from "@/sections/scheduledTasks/useTasksCrumb";
 
 function parseTab(value: string | null): ScheduledTaskPageTab {
   return value === "overview" ? value : "runs";
@@ -53,6 +51,7 @@ export default function ScheduledTaskPage({ taskId }: ScheduledTaskPageProps) {
   const { isMobile } = useScreenSize();
   const searchParams = useSearchParams();
   const timeFormat = useScheduledTaskFormat();
+  const tasksCrumb = useTasksCrumb();
   const {
     data: task,
     error,
@@ -120,7 +119,7 @@ export default function ScheduledTaskPage({ taskId }: ScheduledTaskPageProps) {
 
   return (
     <CustomizePanel
-      back={<BackLink to={SCHEDULED_TASKS_PATH} label={t("back")} />}
+      trail={[tasksCrumb]}
       icon={SvgClock}
       title={task?.name ?? t("title")}
       description={schedule}

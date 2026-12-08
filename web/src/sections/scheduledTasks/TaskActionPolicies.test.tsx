@@ -188,7 +188,7 @@ it("editing an integration that was turned off keeps its other settings", async 
     screen.getByRole("switch", { name: "Enable Linear for this task" })
   );
   await user.click(
-    screen.getByRole("button", { name: "Manage Linear actions" })
+    screen.getByRole("button", { name: "Linear Approval settings" })
   );
   await user.click(blockedButton("Create issue"));
   await user.click(screen.getByRole("button", { name: "Save changes" }));
@@ -216,7 +216,7 @@ it("does not offer Allow for a locked action", async () => {
   ];
   await renderLoaded(<Form />);
   await user.click(
-    screen.getByRole("button", { name: "Manage Linear actions" })
+    screen.getByRole("button", { name: "Linear Approval settings" })
   );
   expect(
     within(
@@ -244,7 +244,7 @@ it("sets an action, sets all actions and resets to the integration settings", as
   const user = setupUser();
   await renderLoaded(<Form />);
   await user.click(
-    screen.getByRole("button", { name: "Manage Linear actions" })
+    screen.getByRole("button", { name: "Linear Approval settings" })
   );
   // Inherited actions show the integration policy.
   expect(
@@ -267,7 +267,7 @@ it("sets an action, sets all actions and resets to the integration settings", as
   ]);
 
   await user.click(
-    screen.getByRole("button", { name: "Manage Linear actions" })
+    screen.getByRole("button", { name: "Linear Approval settings" })
   );
   await user.click(
     within(screen.getByRole("group", { name: "Set all" })).getByRole("button", {
@@ -278,7 +278,7 @@ it("sets an action, sets all actions and resets to the integration settings", as
   expect(screen.getByText("0 allow · 2 ask · 0 blocked")).toBeInTheDocument();
 
   await user.click(
-    screen.getByRole("button", { name: "Manage Linear actions" })
+    screen.getByRole("button", { name: "Linear Approval settings" })
   );
   await user.click(
     screen.getByRole("button", { name: "Reset to integration settings" })
@@ -383,7 +383,7 @@ it("lets a locked action go back to an inherited Allow", async () => {
   ];
   await renderLoaded(<Form />);
   await user.click(
-    screen.getByRole("button", { name: "Manage Linear actions" })
+    screen.getByRole("button", { name: "Linear Approval settings" })
   );
   const search = within(
     screen.getByRole("group", { name: "Setting for Search issues" })

@@ -28,10 +28,7 @@ import {
   useBrowserTimeZone,
   useScheduledTaskFormat,
 } from "@/lib/scheduledTasks/hooks";
-import {
-  SCHEDULED_TASKS_PATH,
-  scheduledTaskHref,
-} from "@/lib/scheduledTasks/paths";
+import { scheduledTaskHref } from "@/lib/scheduledTasks/paths";
 import {
   createScheduledTask,
   updateScheduledTask,
@@ -42,7 +39,8 @@ import {
   SCHEDULED_TASK_TEMPLATES,
 } from "@/lib/scheduledTasks/templates";
 import { SWR_KEYS } from "@/lib/swr-keys";
-import { BackLink } from "@/sections/customize/CustomizeDetailLayout";
+import { Breadcrumb } from "@/sections/customize/CustomizePanel";
+import { useTasksCrumb } from "@/sections/scheduledTasks/useTasksCrumb";
 import UnsavedChangesModal from "@/sections/modals/UnsavedChangesModal";
 import useUnsavedChangesGuard from "@/hooks/useUnsavedChangesGuard";
 
@@ -120,6 +118,9 @@ interface TaskFormProps {
 function TaskForm({ task, draft }: TaskFormProps) {
   const t = useTranslations("scheduledTasks.editor");
   const tScheduleEditor = useTranslations("scheduledTasks.scheduleEditor");
+  const tActions = useTranslations("scheduledTasks.actions");
+  const tList = useTranslations("scheduledTasks.list");
+  const tasksCrumb = useTasksCrumb();
   const navigation = useNavigation();
   const format = useFormatter();
   const timeFormat = useScheduledTaskFormat();
@@ -270,9 +271,19 @@ function TaskForm({ task, draft }: TaskFormProps) {
         title={task ? t("editTitle") : t("newTitle")}
         description={t("description")}
         back={
-          <BackLink
-            to={task ? scheduledTaskHref(task.id) : SCHEDULED_TASKS_PATH}
-            label={t("back")}
+          <Breadcrumb
+            trail={
+              task
+                ? [
+                    tasksCrumb,
+                    {
+                      label: task.name,
+                      onClick: () => navigation.go(scheduledTaskHref(task.id)),
+                    },
+                  ]
+                : [tasksCrumb]
+            }
+            current={{ label: task ? tActions("edit") : tList("new") }}
           />
         }
         divider

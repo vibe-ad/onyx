@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Button, InputSwitch, Text } from "@opal/components";
 import { Section } from "@opal/layouts";
-import { SvgSettings } from "@opal/icons";
+import { SvgShield } from "@opal/icons";
 import { usePathname } from "@opal/navigation";
 import type { MemberIntegration, PolicyValue } from "@/lib/integrations/types";
 import type {
@@ -101,11 +101,11 @@ export default function TaskIntegrationRow({
           />
         )}
         <Button
-          icon={SvgSettings}
+          icon={SvgShield}
           size="sm"
           prominence="tertiary"
-          aria-label={t("manageActionsFor", { name: integration.name })}
-          tooltip={t("manageActions")}
+          aria-label={t("appTitle", { name: integration.name })}
+          tooltip={t("title")}
           onClick={onEdit}
         />
         <InputSwitch

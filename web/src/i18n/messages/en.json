@@ -17199,7 +17199,6 @@
       "newTitle": "New Scheduled Task",
       "editTitle": "Edit Scheduled Task",
       "description": "Each run sends the prompt to a new chat with the default agent.",
-      "back": "Back",
       "loadFailed": "Could not load this scheduled task.",
       "save": "Save",
       "saveAndRun": "Save and run now",
@@ -17415,7 +17414,6 @@
     "taskAccessTitle": "Integration Access",
     "noEnabledApps": "No integrations turned on for this task.",
     "actionPolicies": "Approval settings",
-    "manageActions": "Manage actions",
     "taskModalDescription": "Changes apply when you save the task. Workspace restrictions always apply.",
     "searchActions": "Search actions",
     "setPermissions": "Set permissions",
@@ -17439,7 +17437,6 @@
       "read": "Read",
       "write": "Write"
     },
-    "adminBlocked": "{count, plural, one {# action is blocked by your admin.} other {# actions are blocked by your admin.}}",
-    "manageActionsFor": "Manage {name} actions"
+    "adminBlocked": "{count, plural, one {# action is blocked by your admin.} other {# actions are blocked by your admin.}}"
   }
 }
