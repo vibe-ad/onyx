@@ -17217,8 +17217,18 @@
       "viewTask": "عرض المهمة"
     },
     "home": {
-      "title": "جدولة مهمة",
-      "description": "شغّل موجّهًا وفق جدول زمني. يُفتح التشغيل الذي يبدأ كمحادثة يمكنك قراءتها ومتابعتها.",
+      "title": "المجدولة",
+      "explore": "استكشاف المهام",
+      "search": "البحث في المهام",
+      "empty": "المهام",
+      "sections": {
+        "mine": "مهامك",
+        "suggested": "مقترحة"
+      },
+      "row": {
+        "nextRun": "{schedule} · التشغيل التالي {time}",
+        "suggestion": "{schedule} · {description}"
+      },
       "sidebarTitle": "المهام",
       "noTasks": "لا توجد مهام مجدولة",
       "loadFailed": "تعذر تحميل مهامك.",

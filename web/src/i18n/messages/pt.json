@@ -17217,8 +17217,18 @@
       "viewTask": "Ver tarefa"
     },
     "home": {
-      "title": "Agendar uma tarefa",
-      "description": "Execute um prompt de acordo com uma programação. Uma execução iniciada abre como um chat que você pode ler e continuar.",
+      "title": "Agendadas",
+      "explore": "Explorar tarefas",
+      "search": "Pesquisar tarefas",
+      "empty": "tarefas",
+      "sections": {
+        "mine": "Suas tarefas",
+        "suggested": "Sugestões"
+      },
+      "row": {
+        "nextRun": "{schedule} · Próxima execução {time}",
+        "suggestion": "{schedule} · {description}"
+      },
       "sidebarTitle": "Tarefas",
       "noTasks": "Nenhuma tarefa agendada",
       "loadFailed": "Não foi possível carregar suas tarefas.",

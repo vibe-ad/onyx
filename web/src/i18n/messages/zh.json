@@ -17217,8 +17217,18 @@
       "viewTask": "查看任务"
     },
     "home": {
-      "title": "安排任务",
-      "description": "按计划运行提示词。已开始的运行会以聊天的形式打开，你可以阅读并继续。",
+      "title": "已计划",
+      "explore": "探索任务",
+      "search": "搜索任务",
+      "empty": "任务",
+      "sections": {
+        "mine": "你的任务",
+        "suggested": "推荐"
+      },
+      "row": {
+        "nextRun": "{schedule} · 下次运行 {time}",
+        "suggestion": "{schedule} · {description}"
+      },
       "sidebarTitle": "任务",
       "noTasks": "没有定时任务",
       "loadFailed": "无法加载你的任务。",

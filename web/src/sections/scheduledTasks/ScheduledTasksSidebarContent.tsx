@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Button, IconTooltip, SidebarTab, Text } from "@opal/components";
-import { SvgAlertTriangle } from "@opal/icons";
+import { SvgAlertTriangle, SvgClock } from "@opal/icons";
 import { Hoverable } from "@opal/core";
 import { Section, SidebarLayouts } from "@opal/layouts";
 import { SidebarLoader } from "@opal/loaders";
@@ -10,7 +10,10 @@ import { useNavigation, usePathname } from "@opal/navigation";
 import { useScheduledRunTaskId } from "@/lib/sidebar/hooks";
 import UnseenMarker from "@/refresh-components/UnseenMarker";
 import { useScheduledTasks } from "@/lib/scheduledTasks/hooks";
-import { scheduledTaskHref } from "@/lib/scheduledTasks/paths";
+import {
+  SCHEDULED_TASKS_PATH,
+  scheduledTaskHref,
+} from "@/lib/scheduledTasks/paths";
 import type { ScheduledTaskListItem } from "@/lib/scheduledTasks/types";
 import ScheduledTaskMenu from "@/sections/scheduledTasks/ScheduledTaskMenu";
 import { useIntegrationProblemText } from "@/sections/scheduledTasks/useIntegrationProblems";
@@ -68,16 +71,27 @@ function TaskRow({ task, selected }: TaskRowProps) {
   );
 }
 
-/** The Scheduled window: the user's tasks, newest first as the API sends
- * them. */
+/** The Scheduled window: the task explorer link, then the user's tasks,
+ * newest first as the API sends them. */
 export default function ScheduledTasksSidebarContent() {
   const t = useTranslations("scheduledTasks.home");
+  const navigation = useNavigation();
   const pathname = usePathname();
   const runTaskId = useScheduledRunTaskId();
   const { data, error, isLoading, mutate } = useScheduledTasks();
   const tasks = data?.items ?? [];
   return (
     <SidebarLayouts.Body scrollKey="scheduled-sidebar">
+      <SidebarLayouts.Section>
+        <SidebarTab
+          icon={SvgClock}
+          {...navigation.linkTo(SCHEDULED_TASKS_PATH, { scroll: false })}
+          selected={pathname === SCHEDULED_TASKS_PATH}
+          data-testid="explore-scheduled-tasks"
+        >
+          {t("explore")}
+        </SidebarTab>
+      </SidebarLayouts.Section>
       <SidebarLayouts.Section title={t("sidebarTitle")}>
         {isLoading ? (
           <SidebarLoader count={3} />

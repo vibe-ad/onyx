@@ -17217,8 +17217,18 @@
       "viewTask": "Ver tarea"
     },
     "home": {
-      "title": "Programar una tarea",
-      "description": "Ejecuta un prompt según un horario. Una ejecución que se inicia se abre como un chat que puedes leer y continuar.",
+      "title": "Programadas",
+      "explore": "Explorar tareas",
+      "search": "Buscar tareas",
+      "empty": "tareas",
+      "sections": {
+        "mine": "Tus tareas",
+        "suggested": "Sugerencias"
+      },
+      "row": {
+        "nextRun": "{schedule} · Próxima ejecución {time}",
+        "suggestion": "{schedule} · {description}"
+      },
       "sidebarTitle": "Tareas",
       "noTasks": "No hay tareas programadas",
       "loadFailed": "No se pudieron cargar tus tareas.",

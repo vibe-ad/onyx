@@ -17217,8 +17217,18 @@
       "viewTask": "작업 보기"
     },
     "home": {
-      "title": "작업 예약",
-      "description": "일정에 따라 프롬프트를 실행합니다. 시작된 실행은 읽고 이어 갈 수 있는 채팅으로 열립니다.",
+      "title": "예약됨",
+      "explore": "작업 둘러보기",
+      "search": "작업 검색",
+      "empty": "작업",
+      "sections": {
+        "mine": "내 작업",
+        "suggested": "추천"
+      },
+      "row": {
+        "nextRun": "{schedule} · 다음 실행 {time}",
+        "suggestion": "{schedule} · {description}"
+      },
       "sidebarTitle": "작업",
       "noTasks": "예약된 작업이 없습니다",
       "loadFailed": "작업을 불러올 수 없습니다.",

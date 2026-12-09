@@ -17217,8 +17217,18 @@
       "viewTask": "Voir la tâche"
     },
     "home": {
-      "title": "Planifier une tâche",
-      "description": "Exécutez un prompt selon un calendrier. Une exécution qui démarre s’ouvre dans un chat que vous pouvez lire et poursuivre.",
+      "title": "Planifiées",
+      "explore": "Explorer les tâches",
+      "search": "Rechercher des tâches",
+      "empty": "tâches",
+      "sections": {
+        "mine": "Vos tâches",
+        "suggested": "Suggestions"
+      },
+      "row": {
+        "nextRun": "{schedule} · Prochaine exécution {time}",
+        "suggestion": "{schedule} · {description}"
+      },
       "sidebarTitle": "Tâches",
       "noTasks": "Aucune tâche planifiée",
       "loadFailed": "Impossible de charger vos tâches.",

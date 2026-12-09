@@ -17217,8 +17217,18 @@
       "viewTask": "Aufgabe anzeigen"
     },
     "home": {
-      "title": "Aufgabe planen",
-      "description": "Führe einen Prompt nach Zeitplan aus. Eine gestartete Ausführung öffnet sich als Chat, den du lesen und fortsetzen kannst.",
+      "title": "Geplant",
+      "explore": "Aufgaben entdecken",
+      "search": "Aufgaben suchen",
+      "empty": "Aufgaben",
+      "sections": {
+        "mine": "Deine Aufgaben",
+        "suggested": "Vorschläge"
+      },
+      "row": {
+        "nextRun": "{schedule} · Nächste Ausführung {time}",
+        "suggestion": "{schedule} · {description}"
+      },
       "sidebarTitle": "Aufgaben",
       "noTasks": "Keine geplanten Aufgaben",
       "loadFailed": "Deine Aufgaben konnten nicht geladen werden.",

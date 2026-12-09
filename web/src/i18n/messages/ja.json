@@ -17217,8 +17217,18 @@
       "viewTask": "タスクを表示"
     },
     "home": {
-      "title": "タスクをスケジュール",
-      "description": "プロンプトをスケジュールに沿って実行します。開始された実行はチャットとして開き、内容を読んで続けられます。",
+      "title": "スケジュール",
+      "explore": "タスクを探す",
+      "search": "タスクを検索",
+      "empty": "タスク",
+      "sections": {
+        "mine": "あなたのタスク",
+        "suggested": "おすすめ"
+      },
+      "row": {
+        "nextRun": "{schedule} · 次回実行 {time}",
+        "suggestion": "{schedule} · {description}"
+      },
       "sidebarTitle": "タスク",
       "noTasks": "スケジュール済みのタスクはありません",
       "loadFailed": "タスクを読み込めませんでした。",

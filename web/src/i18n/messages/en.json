@@ -17217,8 +17217,18 @@
       "viewTask": "View task"
     },
     "home": {
-      "title": "Schedule a task",
-      "description": "Run a prompt on a schedule. A run that starts opens as a chat you can read and continue.",
+      "title": "Scheduled",
+      "explore": "Explore Tasks",
+      "search": "Search tasks",
+      "empty": "tasks",
+      "sections": {
+        "mine": "Your Tasks",
+        "suggested": "Suggested"
+      },
+      "row": {
+        "nextRun": "{schedule} · Next run {time}",
+        "suggestion": "{schedule} · {description}"
+      },
       "sidebarTitle": "Tasks",
       "noTasks": "No scheduled tasks",
       "loadFailed": "Could not load your tasks.",
