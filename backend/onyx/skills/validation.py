@@ -46,7 +46,8 @@ def load_stored_custom_skill_bundle(
     layout: BundleLayout = SKILL_BUNDLE_LAYOUT,
 ) -> NormalizedSkillBundle:
     bundle_bytes = read_stored_bundle_bytes(bundle_file_id, file_store)
-    return normalize_stored_bundle(bundle_bytes, layout)
+    # A read keeps the saved bytes; only a new version rewrites SKILL.md.
+    return normalize_stored_bundle(bundle_bytes, layout, skill_md_to_lf=False)
 
 
 def _is_missing_file_error(exc: Exception) -> bool:

@@ -15,6 +15,7 @@ from onyx.skills.bundle import (
     _ZIP_UNIX_CREATE_SYSTEM,
     compute_bundle_sha256,
     normalize_custom_bundle,
+    normalize_stored_bundle,
     read_custom_bundle_instructions,
     rewrite_custom_bundle_skill_md,
     strip_skill_md_frontmatter,
@@ -483,3 +484,43 @@ def test_normalizer_checks_deep_paths_without_building_parent_paths() -> None:
         tracemalloc.stop()
 
     assert peak < 32 * 1024 * 1024
+
+
+def test_normalizer_stores_every_skill_md_with_lf_line_endings() -> None:
+    # The CRLF straddles the 64 KiB read chunk boundary.
+    body = b"x" * (64 * 1024 - 1) + b"\r\nend\r\n"
+    zip_bytes = _build_zip(
+        [
+            ("SKILL.md", b"# Hello\r\n\r\nBody.\r\n"),
+            ("skills/nested/SKILL.md", body),
+            ("scripts/run.bat", b"echo hi\r\n"),
+        ]
+    )
+
+    normalized = normalize_custom_bundle(zip_bytes)
+
+    with zipfile.ZipFile(io.BytesIO(normalized.content)) as zf:
+        assert zf.read("SKILL.md") == b"# Hello\n\nBody.\n"
+        assert zf.read("skills/nested/SKILL.md") == body.replace(b"\r\n", b"\n")
+        assert zf.read("scripts/run.bat") == b"echo hi\r\n"
+
+
+def test_normalizer_turns_every_carriage_return_in_skill_md_into_lf() -> None:
+    # CRs at the chunk boundary, before a CRLF and at the end of the file.
+    skill_md = b"# Hello\r\r\n" + b"x" * (64 * 1024 - 11) + b"\rY\n\r"
+    zip_bytes = _build_zip([("SKILL.md", skill_md)])
+
+    normalized = normalize_custom_bundle(zip_bytes)
+
+    with zipfile.ZipFile(io.BytesIO(normalized.content)) as zf:
+        assert zf.read("SKILL.md") == (
+            b"# Hello\n\n" + b"x" * (64 * 1024 - 11) + b"\nY\n\n"
+        )
+
+
+def test_stored_bundle_read_keeps_skill_md_bytes() -> None:
+    zip_bytes = _build_zip([("SKILL.md", b"# Hello\r\n\r\nBody.\r\n")])
+
+    normalized = normalize_stored_bundle(zip_bytes, skill_md_to_lf=False)
+
+    assert normalized.content is zip_bytes
