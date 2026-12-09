@@ -14,6 +14,7 @@ from onyx.db.enums import (
     MCPServerStatus,
     MCPTransport,
 )
+from onyx.file_store.models import SessionFile
 from onyx.oauth.models import (
     PKCECodeVerifier,
 )
@@ -41,7 +42,6 @@ def _check_header_names(headers: dict[str, str]) -> dict[str, str]:
     return headers
 
 
-# A header template that an admin saves.
 HeaderTemplate = Annotated[dict[str, str], AfterValidator(_check_header_names)]
 
 
@@ -59,7 +59,6 @@ def merge_mcp_headers(*sources: dict[str, str]) -> dict[str, str]:
     return merged
 
 
-# This should be updated along with MCPConnectionData
 class MCPOAuthKeys(str, Enum):
     """MCP OAuth keys types"""
 
@@ -101,9 +100,6 @@ class MCPConnectionData(TypedDict):
     tokens: NotRequired[dict[str, Any]]  # OAuthToken
     metadata: NotRequired[dict[str, Any]]  # OAuthClientMetadata
     token_expires_at: NotRequired[float]  # absolute unix expiry for `tokens`
-
-    # the actual models are defined in mcp.shared.auth
-    # from mcp.shared.auth import OAuthClientInformationFull, OAuthClientMetadata, OAuthToken
 
 
 class MCPOAuthDiscoveryRequest(BaseModel):
@@ -190,7 +186,6 @@ class MCPOAuthClientMetadataDocument(BaseModel):
 
 class MCPAuthTemplate(BaseModel):
     headers: HeaderTemplate = Field(default_factory=dict)
-    # Derived from the placeholders of ``headers``.
     required_fields: list[str] = Field(default_factory=list)
 
 
@@ -265,3 +260,19 @@ class MCPToolListing(BaseModel):
     tools: list[MCPLibTool]
     # The server's `initialize` instructions.
     instructions: str | None
+
+
+# The key of Onyx's values in the MCP _meta of a tool call.
+ONYX_MCP_META_KEY = "onyx"
+
+
+class OnyxChatMeta(BaseModel):
+    """What Onyx sends under ONYX_MCP_META_KEY in the MCP _meta of each tool
+    call to a server with `sends_chat_file_ids`: the chat and the files of
+    the chat that its agent can use. An agent behind the server downloads a
+    file from `GET /api/chat/sessions/{chat_session_id}/files/{file_id}`."""
+
+    model_config = ConfigDict(frozen=True)
+
+    chat_session_id: UUID
+    files: list[SessionFile]
