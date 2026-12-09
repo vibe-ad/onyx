@@ -169,6 +169,33 @@ test("a Required integration cannot be uninstalled; its menu offers Disconnect",
   ).toBeVisible();
 });
 
+test("a member who calls with the organization account sees the shared account and no Disconnect", async () => {
+  open(
+    makeMemberIntegration({
+      auth_method: "api_key",
+      status: { ...connected, uses_organization_connection: true },
+      access: makeAccess({
+        state: "on",
+        installation_policy: "REQUIRED",
+        user_choice: null,
+      }),
+    })
+  );
+  const row = messages.customize.integrations.row;
+  expect(await screen.findByText(row.status.forOrganization)).toBeVisible();
+  expect(screen.getByText("a shared account")).toBeVisible();
+  expect(screen.queryByText("your own account")).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", {
+      name: menuCopy.label.replace("{name}", "Linear"),
+    })
+  ).not.toBeInTheDocument();
+  await user().click(screen.getByRole("button", { name: copy.advanced }));
+  expect(
+    await screen.findByText(messages.integrations.accessMode.shared.label)
+  ).toBeVisible();
+});
+
 test("an integration with no access shows the reason and the owner", async () => {
   open(
     makeMemberIntegration({

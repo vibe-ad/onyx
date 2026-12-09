@@ -172,14 +172,18 @@ Group or user restriction needs EE.
   (`lib/customize/integrations.ts:integrationGroup` "on": on and working;
   Required first, then by name) are under Installed in the sidebar and on
   the Installed pill (`/app/customize/integrations/installed`), as cards by
-  source with their kind and state, and a kind filter (MCP, API, GraphQL, App). There is no
+  kind, and a kind filter (MCP, API, GraphQL, App). There is no
   separate sign-in state: an integration that is on but needs the user's own
   sign-in (missing or expired) is "available", so it shows in the catalog as
-  Not installed. Each installed card is a logo, the name and the type, plus
-  "Waiting for an admin" or "Shared by <owner>" when that applies. The
+  Not installed. Each installed card is a logo, the name and the type. The
   integration page shows one status line ("Installed for you" or "Installed
   by your admin" in green, then "uses a shared account" or "uses your own
-  account" with a tooltip; `IntegrationStatus`). A card has no menu; the page's "..." menu
+  account" with a tooltip; `IntegrationStatus`). The account follows the
+  member's status, not only `auth_mode`: a migrated custom app in individual
+  mode whose member saved no values calls with the organization values
+  (`integrations/connections.py:_with_legacy_defaults`), so its status sets
+  `uses_organization_connection` and the page says "a shared account" and
+  offers no Disconnect. A card has no menu; the page's "..." menu
   (`IntegrationMenu`) holds Disconnect for a Required or admin-turned-off one,
   and Share and Publish for a private one. Install turns the integration on and, when it
   needs the user's account, signs in through `IntegrationConnectButton`
