@@ -147,7 +147,10 @@ worker shutdown.
 reuses the checkpoint of a recent failed, canceled or interrupted attempt with
 the same poll window. Docfetching starts fresh when the attempt is from the
 beginning, is a backfill, follows a success, or the connector config hash
-changed. `background/indexing/run_docfetching.py:reissue_old_batches` sends every
+changed. A from-beginning retry of the same pending full re-index request
+resumes
+(`background/indexing/checkpointing_utils.py:continues_same_full_reindex`).
+`background/indexing/run_docfetching.py:reissue_old_batches` sends every
 batch still in storage for the cc-pair as a task of the new attempt. It runs
 when a checkpointed connector resumes, or when the previous attempt finished
 fetching. Otherwise docfetching throws those batches away, because it fetches

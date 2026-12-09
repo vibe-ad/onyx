@@ -80,6 +80,42 @@ def attempt_config_differs(
     )
 
 
+def continues_same_full_reindex(
+    index_attempt: IndexAttempt,
+    previous_attempt: IndexAttempt | None,
+    connector_config_hash: str | None,
+) -> bool:
+    """True if a from-beginning attempt retries the full re-index the previous
+    attempt left unfinished, so it may resume that attempt's checkpoint instead
+    of crawling from scratch again.
+
+    Both attempts must run from the beginning with the same config and serve
+    the same pending full re-index / prune-after-reindex request. A newer
+    request starts fresh. A from-beginning attempt that serves no request (the
+    manual "re-index from beginning" stamps none) starts fresh; one triggered
+    while a request is pending serves that request, so it resumes like any
+    other retry of it."""
+    if previous_attempt is None:
+        return False
+    if not (index_attempt.from_beginning and previous_attempt.from_beginning):
+        return False
+    if not previous_attempt.status.should_reuse_checkpoint():
+        return False
+    if attempt_config_differs(previous_attempt, connector_config_hash):
+        return False
+    if (
+        index_attempt.full_reindex_requested_at is None
+        and index_attempt.prune_after_reindex_requested_at is None
+    ):
+        return False
+    return (
+        index_attempt.full_reindex_requested_at
+        == previous_attempt.full_reindex_requested_at
+        and index_attempt.prune_after_reindex_requested_at
+        == previous_attempt.prune_after_reindex_requested_at
+    )
+
+
 def get_latest_valid_checkpoint(
     db_session: Session,
     cc_pair_id: int,

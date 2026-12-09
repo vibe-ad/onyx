@@ -106,6 +106,9 @@ a run after a successful attempt, or a config whose
 Otherwise it resumes the latest checkpoint of a failed attempt with the same
 window and config hash
 (`background/indexing/checkpointing_utils.py:get_latest_valid_checkpoint`).
+A run from the beginning resumes too when it retries the same pending full
+re-index or prune-after-reindex request as the failed attempt before it
+(`background/indexing/checkpointing_utils.py:continues_same_full_reindex`).
 
 **Pruning.** The prune task lists the source's ids and deletes every indexed
 id that is not in the list. `extract_ids_from_runnable_connector` uses the slim

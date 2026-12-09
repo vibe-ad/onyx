@@ -13,6 +13,7 @@ from onyx.access.access import source_should_fetch_permissions_during_indexing
 from onyx.background.indexing.checkpointing_utils import (
     attempt_config_differs,
     check_checkpoint_size,
+    continues_same_full_reindex,
     get_latest_valid_checkpoint,
     save_checkpoint,
 )
@@ -762,9 +763,24 @@ def connector_document_extraction(
             raw_file_callback=raw_file_callback,
         )
 
+        # A pending full re-index request makes every retry run from the
+        # beginning until one succeeds. A retry of the same request resumes the
+        # unfinished attempt instead of crawling everything again.
+        resumes_full_reindex = continues_same_full_reindex(
+            index_attempt, most_recent_attempt, connector_config_hash
+        )
+        if resumes_full_reindex and most_recent_attempt is not None:
+            logger.info(
+                "Resuming the unfinished full re-index of attempt %s: cc_pair=%s index_attempt=%s",
+                most_recent_attempt.id,
+                cc_pair_id,
+                index_attempt_id,
+            )
+
         # don't use a checkpoint if we're explicitly indexing from
-        # the beginning in order to avoid weird interactions between
-        # checkpointing / failure handling
+        # the beginning (other than a retry of the same full re-index) in
+        # order to avoid weird interactions between checkpointing / failure
+        # handling
         # OR
         # if the last attempt was successful
         # OR
@@ -774,7 +790,7 @@ def connector_document_extraction(
         # separate, so the cleanup leaves normal attempts' batches alone.
         with time_stage(IndexAttemptStage.CHECKPOINT_LOAD, index_attempt_id):
             if (
-                index_attempt.from_beginning
+                (index_attempt.from_beginning and not resumes_full_reindex)
                 or index_attempt.is_backfill
                 or (most_recent_attempt and most_recent_attempt.status.is_successful())
                 or config_changed_since_last_attempt
