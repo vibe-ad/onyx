@@ -12,7 +12,8 @@
 ## User experience
 
 A user opens the Scheduled window of the app rail (`/app/scheduled-tasks`,
-`ScheduledTasksSidebarContent` lists the tasks), selects New Task or one of the
+`ScheduledTasksSidebarContent` lists the tasks under Explore Tasks;
+`ScheduledTasksPage` lists them with search), selects New Task or one of the
 suggestions on the page (`lib/scheduledTasks/templates.ts`, which open
 `/app/scheduled-tasks/new?template=<id>` with a name, prompt and daily or weekly schedule filled
 in), writes a prompt, picks a
