@@ -693,3 +693,30 @@ def test_draft_check_slower_than_the_cap_is_incomplete(
     done = get_draft_check_run(started.run_id, user=admin, db_session=db_session)
     assert done.status == DraftRunStatus.COMPLETED
     assert _states(done)[_TOKEN] == DraftCheckStateKind.INCOMPLETE
+
+
+@pytest.mark.usefixtures("tenant_context")
+def test_in_flight_marks_expire_with_the_run_lease(
+    db_session: Session,
+    harness: _Harness,
+    users: tuple[User, User],
+    slack_credential: Credential,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    admin, _ = users
+    monkeypatch.setattr(capability_check_tasks, "DRAFT_CHECK_TIMEOUT_SECONDS", 2)
+    started = _start(db_session, admin, slack_credential, {}, uuid4().hex)
+    run = draft_runs.load_draft_run(started.run_id)
+    assert run is not None
+    in_flight_key = draft_runs._in_flight_key(run.result_cache_keys[_TOKEN])
+    cache = get_cache_backend()
+    ttls: list[int] = []
+    harness.on_token_run = lambda: ttls.append(cache.ttl(in_flight_key))
+
+    harness.run_last_task()
+
+    # A worker that dies mid-run blocks the same form's checks only until its
+    # lease (the check cap plus the setup cap) runs out.
+    assert len(ttls) == 1
+    assert 0 < ttls[0] <= 4
+    assert cache.get(in_flight_key) is None

@@ -13,6 +13,7 @@ so the fence requires them to live here.
 """
 
 import json
+import math
 import random
 import threading
 import time
@@ -24,6 +25,7 @@ from urllib.error import URLError
 from urllib.request import Request
 
 from pydantic import BaseModel, ConfigDict, Field
+from redis.exceptions import LockError
 from redis.lock import Lock as RedisLock
 from slack_sdk import WebClient
 from slack_sdk.errors import SlackApiError as SlackApiError  # Re-export, see below.
@@ -37,6 +39,10 @@ from slack_sdk.http_retry.response import HttpResponse
 from slack_sdk.http_retry.state import RetryState
 from slack_sdk.web import SlackResponse
 
+from onyx.configs.app_configs import (
+    SLACK_LOCK_TOTAL_BLOCKING_TIMEOUT_SECONDS,
+    SLACK_LOCK_TTL_SECONDS,
+)
 from onyx.configs.constants import DocumentSource
 from onyx.configs.slack_configs import SLACK_API_URL
 from onyx.connectors.capabilities import CredentialCapability
@@ -63,9 +69,8 @@ logger = setup_logger()
 _SLACK_LIMIT = 900
 
 # Used to serialize access to the retry TTL.
-ONYX_SLACK_LOCK_TTL = 1800  # How long the lock is allowed to idle before it expires.
-ONYX_SLACK_LOCK_BLOCKING_TIMEOUT = 60  # How long to wait for the lock per attempt.
-ONYX_SLACK_LOCK_TOTAL_BLOCKING_TIMEOUT = 3600  # How long to wait for the lock total.
+ONYX_SLACK_LOCK_TTL = SLACK_LOCK_TTL_SECONDS
+ONYX_SLACK_LOCK_TOTAL_BLOCKING_TIMEOUT = SLACK_LOCK_TOTAL_BLOCKING_TIMEOUT_SECONDS
 
 _MAX_RETRIES = 7  # Arbitrarily selected.
 
@@ -83,6 +88,10 @@ class SlackChannelVariant(str, Enum):
 
     PUBLIC = "public"
     PRIVATE = "private"
+
+
+class SlackLockTimeoutError(RuntimeError):
+    """A Slack call waited too long for its credential's lock."""
 
 
 class OnyxRedisSlackRetryHandler(BaseRetryHandler):
@@ -224,6 +233,12 @@ class OnyxRedisSlackRetryHandler(BaseRetryHandler):
         state.increment_current_attempt()
 
 
+class _HeldLock(threading.local):
+    # The redis lock token is thread-local too, so only the thread that took
+    # the lock can renew it.
+    lock: RedisLock | None = None
+
+
 class OnyxSlackWebClient(WebClient):
     """Use in combination with the Onyx Retry Handler.
 
@@ -248,6 +263,39 @@ class OnyxSlackWebClient(WebClient):
         self._redis: TenantRedisClient = r
         self.num_requests: int = 0
         self._lock = threading.Lock()
+        self._held = _HeldLock()
+
+    def _renew_lock(self, seconds: float) -> None:
+        """Sets the held lock to expire ``seconds`` from now.
+
+        A live holder renews before each step, so a dead holder's lock
+        expires after at most ``ONYX_SLACK_LOCK_TTL``.
+        """
+        lock = self._held.lock
+        if lock is None:
+            return
+        try:
+            lock.extend(math.ceil(seconds), replace_ttl=True)
+        except LockError:
+            # The lock expired while this thread was busy. The shared delay key
+            # still paces the calls, so the request goes on.
+            logger.warning(
+                "OnyxSlackWebClient lost its lock before renewing it: lock=%s",
+                self._delay_lock,
+            )
+            self._held.lock = None
+
+    def _sleep_holding_lock(self, seconds: float) -> None:
+        if self._held.lock is None:
+            time.sleep(seconds)
+            return
+        # Sleep in steps shorter than the TTL, so the lock never outlives a
+        # dead holder by more than one TTL.
+        step = ONYX_SLACK_LOCK_TTL / 2
+        deadline = time.monotonic() + seconds
+        while (remaining := deadline - time.monotonic()) > 0:
+            self._renew_lock(ONYX_SLACK_LOCK_TTL)
+            time.sleep(min(step, remaining))
 
     def _perform_urllib_http_request(
         self, *, url: str, args: Dict[str, Dict[str, Any]]
@@ -257,33 +305,21 @@ class OnyxSlackWebClient(WebClient):
         from Redis and parsing/writing of retry values to Redis are handled
         properly in one place.
         """
-        # Lock and extend the ttl.
         lock: RedisLock = self._redis.lock(
             self._delay_lock,
             timeout=ONYX_SLACK_LOCK_TTL,
         )
+        if not lock.acquire(blocking_timeout=ONYX_SLACK_LOCK_TOTAL_BLOCKING_TIMEOUT):
+            raise SlackLockTimeoutError(
+                f"Timed out after {ONYX_SLACK_LOCK_TOTAL_BLOCKING_TIMEOUT:.0f}s "
+                f"waiting for the Slack lock {self._delay_lock}"
+            )
 
-        # Try to acquire the lock.
-        start = time.monotonic()
-        while True:
-            acquired = lock.acquire(blocking_timeout=ONYX_SLACK_LOCK_BLOCKING_TIMEOUT)
-            if acquired:
-                break
-
-            # If we couldn't acquire the lock but it exists, there's at least
-            # some activity so keep trying...
-            if self._redis.exists(self._delay_lock):
-                continue
-
-            if time.monotonic() - start > ONYX_SLACK_LOCK_TOTAL_BLOCKING_TIMEOUT:
-                raise RuntimeError(
-                    f"OnyxSlackWebClient._perform_urllib_http_request - "
-                    f"timed out waiting for lock: {ONYX_SLACK_LOCK_TOTAL_BLOCKING_TIMEOUT=}"
-                )
-
+        self._held.lock = lock
         try:
             result = super()._perform_urllib_http_request(url=url, args=args)
         finally:
+            self._held.lock = None
             if lock.owned():
                 lock.release()
             else:
@@ -316,8 +352,11 @@ class OnyxSlackWebClient(WebClient):
             )
 
             # Another process can write the TTL, so bound it here too.
-            time.sleep(bound_server_wait(delay_ms / 1000.0, "slack", classify=False))
+            self._sleep_holding_lock(
+                bound_server_wait(delay_ms / 1000.0, "slack", classify=False)
+            )
 
+        self._renew_lock(ONYX_SLACK_LOCK_TTL)
         result = super()._perform_urllib_http_request_internal(url, req)
 
         with self._lock:

@@ -11,6 +11,7 @@ the task renews as checks finish; reads past it show FAILED_TO_RUN, and the beat
 sweep retires it.
 """
 
+import math
 from collections.abc import Sequence
 from datetime import datetime, timedelta, timezone
 from functools import partial
@@ -27,7 +28,6 @@ from onyx.configs.app_configs import (
 from onyx.configs.constants import DocumentSource, OnyxCeleryTask
 from onyx.connectors.capability_checks.draft_runs import (
     DRAFT_CHECK_TIMEOUT_SECONDS,
-    DRAFT_RUN_TTL_SECONDS,
     DraftRunStatus,
     apply_check_result,
     cache_run_result,
@@ -395,6 +395,7 @@ def run_draft_capability_checks_task(
         task_logger.info(f"Draft capability run {run_id} expired (tenant {tenant_id}).")
         return
     snapshot = run.snapshot
+    result_cache_keys = run.result_cache_keys
     pending: list[DraftCheckState] = []
     pending_result_keys: list[str] = []
     timeout_by_check_id: dict[str, float] = {}
@@ -415,9 +416,20 @@ def run_draft_capability_checks_task(
             for c in pending
             if c.state in _UNFINISHED_STATES
         ]:
-            run.renew_lease(
-                max(unfinished)
-                + min(CAPABILITY_CHECK_TIMEOUT_SECONDS, DRAFT_CHECK_TIMEOUT_SECONDS)
+            lease_seconds = max(unfinished) + min(
+                CAPABILITY_CHECK_TIMEOUT_SECONDS, DRAFT_CHECK_TIMEOUT_SECONDS
+            )
+            run.renew_lease(lease_seconds)
+            # The in-flight marks expire with the lease, so a run whose worker
+            # died stops holding back validations of the same form.
+            mark_draft_results_in_flight(
+                [
+                    key
+                    for c in pending
+                    if c.state in _UNFINISHED_STATES
+                    and (key := result_cache_keys[c.check_id]) in pending_result_keys
+                ],
+                math.ceil(lease_seconds),
             )
 
     def on_result(results: Sequence[CapabilityCheckResult]) -> None:
@@ -491,8 +503,7 @@ def run_draft_capability_checks_task(
             save_draft_run(run)
             return
         # A validation of the same form waits for these results instead of
-        # running the checks again.
-        mark_draft_results_in_flight(pending_result_keys, DRAFT_RUN_TTL_SECONDS)
+        # running the checks again: mark_next_running marks them in flight.
         mark_next_running()
         save_draft_run(run)
         pair_scope: DraftRunPairScope | None = run.pair_scope
@@ -539,9 +550,9 @@ def run_draft_capability_checks_task(
                 continue
             on_result([cached_check_result(check, cached)])
         if not_adopted:
-            not_adopted_keys = [run.result_cache_keys[i] for i in not_adopted]
-            pending_result_keys.extend(not_adopted_keys)
-            mark_draft_results_in_flight(not_adopted_keys, DRAFT_RUN_TTL_SECONDS)
+            pending_result_keys.extend(run.result_cache_keys[i] for i in not_adopted)
+            mark_next_running()
+            save_draft_run(run)
             run_checks(frozenset(not_adopted))
         snapshot.status = DraftRunStatus.COMPLETED
         save_draft_run(run)

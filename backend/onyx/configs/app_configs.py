@@ -1521,6 +1521,14 @@ SALESFORCE_CLIENT_SECRET = os.getenv("SALESFORCE_CLIENT_SECRET")
 # Slack specific configs
 SLACK_NUM_THREADS = int(os.getenv("SLACK_NUM_THREADS") or 8)
 MAX_SLACK_QUERY_EXPANSIONS = int(os.environ.get("MAX_SLACK_QUERY_EXPANSIONS", "5"))
+# Slack calls for one credential are serialized by a Redis lock. Its holder
+# renews it while it works, so the TTL only bounds how long a lock left by a
+# dead worker blocks the credential. Keep it above the Slack HTTP timeout.
+SLACK_LOCK_TTL_SECONDS = float(os.environ.get("SLACK_LOCK_TTL_SECONDS") or 120)
+# How long one Slack call waits for that lock before it fails.
+SLACK_LOCK_TOTAL_BLOCKING_TIMEOUT_SECONDS = float(
+    os.environ.get("SLACK_LOCK_TOTAL_BLOCKING_TIMEOUT_SECONDS") or 600
+)
 
 # Slack federated search thread context settings
 # Batch size for fetching thread context (controls concurrent API calls per batch)
