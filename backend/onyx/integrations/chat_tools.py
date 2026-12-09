@@ -42,8 +42,13 @@ from onyx.integrations.policy import (
 )
 from onyx.integrations.registry import get_kind_handler
 from onyx.integrations.service import refresh_mcp_actions_in_background
+from onyx.tools.argument_overrides import render_override_templates
 from onyx.tools.interface import Tool
-from onyx.tools.models import IntegrationChatRequest, ToolApprovalScope
+from onyx.tools.models import (
+    IntegrationChatRequest,
+    ResolvedArgumentOverrides,
+    ToolApprovalScope,
+)
 from onyx.tools.tool_implementations.api_app.connect_tool import AppConnectTool
 from onyx.utils.logger import setup_logger
 
@@ -106,8 +111,6 @@ def _integration_tools(
             or (isinstance(config, ApiConfig) and not config.shape.has_chat_tools)
         ):
             return []
-        # An MCP server or a preset, OpenAPI or GraphQL app: one tool that
-        # asks the user to connect.
         return [
             AppConnectTool(
                 integration_id=integration.id,
@@ -131,15 +134,29 @@ def _integration_tools(
         user_email=acting_user.email if acting_user else None,
         chat_session_id=request.chat_session_id,
         message_id=request.message_id,
+        session_files=request.session_files,
         credentials=credentials,
         config=config,
         additional_headers=request.additional_headers,
         mcp_headers=request.mcp_headers,
         approval_for=approval_for,
     )
-    return get_kind_handler(integration.kind).build_chat_tools(
+    tools = get_kind_handler(integration.kind).build_chat_tools(
         integration, offered, ctx, db_session
     )
+    for tool in tools:
+        action = tool.integration_action
+        templates = (
+            link_settings.argument_overrides.get(action.action) if action else None
+        )
+        if templates:
+            values, missing = render_override_templates(
+                templates, request.argument_headers
+            )
+            tool.argument_overrides = ResolvedArgumentOverrides(
+                values=values, missing_headers=missing
+            )
+    return tools
 
 
 def build_integration_chat_tools(
@@ -222,7 +239,6 @@ def build_integration_chat_tools(
             ):
                 refresh_mcp_actions_in_background(integration_id)
         except Exception:
-            # One broken integration does not stop the turn.
             logger.exception(
                 "Could not build the chat tools of integration %s", integration_id
             )

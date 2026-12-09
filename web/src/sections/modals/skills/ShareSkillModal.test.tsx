@@ -282,7 +282,6 @@ describe("ShareSkillModal", () => {
         onSaved={jest.fn()}
       />
     );
-    // The people, the organization and its install setting are one view.
     await screen.findByText("General access");
     expect(screen.getByText("People with access")).toBeInTheDocument();
     expect(
@@ -397,7 +396,6 @@ describe("ShareSkillModal", () => {
         onSaved={jest.fn()}
       />
     );
-    // People and groups show at once, also for a published skill.
     await screen.findByText("People with access");
     for (const name of ["editor@example.com", "Editors"]) {
       await user.click(
@@ -440,9 +438,7 @@ describe("ShareSkillModal", () => {
         onSaved={jest.fn()}
       />
     );
-    // People and groups show at once, also for a published skill.
     await screen.findByText("People with access");
-    // An admin still sets the group's install setting, but not its share.
     expect(
       screen.getByRole("button", { name: "Update access for Editors" })
     ).toBeDisabled();
@@ -477,7 +473,6 @@ describe("ShareSkillModal", () => {
         onSaved={jest.fn()}
       />
     );
-    // People and groups show at once, also for a published skill.
     await screen.findByText("People with access");
     expect(
       screen.getByRole("button", { name: "Update access for Design" })
@@ -487,8 +482,9 @@ describe("ShareSkillModal", () => {
     ).toBeInTheDocument();
   });
 
-  it("says when the groups did not load", async () => {
+  it("retries loading groups without losing a staged installation setting", async () => {
     const user = setupUser();
+    const onClose = jest.fn();
     mockGroupsError = new Error("failed");
     mockLoadSkill.mockResolvedValue(
       customFixture({
@@ -499,22 +495,38 @@ describe("ShareSkillModal", () => {
         ],
       })
     );
-    render(
+    const modal = () => (
       <ShareSkillModal
         mode="edit"
         skillId="custom-1"
         open
-        onClose={jest.fn()}
+        onClose={onClose}
         onSaved={jest.fn()}
       />
     );
-    // People and groups show at once, also for a published skill.
-    await screen.findByText("People with access");
-    expect(screen.getByRole("alert")).toHaveTextContent(
+    const { rerender } = render(modal());
+    mockRefreshGroups.mockImplementation(() => {
+      mockGroupsError = undefined;
+      mockGroups = [{ id: 42, name: "Editors" }];
+      rerender(modal());
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
       "Onyx could not load your groups"
     );
+    await pickCompanySetting(/^Required/);
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(mockRefreshGroups).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Update access for Editors" })
+    ).toBeEnabled();
+    expect(onClose).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(mockUpdateSkillShares).toHaveBeenCalledWith("custom-1", {
+        installation_policy: "REQUIRED",
+      })
+    );
   });
 
   it("lets a non-admin editor with organization-wide manage:plugins publish", async () => {
@@ -899,14 +911,12 @@ describe("ShareSkillModal", () => {
         onSaved={jest.fn()}
       />
     );
-    // Each group's install menu shows its setting.
     expect(
       await screen.findByRole("button", { name: "Setting for Ops" })
     ).toHaveTextContent("Required");
     const design = screen.getByRole("button", { name: "Setting for Design" });
     expect(design).toHaveTextContent("Same as everyone");
     await user.click(design);
-    // A group share is removed with Remove Access, not Remove Design.
     expect(screen.queryByRole("option", { name: "Remove Design" })).toBeNull();
     fireEvent.click(screen.getByRole("option", { name: /^Available/ }));
     expect(

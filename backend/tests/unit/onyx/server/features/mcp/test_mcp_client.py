@@ -13,6 +13,7 @@ from mcp.types import (
     CallToolRequest,
     TextContent,
 )
+from pydantic import JsonValue
 
 from onyx.llm.cancellation import AgentCancelled, CancellationSignal
 from onyx.server.features.mcp import client
@@ -333,3 +334,16 @@ def test_the_listing_is_fresh_only_while_every_page_is() -> None:
 
     assert _listing_ttl_seconds([page(86_400_000), page(7_200_000)]) == 7200
     assert _listing_ttl_seconds([page(86_400_000), page(None)]) is None
+
+
+def test_call_tool_sends_meta_in_the_request() -> None:
+    session = ClientSession(MagicMock(), MagicMock())
+    session.initialize = AsyncMock()
+    session.send_request = AsyncMock(return_value=client.MCPCallResult(content=[]))
+    meta: dict[str, JsonValue] = {"onyx": {"chat_session_id": "abc", "files": []}}
+
+    asyncio.run(client._call_mcp_tool("lookup", {"id": 1}, meta=meta)(session))
+
+    request = session.send_request.await_args_list[0].args[0]
+    wire = request.model_dump(by_alias=True, mode="json", exclude_none=True)
+    assert wire["params"]["_meta"] == meta
