@@ -836,18 +836,11 @@ default agent, is Blocked.
     store error, invalid base64, a total above `MAX_MCP_RESULT_FILE_BYTES`,
     or more than `MAX_MCP_RESULT_FILES` files
     omits the file with a note. Result and block `_meta` stays out of the
-    model's context and out of a code mode program's CallToolResult. A successful result is checked against the saved `output_schema`
-    (`tools/tool_implementations/mcp/results.py:output_schema_error`): no
-    catalog fetch, `$ref` resolves only inside the schema, and a schema that
-    is too large, self-referencing or invalid is not checked. Nor is a
-    schema with `pattern` or `patternProperties` anywhere: Python `re` has no
-    time limit, and treating only those keywords as passed would change
-    `oneOf`, `not` and `if`. No format checker is passed, so `format` is an
-    annotation. A hard chat delete deletes the media files through the saved
-    tool calls that list them (`db/chat.py:_tool_result_file_ids`). A mismatch, or
-    no structured content for a tool with a schema, is an error result that
-    keeps the view under `"result"`; a code mode program gets `isError: true`
-    with the message as its first content block.
+    model's context and out of a code mode program's CallToolResult. Onyx does
+    not check a result against the saved `output_schema`: a server can change
+    a schema before the next refresh, and a stale copy would fail good calls.
+    A hard chat delete deletes the media files through the saved
+    tool calls that list them (`db/chat.py:_tool_result_file_ids`).
     Transport exceptions report an auth error for a 401,
     `MCPReauthenticationRequired`, or auth words in the message.
     `tools/tool_implementations/api_app/rest_tool.py:ApiTool._run` returns a

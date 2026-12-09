@@ -4,7 +4,6 @@ reports is a tool error."""
 
 import json
 import logging
-import time
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -32,7 +31,6 @@ from onyx.server.query_and_chat.streaming_models import CustomToolDelta
 from onyx.tools.models import CustomToolCallSummary, ToolContext
 from onyx.tools.tool_implementations.mcp.mcp_tool import MCPTool
 from onyx.tools.tool_implementations.mcp.results import (
-    output_schema_error,
     program_call_result,
     result_view,
 )
@@ -399,22 +397,6 @@ def test_a_program_gets_the_call_result_without_media_bytes() -> None:
     }
 
 
-@pytest.mark.parametrize(
-    "schema",
-    [
-        pytest.param({"$ref": "#"}, id="self-reference"),
-        pytest.param({"$schema": ["not", "a", "uri"]}, id="bad-dialect"),
-        pytest.param({"$schema": 42}, id="number-dialect"),
-    ],
-)
-def test_a_schema_that_cannot_be_checked_does_not_fail_the_call(
-    schema: dict[str, JsonValue],
-) -> None:
-    result = MCPCallResult(content=[], structured_content={"open": 2})
-
-    assert output_schema_error(result, schema) is None
-
-
 def _png_result() -> MCPCallResult:
     return MCPCallResult(
         content=[
@@ -462,85 +444,6 @@ def test_media_past_the_result_total_are_not_saved() -> None:
     ]
 
 
-@pytest.mark.parametrize(
-    ("value", "valid"),
-    [(0.29, True), (1.1, True), (5, True), (0.295, False)],
-)
-def test_multiple_of_uses_decimal_arithmetic(value: float, valid: bool) -> None:
-    result = MCPCallResult(content=[], structured_content={"price": value})
-    schema: dict[str, JsonValue] = {
-        "type": "object",
-        "properties": {"price": {"type": "number", "multipleOf": 0.01}},
-    }
-
-    error = output_schema_error(result, schema)
-
-    assert (error is None) is valid
-    if not valid:
-        assert "is not a multiple of 0.01" in (error or "")
-
-
-@pytest.mark.parametrize(
-    "schema",
-    [
-        pytest.param(
-            {"type": "object", "properties": {"id": {"pattern": "^(a+)+$"}}},
-            id="pattern",
-        ),
-        pytest.param(
-            {
-                "type": "object",
-                "patternProperties": {"^(a+)+$": {"type": "integer"}},
-                "additionalProperties": False,
-            },
-            id="pattern-properties",
-        ),
-        pytest.param(
-            {"type": "object", "propertyNames": {"pattern": "^(a+)+$"}},
-            id="property-names",
-        ),
-    ],
-)
-def test_a_catastrophic_pattern_is_not_run(schema: dict[str, JsonValue]) -> None:
-    evil = "a" * 40 + "!"
-    result = MCPCallResult(content=[], structured_content={"id": evil, evil: 1})
-
-    started = time.monotonic()
-    error = output_schema_error(result, schema)
-
-    assert time.monotonic() - started < 1
-    assert error is None
-
-
-def test_a_schema_with_a_pattern_is_not_checked() -> None:
-    # Treating a skipped pattern as satisfied would make both branches of
-    # oneOf match and reject this valid value.
-    result = MCPCallResult(content=[], structured_content="apple")
-    schema: dict[str, JsonValue] = {
-        "oneOf": [
-            {"type": "string", "pattern": "^a"},
-            {"type": "string", "pattern": "^b"},
-        ]
-    }
-
-    assert output_schema_error(result, schema) is None
-
-
-def test_a_schema_without_a_pattern_is_checked() -> None:
-    result = MCPCallResult(content=[], structured_content={"id": "x", "n": "two"})
-    schema: dict[str, JsonValue] = {
-        "type": "object",
-        "properties": {"id": {"format": "uuid"}, "n": {"type": "integer"}},
-        "additionalProperties": False,
-    }
-
-    # format is an annotation, so only n fails.
-    assert output_schema_error(result, schema) == (
-        "The structured content does not match the tool's output schema at n: "
-        "'two' is not of type 'integer'"
-    )
-
-
 def test_media_past_the_file_count_are_not_saved() -> None:
     block = ImageContent(type="image", mime_type="image/png", data="aGVsbG8=")
     result = MCPCallResult(content=[block, block, block])
@@ -571,52 +474,6 @@ def test_text_with_other_data_than_the_structured_content_stays() -> None:
         "structured_content": {"count": True},
         "text": '{"count": 1}',
     }
-
-
-@pytest.mark.parametrize("name", ["pattern", "if", "not"])
-def test_a_property_named_like_a_keyword_is_still_checked(name: str) -> None:
-    """A property name is not a keyword: the schema is checked. (A property
-    named ``patternProperties`` skips the check, a rare false positive of
-    the whole-document regex scan.)"""
-    result = MCPCallResult(content=[], structured_content={name: "seven"})
-    schema: dict[str, JsonValue] = {
-        "type": "object",
-        "properties": {name: {"type": "integer"}},
-    }
-
-    error = output_schema_error(result, schema)
-
-    assert error is not None
-    assert "is not of type 'integer'" in error
-
-
-def test_a_regex_behind_a_local_ref_is_not_run() -> None:
-    """A regex at a place that is not a keyword position still counts: a
-    local $ref can reach it."""
-    evil = "a" * 40 + "!"
-    result = MCPCallResult(content=[], structured_content=evil)
-    schema: dict[str, JsonValue] = {
-        "custom": {"pattern": "^(a+)+$"},
-        "$ref": "#/custom",
-    }
-
-    started = time.monotonic()
-    error = output_schema_error(result, schema)
-
-    assert time.monotonic() - started < 1
-    assert error is None
-
-
-@pytest.mark.parametrize(
-    ("value", "valid"),
-    [(10**28, True), (10**28 + 1, False)],
-)
-def test_multiple_of_is_exact_for_large_numbers(value: int, valid: bool) -> None:
-    result = MCPCallResult(content=[], structured_content=value)
-
-    error = output_schema_error(result, {"type": "integer", "multipleOf": 2})
-
-    assert (error is None) is valid
 
 
 def test_text_that_repeats_a_wrapped_object_is_left_out() -> None:
