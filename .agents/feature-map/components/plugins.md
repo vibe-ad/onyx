@@ -31,9 +31,8 @@ Group or user restriction needs EE.
   `integrations/plugin_needs.py:requested_servers`: the not_added needs of the
   published versions of Organization library and company marketplace plugins,
   one row per `mcp_server_match_key`, filtered by the page search, with an
-  Add that opens the prefilled add form, for global MANAGE_ACTIONS holders only) (Install Setting is shown as Not
-  available and locked while `needs_setup`; `PUT .../installation-policy`
-  and `PUT .../group-settings` refuse a change then, and the stored setting applies after setup); a type filter and
+  Add that opens the prefilled add form, for global MANAGE_ACTIONS holders only) (Install Setting shows the stored setting while `needs_setup`, beside the Needs setup badge; `PUT .../installation-policy`
+  and `PUT .../group-settings` then accept only a lower setting (`integrations/service.py:check_company_setting_change`, `check_group_setting_changes`), `POST /admin/integrations` refuses Required, and the old `PUT /admin/tool/custom/{id}` does not set Installed by default (`default_chat_enabled`). The old MCP server routes do not check it, for the Terraform provider. Disconnect of the organization account of a Required integration asks first (`sections/integrations/IntegrationConfigurationTab.tsx`)); a type filter and
   search. The "Add"
   menu (here and on the Customize Integrations tab) has MCP server, Custom
   API and From catalog. Built-in apps (presets) are added from From catalog

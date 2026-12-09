@@ -185,8 +185,6 @@ export default function ShareIntegrationModal({
     }
   }
 
-  const settingsLocked = busy || (organization?.needs_setup ?? false);
-
   return (
     <Modal open onOpenChange={(open) => !open && !busy && onClose()}>
       <Modal.Content width="md" preventAccidentalClose={false}>
@@ -284,12 +282,8 @@ export default function ShareIntegrationModal({
                       placeholder={installation("select", {
                         name: integration.name,
                       })}
-                      value={
-                        organization.needs_setup
-                          ? "NOT_AVAILABLE"
-                          : (policy ?? "")
-                      }
-                      disabled={settingsLocked}
+                      value={policy ?? ""}
+                      disabled={busy}
                       options={policyOptions}
                       onValueChange={(picked) =>
                         setPolicy(
@@ -306,7 +300,7 @@ export default function ShareIntegrationModal({
                 rows={groupAccess}
                 company={policy}
                 groups={groups ?? []}
-                disabled={settingsLocked}
+                disabled={busy}
                 onChoice={(groupId, choice) => {
                   const row = groupAccess.find((r) => r.group_id === groupId);
                   if (!row) return;

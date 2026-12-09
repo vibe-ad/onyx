@@ -1486,6 +1486,95 @@ test("connects the organization account with an API key", async () => {
   );
 });
 
+test("an admin confirms before a Required integration loses its organization account", async () => {
+  const fetchMock = mockFetch({
+    [URL_DETAIL]: makeDetail({
+      auth_mode: "shared",
+      auth_method: "api_key",
+      oauth_client: null,
+      installation_policy: "REQUIRED",
+      organization_status: { state: "connected", reason: null },
+    }),
+    [`DELETE ${URL_DETAIL}/organization-connection`]: {
+      state: "not_set_up",
+      reason: null,
+    },
+    "/api/admin/integrations": [],
+  });
+  const disconnected = () =>
+    fetchMock.mock.calls.some(
+      ([url, init]) =>
+        String(url).endsWith("/organization-connection") &&
+        init?.method === "DELETE"
+    );
+  const u = user();
+  open("configuration");
+  const view = await inPanel();
+  const disconnect = detailCopy.configuration.organization.disconnect;
+  await u.click(await view.findByRole("button", { name: disconnect }));
+
+  const dialog = await screen.findByRole("dialog");
+  expect(
+    within(dialog).getByText(
+      detailCopy.configuration.organization.disconnectRequired.title
+    )
+  ).toBeVisible();
+  expect(disconnected()).toBe(false);
+  await u.click(within(dialog).getByRole("button", { name: disconnect }));
+  await waitFor(() => expect(disconnected()).toBe(true));
+});
+
+test.each([
+  ["a group has it as Required", "REQUIRED", true],
+  ["no one has it as Required", "DEFAULT", false],
+] as const)(
+  "the disconnect of an organization account when %s",
+  async (_case, groupPolicy, asks) => {
+    const fetchMock = mockFetch({
+      [URL_DETAIL]: makeDetail({
+        auth_mode: "shared",
+        auth_method: "api_key",
+        oauth_client: null,
+        installation_policy: "AVAILABLE",
+        group_settings: [
+          {
+            group_id: 3,
+            group_name: "Sales",
+            installation_policy: groupPolicy,
+          },
+        ],
+        organization_status: { state: "connected", reason: null },
+      }),
+      [`DELETE ${URL_DETAIL}/organization-connection`]: {
+        state: "not_set_up",
+        reason: null,
+      },
+      "/api/admin/integrations": [],
+    });
+    const disconnected = () =>
+      fetchMock.mock.calls.some(
+        ([url, init]) =>
+          String(url).endsWith("/organization-connection") &&
+          init?.method === "DELETE"
+      );
+    open("configuration");
+    const view = await inPanel();
+    await user().click(
+      await view.findByRole("button", {
+        name: detailCopy.configuration.organization.disconnect,
+      })
+    );
+
+    if (asks) {
+      expect(await screen.findByRole("dialog")).toBeVisible();
+      expect(disconnected()).toBe(false);
+    } else {
+      await waitFor(() => expect(disconnected()).toBe(true));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    }
+  }
+);
+
 test("client credentials get a new organization token and cannot disconnect", async () => {
   const shared = makeDetail({
     auth_mode: "shared",
