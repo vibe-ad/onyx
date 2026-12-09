@@ -17,6 +17,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
+from onyx.cache.factory import get_cache_backend
 from onyx.db.engine.sql_engine import get_session_with_current_tenant
 from onyx.db.enums import (
     IntegrationActionPolicyValue,
@@ -483,11 +484,16 @@ def test_the_chat_refresh_sends_no_member_values(
     created: Created,
     header_template: dict[str, str] | None,
     discovers: bool,
+    request: pytest.FixtureRequest,
 ) -> None:
     integration, _ = make_mcp_integration(
         db_session, tools=("saved",), header_template=header_template
     )
     created.add(integration.id)
+    # Integration IDs repeat across test databases, but the cache does not.
+    key = f"{service._MCP_ACTIONS_REFRESH_KEY_PREFIX}{integration.id}"
+    get_cache_backend().delete(key)
+    request.addfinalizer(lambda: get_cache_backend().delete(key))
     discover = MagicMock(return_value=MCPToolListing(tools=[], instructions=None))
     with (
         patch(
