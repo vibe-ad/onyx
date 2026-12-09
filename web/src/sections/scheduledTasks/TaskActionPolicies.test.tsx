@@ -378,8 +378,8 @@ it.each([
   ],
 ] as const)("%s", async (_, overrides, text) => {
   mockData = [integrationView(overrides as Partial<TaskIntegrationView>)];
-  await renderLoaded({ taskId: "task-1" });
-  expect(screen.getByText(text)).toBeVisible();
+  render(<Form taskId="task-1" />);
+  expect(await screen.findByText(text)).toBeVisible();
 });
 
 it("reports a load failure without enabling the parent save", async () => {
@@ -452,11 +452,22 @@ it.each<[string, RestoredIntegrations, TaskIntegrationLink[]]>([
     { links: null, connectingId: 9 },
     [link(7), link(9)],
   ],
+  [
+    "does not add the integration of a sign-in that failed",
+    { links: [], connectingId: 10 },
+    [],
+  ],
 ])("%s", async (_, restored, expected) => {
   const user = setupUser();
   mockData = [
     integrationView(),
     integrationView({ id: 9, name: "Jira", enabled: false }),
+    integrationView({
+      id: 10,
+      name: "Notion",
+      enabled: false,
+      status: { state: "needs_reconnect", reason: "Expired" },
+    }),
   ];
   await renderLoaded({ restored });
   await expectSaved(user, ...expected);
@@ -482,5 +493,17 @@ it("offers only Connect on a row whose integration needs sign-in", async () => {
   ).not.toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: "Linear Approval settings" })
+  ).not.toBeInTheDocument();
+});
+
+it("shows no task controls on a signed-out row before the member data loads", async () => {
+  mockData = [
+    integrationView({ status: { state: "not_connected", reason: null } }),
+  ];
+  render(<Form taskId="task-1" />);
+
+  expect(await screen.findByText("Linear")).toBeVisible();
+  expect(
+    screen.queryByRole("switch", { name: "Enable Linear for this task" })
   ).not.toBeInTheDocument();
 });

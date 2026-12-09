@@ -87,7 +87,6 @@ export default function ScheduledTasksSidebarContent() {
           icon={SvgClock}
           {...navigation.linkTo(SCHEDULED_TASKS_PATH, { scroll: false })}
           selected={pathname === SCHEDULED_TASKS_PATH}
-          data-testid="explore-scheduled-tasks"
         >
           {t("explore")}
         </SidebarTab>

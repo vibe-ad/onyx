@@ -17307,7 +17307,7 @@
           "hourly": "每小时",
           "daily": "每天",
           "weekdays": "每个工作日",
-          "weekly": "在所选日期",
+          "weekly": "在所选星期几",
           "interval": "自定义间隔",
           "cron": "Cron 表达式"
         }

@@ -587,8 +587,9 @@ def latest_runs_for_tasks(
 
 def last_check_needed_sign_in(db_session: Session, run: ScheduledTaskRun) -> bool:
     """Whether the run of the task before ``run`` that checked its
-    integrations (skipped for a sign-in, or started its chat) was skipped for
-    a sign-in. Other skips and failed dispatches did not check them."""
+    integrations (skipped for a sign-in, or started its chat, which a deleted
+    chat cancels) was skipped for a sign-in. Other skips and failed dispatches
+    did not check them."""
     last = db_session.scalars(
         select(ScheduledTaskRun.skip_reason)
         .where(
@@ -599,6 +600,8 @@ def last_check_needed_sign_in(db_session: Session, run: ScheduledTaskRun) -> boo
                 ScheduledTaskRun.skip_reason
                 == ScheduledTaskSkipReason.NEEDS_SIGN_IN.value,
                 ScheduledTaskRun.chat_session_id.is_not(None),
+                ScheduledTaskRun.error_class
+                == ScheduledTaskErrorClass.CHAT_DELETED.value,
             ),
         )
         .order_by(desc(ScheduledTaskRun.started_at), desc(ScheduledTaskRun.id))

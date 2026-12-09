@@ -148,7 +148,8 @@ function CandidateRow({ integration, onReady, onRedirect }: CandidateRowProps) {
       status={
         integration.access.state === "turn_on"
           ? t("state.off")
-          : t("state.signIn")
+          : // An Onyx sign-in has no button here; the reason says what to do.
+            (integration.status.reason ?? t("state.signIn"))
       }
     >
       {integration.access.state === "turn_on" ? (

@@ -14,6 +14,7 @@ from onyx.db.enums import (
     IntegrationAuthMethod,
     IntegrationAuthMode,
     PluginInstallationPolicy,
+    ScheduledTaskErrorClass,
     ScheduledTaskRunStatus,
     ScheduledTaskSkipReason,
     ScheduledTaskTriggerSource,
@@ -26,6 +27,7 @@ from onyx.db.scheduled_task import (
     get_run,
     get_scheduled_task,
     insert_run,
+    mark_run_status,
     record_removed_task_integration__no_commit,
     update_scheduled_task,
 )
@@ -47,6 +49,7 @@ from tests.external_dependency_unit.conftest import MakeTestUser
 from tests.external_dependency_unit.integration_helpers import (
     delete_integrations,
     give_access,
+    make_app_integration,
     make_mcp_integration,
 )
 
@@ -85,6 +88,7 @@ def _mcp(
     *,
     published: bool = True,
     auth_mode: IntegrationAuthMode = IntegrationAuthMode.NONE,
+    auth_method: IntegrationAuthMethod = IntegrationAuthMethod.API_KEY,
 ) -> Integration:
     # A key that nobody saved.
     keyed = auth_mode is not IntegrationAuthMode.NONE
@@ -94,7 +98,7 @@ def _mcp(
         name=f"task-mcp-{uuid4().hex[:8]}",
         tools=("search", "send_report"),
         auth_mode=auth_mode,
-        auth_method=IntegrationAuthMethod.API_KEY if keyed else None,
+        auth_method=auth_method if keyed else None,
         header_template={"X-Api-Key": "{api_key}"} if keyed else None,
     )
     created.append(integration.id)
@@ -242,12 +246,31 @@ def test_task_integration_problems_name_each_case(
     ok, disabled, lost, removed = (_mcp(db_session, created) for _ in range(4))
     signed_out = _mcp(db_session, created, auth_mode=INDIVIDUAL)
     org_key = _mcp(db_session, created, auth_mode=SHARED)
+    sso = _mcp(
+        db_session,
+        created,
+        auth_mode=INDIVIDUAL,
+        auth_method=IntegrationAuthMethod.ONYX_LOGIN,
+    )
+    # A URL-pattern app with no saved key: chat cannot run it, so a run
+    # does not need it.
+    url_app, _ = make_app_integration(
+        db_session,
+        auth_mode=INDIVIDUAL,
+        auth_method=IntegrationAuthMethod.API_KEY,
+        header_template={"X-Api-Key": "{api_key}"},
+    )
+    created.append(url_app.id)
+    give_access(db_session, [url_app], published=True)
     catalog = {view.id for view in list_task_integration_views(db_session, owner, None)}
     assert ok.id in catalog and signed_out.id not in catalog
     task_id = _create(
         db_session,
         owner,
-        [_link(i, {}) for i in (ok, signed_out, org_key, disabled, lost, removed)],
+        [
+            _link(i, {})
+            for i in (ok, signed_out, org_key, sso, url_app, disabled, lost, removed)
+        ],
     )
     # A task that uses it shows it, so the owner can connect it or turn it off.
     view = _views(db_session, owner, task_id)[signed_out.id]
@@ -268,6 +291,7 @@ def test_task_integration_problems_name_each_case(
     found = problems()
     assert {name: problem.kind for name, problem in found.items()} == {
         signed_out.name: TaskIntegrationProblemKind.NEEDS_SIGN_IN,
+        sso.name: TaskIntegrationProblemKind.NEEDS_SIGN_IN,
         org_key.name: TaskIntegrationProblemKind.NEEDS_ADMIN,
         disabled.name: TaskIntegrationProblemKind.DISABLED,
         lost.name: TaskIntegrationProblemKind.NO_ACCESS,
@@ -294,7 +318,7 @@ def test_a_run_skips_while_an_integration_needs_sign_in_and_notifies_once(
     task_id = _create(db_session, owner, [_link(integration, {})])
     insert = partial(insert_run, db_session=db_session, task_id=task_id)
 
-    def run_once() -> None:
+    def run_once(notices: int = 1) -> None:
         run = insert(trigger_source=ScheduledTaskTriggerSource.MANUAL_RUN_NOW)
         db_session.commit()
         run_scheduled_task_logic(run.id)
@@ -306,7 +330,7 @@ def test_a_run_skips_while_an_integration_needs_sign_in_and_notifies_once(
             None,
         )
         assert run.error_detail == detail.format(integration.name)
-        assert _notices(db_session, owner, SIGN_IN_NOTICE) == [str(task_id)]
+        assert _notices(db_session, owner, SIGN_IN_NOTICE) == [str(task_id)] * notices
 
     run_once()
     run_once()
@@ -323,3 +347,13 @@ def test_a_run_skips_while_an_integration_needs_sign_in_and_notifies_once(
     )
     db_session.commit()
     run_once()
+    # A run that passed the check and whose chat was deleted ends the outage.
+    deleted_chat = insert(trigger_source=ScheduledTaskTriggerSource.SCHEDULED)
+    mark_run_status(
+        db_session=db_session,
+        run_id=deleted_chat.id,
+        status=ScheduledTaskRunStatus.CANCELLED,
+        error_class=ScheduledTaskErrorClass.CHAT_DELETED,
+    )
+    db_session.commit()
+    run_once(notices=2)

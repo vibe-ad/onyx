@@ -149,25 +149,26 @@ export default function TaskActionPolicies({
         const defaults = catalog
           .filter((integration) => integration.enabled)
           .map(linkOf);
-        if (restored) {
-          // The list can change during the sign-in, so the restored links
-          // keep only integrations that it still has.
-          const links =
-            restored.links === null
-              ? defaults
-              : restored.links
-                  .filter((link) => listed.has(link.integration_id))
-                  .map(fit);
-          const connected = listed.get(restored.connectingId);
-          onChange(
-            connected &&
-              !links.some((link) => link.integration_id === connected.id)
-              ? [...links, linkOf(connected)]
-              : links
-          );
-          return;
-        }
-        onChange(defaults);
+        // The list can change during the sign-in, so the restored links
+        // keep only integrations that it still has.
+        const links =
+          !restored || restored.links === null
+            ? defaults
+            : restored.links
+                .filter((link) => listed.has(link.integration_id))
+                .map(fit);
+        // Integrations turned on while the list loaded, and the one that the
+        // sign-in connected, join the task. A failed sign-in adds nothing.
+        const added = catalog.filter(
+          (integration) =>
+            !links.some((link) => link.integration_id === integration.id) &&
+            (readied.current.has(integration.id) ||
+              (integration.id === restored?.connectingId &&
+                integration.status.state === "connected"))
+        );
+        for (const integration of catalog)
+          readied.current.delete(integration.id);
+        onChange([...links, ...added.map(linkOf)]);
       },
     }
   );

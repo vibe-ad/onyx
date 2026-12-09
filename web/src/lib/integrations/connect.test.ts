@@ -54,4 +54,15 @@ test("a blocked tab moves the sign-in to this page if it kept its state", async 
     connectWithOAuth(start, "/back", () => false)
   ).rejects.toBeInstanceOf(RedirectRefusedError);
   expect(loadPage).not.toHaveBeenCalled();
+
+  // A sign-in that fails to start leaves the page as it was.
+  const beforeRedirect = jest.fn(() => true);
+  await expect(
+    connectWithOAuth(
+      () => Promise.reject(new Error("start failed")),
+      "/back",
+      beforeRedirect
+    )
+  ).rejects.toThrow("start failed");
+  expect(beforeRedirect).not.toHaveBeenCalled();
 });

@@ -147,3 +147,17 @@ it("shows an error in the place of the summary", () => {
   expect(summary).toHaveTextContent("Cron must have exactly 5 fields.");
   expect(screen.getByRole("alert")).toContainElement(summary);
 });
+
+it("drops the time of day when a day interval changes to hours", async () => {
+  const user = setupUser();
+  render(
+    <Editor
+      mode="interval"
+      payload={{ unit: "days", every: 2, time_of_day: "" }}
+    />
+  );
+  await user.click(screen.getByRole("combobox", { name: "Unit" }));
+  await user.click(await screen.findByRole("option", { name: "hours" }));
+
+  expect(schedule().payload).toEqual({ unit: "hours", every: 2 });
+});

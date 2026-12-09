@@ -44,8 +44,9 @@ export class RedirectRefusedError extends Error {
 export async function connectWithOAuth(
   start: (returnPath: string) => Promise<string>,
   returnPath: string,
-  /** Returns false to stay on the page, for example when it could not
-   * keep its state for the return. */
+  /** Called after the sign-in started, just before the page leaves.
+   * Returns false to stay on the page, for example when it could not keep
+   * its state for the return. */
   beforeRedirect?: () => boolean | void
 ): Promise<"connected" | "redirected"> {
   try {
@@ -57,8 +58,8 @@ export async function connectWithOAuth(
       error.reason !== "popup_blocked"
     )
       throw error;
-    if (beforeRedirect?.() === false) throw new RedirectRefusedError();
     const url = await start(returnPath);
+    if (beforeRedirect?.() === false) throw new RedirectRefusedError();
     loadPage(url);
     return "redirected";
   }

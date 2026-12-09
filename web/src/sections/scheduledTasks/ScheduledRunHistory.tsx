@@ -6,12 +6,14 @@ import useSWRInfinite from "swr/infinite";
 import { useTranslations } from "next-intl";
 import {
   Button,
+  IconTooltip,
   Table,
   Text,
   Tooltip,
   type TableColumn,
 } from "@opal/components";
 import { Section, toast } from "@opal/layouts";
+import { SvgAlertTriangle } from "@opal/icons";
 import { SvgLongWait } from "@opal/illustrations";
 import { useScreenSize } from "@opal/hooks";
 import UnseenMarker from "@/refresh-components/UnseenMarker";
@@ -325,15 +327,30 @@ export default function ScheduledRunHistory({
       truncate: true,
       cell: (_detail, row) => (
         <ClosedCell run={row}>
-          <Text
-            as="p"
-            font="main-ui-body"
-            color="text-03"
-            maxLines={1}
-            overflowTooltip={closedReason(row) === null}
+          <Section
+            flexDirection="row"
+            justifyContent="start"
+            height="auto"
+            gap={1}
           >
-            {runDetail(row)}
-          </Text>
+            {/* The keyboard reaches a sign-in step that the cell cuts off. */}
+            {row.skip_reason === "needs_sign_in" && row.error_detail && (
+              <IconTooltip
+                icon={SvgAlertTriangle}
+                status="warning"
+                tooltip={row.error_detail}
+              />
+            )}
+            <Text
+              as="p"
+              font="main-ui-body"
+              color="text-03"
+              maxLines={1}
+              overflowTooltip={closedReason(row) === null}
+            >
+              {runDetail(row)}
+            </Text>
+          </Section>
         </ClosedCell>
       ),
     },

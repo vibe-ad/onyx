@@ -8,7 +8,12 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from onyx.db.enums import ExternalAppType, IntegrationAuthMode, IntegrationKind
+from onyx.db.enums import (
+    ExternalAppType,
+    IntegrationAuthMethod,
+    IntegrationAuthMode,
+    IntegrationKind,
+)
 from onyx.db.integration import (
     list_external_apps_by_integration,
     list_integrations_by_ids,
@@ -212,26 +217,37 @@ def task_integration_problems(
         state.integration_id
         for state in load_user_integration_states([user.id], db_session, linked)
     }
-    statuses = integration_statuses(
-        [i for i in integrations.values() if i.id in accessible and i.enabled],
-        user,
-        db_session,
-    )
+    apps = list_external_apps_by_integration(list(integrations), db_session)
+    # A run uses only the integrations that chat can run.
+    runnable = [
+        i
+        for i in integrations.values()
+        if i.id in accessible and _has_chat_tools(i, apps.get(i.id))
+    ]
+    statuses = integration_statuses(runnable, user, db_session)
     problems: dict[UUID, list[TaskIntegrationProblem]] = {
         task_id: [] for task_id in task_ids
     }
     for task_id, integration_id in links:
-        integration = integrations[integration_id]
+        # Deleted after the link read: its removal record stands for it.
+        if (integration := integrations.get(integration_id)) is None:
+            continue
         if integration_id not in accessible:
             kind = TaskIntegrationProblemKind.NO_ACCESS
         elif not integration.enabled:
             kind = TaskIntegrationProblemKind.DISABLED
+        elif integration_id not in statuses:
+            continue
         elif (state := statuses[integration_id].state) is ConnectionState.CONNECTED:
             continue
         elif (
             state is not ConnectionState.NOT_SET_UP
             and integration.auth_mode is not IntegrationAuthMode.SHARED
-            and card_can_connect(integration.auth_method)
+            # Onyx sign-in: the owner signs in to Onyx again.
+            and (
+                card_can_connect(integration.auth_method)
+                or integration.auth_method is IntegrationAuthMethod.ONYX_LOGIN
+            )
         ):
             kind = TaskIntegrationProblemKind.NEEDS_SIGN_IN
         else:

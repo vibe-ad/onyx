@@ -132,9 +132,7 @@ export default function ScheduledTasksPage() {
                   description: t(`templates.${id}.description`),
                 })}
                 descriptionMaxLines={1}
-                onClick={() =>
-                  navigation.go(newScheduledTaskFromTemplateHref(id))
-                }
+                {...navigation.linkTo(newScheduledTaskFromTemplateHref(id))}
                 data-testid={`scheduled-task-template-${id}`}
               />
             ))}

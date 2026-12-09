@@ -44,6 +44,7 @@ import { useTasksCrumb } from "@/sections/scheduledTasks/useTasksCrumb";
 import UnsavedChangesModal from "@/sections/modals/UnsavedChangesModal";
 import useUnsavedChangesGuard from "@/hooks/useUnsavedChangesGuard";
 import { clearDraft, draftKey, readDraft, writeDraft } from "@/hooks/useDraft";
+import { useUser } from "@/providers/UserProvider";
 
 // The limits of the scheduled-task API.
 const NAME_MAX_CHARS = 200;
@@ -148,7 +149,12 @@ function TaskForm({ task, draft }: TaskFormProps) {
   const scheduleReadOnly =
     task !== undefined && (decoded === null || task.status === "COMPLETED");
   const initial = decoded ?? DEFAULT_SCHEDULE;
-  const redirectDraftKey = draftKey("scheduledTask", task?.id ?? "new");
+  const { user } = useUser();
+  // Keyed by user, so another account in this tab does not get the form.
+  const redirectDraftKey = draftKey(
+    "scheduledTask",
+    `${user?.tenant_id ?? ""}:${user?.id ?? ""}:${task?.id ?? "new"}`
+  );
   const [restored] = useState(() => readDraft<RedirectDraft>(redirectDraftKey));
   useEffect(() => clearDraft(redirectDraftKey), [redirectDraftKey]);
   const start =
@@ -209,16 +215,17 @@ function TaskForm({ task, draft }: TaskFormProps) {
   // A blocked sign-in tab moves the sign-in to this page, so the form waits
   // in session storage for the sign-in to return here. Without a saved draft
   // the sign-in does not leave the page, so no edit is lost.
+  // The sign-in starts before the page leaves, so the draft takes the form
+  // as it is then, not as it was at the click.
+  const form = useRef({ name, prompt, mode, payload, integrations });
+  useEffect(() => {
+    form.current = { name, prompt, mode, payload, integrations };
+  });
   function keepDraftForRedirect(connectingId: number): boolean {
+    const { integrations: links, ...fields } = form.current;
     const kept = writeDraft<RedirectDraft>(
       redirectDraftKey,
-      {
-        name,
-        prompt,
-        mode,
-        payload,
-        integrations: { links: integrations, connectingId },
-      },
+      { ...fields, integrations: { links, connectingId } },
       () => false
     );
     if (kept) unsaved.allowUnload();

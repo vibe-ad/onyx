@@ -35,6 +35,10 @@ function savedTask(fields: Partial<ScheduledTaskDetail>): ScheduledTaskDetail {
   };
 }
 
+jest.mock("@/providers/UserProvider", () => ({
+  useUser: () => ({ user: { id: "user-1", tenant_id: null } }),
+}));
+
 // The task that the editor loads; undefined for a new task.
 let mockTask: ScheduledTaskDetail | undefined;
 
@@ -334,7 +338,7 @@ it("shows the schedule of a completed task without an editor", async () => {
   );
 });
 
-const DRAFT_KEY = draftKey("scheduledTask", "new");
+const DRAFT_KEY = draftKey("scheduledTask", ":user-1:new");
 const DRAFT = {
   name: "",
   prompt: "",

@@ -329,8 +329,10 @@ function IntervalFields({ payload, onChange }: IntervalFieldsProps) {
           aria-label={t("interval.unitLabel")}
           value={payload.unit}
           onValueChange={(unit) => {
-            if (unit === "minutes" || unit === "hours" || unit === "days")
-              onChange({ ...payload, unit });
+            if (unit === "days") onChange({ ...payload, unit });
+            // Only days take a time of day.
+            else if (unit === "minutes" || unit === "hours")
+              onChange({ unit, every: payload.every });
           }}
           placeholder={tInputSelect("placeholder.fallback")}
           options={units.map((unit) => ({

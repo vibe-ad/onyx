@@ -43,13 +43,19 @@ export function IntegrationLine({
       description={
         warning
           ? richNodes(
-              <Text font="secondary-body" color="status-warning-05">
+              <Text
+                font="secondary-body"
+                color="status-warning-05"
+                maxLines={2}
+                overflowTooltip
+              >
                 {status}
               </Text>
             )
           : status
       }
-      descriptionMaxLines={2}
+      // Rich text clamps itself, so a long warning keeps its tooltip.
+      descriptionMaxLines={warning ? undefined : 2}
       rightChildren={
         <Section flexDirection="row" width="auto" height="auto" gap={1}>
           {children}
@@ -106,13 +112,16 @@ export default function TaskIntegrationRow({
     >
       {/* An integration that needs a sign-in offers only that; the task
           keeps its link, so it works once connected. */}
-      {member && signInProblem ? (
-        <IntegrationConnectButton
-          integration={member}
-          returnPath={returnPath}
-          onConnected={onConnected}
-          onRedirect={onRedirect}
-        />
+      {signInProblem ? (
+        // Without the member data yet, the row shows only its problem.
+        member && (
+          <IntegrationConnectButton
+            integration={member}
+            returnPath={returnPath}
+            onConnected={onConnected}
+            onRedirect={onRedirect}
+          />
+        )
       ) : (
         <>
           <Button
