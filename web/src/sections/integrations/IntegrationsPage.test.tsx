@@ -212,6 +212,18 @@ test("shows the owner when the integration has no description", async () => {
   ).toBeInTheDocument();
 });
 
+test("a cut description shows in full in a tooltip", async () => {
+  jest.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(100);
+  const description = "A long reason that does not fit on one line";
+  mockFetch({
+    "/api/admin/integrations": [{ ...reports, description }],
+  });
+  render(<IntegrationsPage />);
+
+  await setupUser().hover(await screen.findByText(description));
+  expect(await screen.findByRole("tooltip")).toHaveTextContent(description);
+});
+
 test("on a phone the list shows only the name", async () => {
   const width = window.innerWidth;
   window.innerWidth = 390;

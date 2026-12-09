@@ -299,7 +299,6 @@ function IntegrationName({ integration }: IntegrationNameProps) {
     <AdminNameCell
       icon={integrationLogo(integration)}
       title={integration.name}
-      descriptionOverflowTooltip={false}
       badge={
         status.color === "success"
           ? kindBadge
