@@ -73,7 +73,7 @@ export default function AdminSkillsTable({
 
   const marketplaceTitle = useMarketplaceTitle();
   // The source filter: the library, the uploads, then each marketplace by
-  // its shown title. A source that leaves every row clears it.
+  // its shown title.
   const [chosenSource, setChosenSource] = useState<string | null>(null);
   const sourced = skills.map((skill) => {
     const origin = skillOrigin(skill);

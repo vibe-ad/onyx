@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { Route } from "next";
 import { useTranslations } from "next-intl";
 import {
   Badge,
@@ -28,7 +29,11 @@ import {
   useSearchParams,
 } from "@opal/navigation";
 import { customizeTabHref, type CustomizeTab } from "@/lib/customize/paths";
-import { customizeListQueries } from "@/sections/customize/useListCrumb";
+import {
+  customizeListPath,
+  customizeListQueries,
+} from "@/sections/customize/useListCrumb";
+import { usePanel } from "@/lib/customize/hooks";
 import {
   SECTION_PREVIEW,
   isInstalled,
@@ -40,27 +45,31 @@ import type { IconFunctionComponent, RichNodes, RichStr } from "@opal/types";
 import CustomizeLayout from "@/sections/customize/CustomizeLayout";
 import MoreMenu from "@/sections/customize/MoreMenu";
 
-/** The search of a catalog page, kept in `?q=` so a link opens it, the list
- * crumb returns to it, and a link without it opens the list fresh. */
-export function useCatalogQuery(): [string, (query: string) => void] {
+/** The search of a catalog page, kept in `?q=` so a link opens it and the
+ * list crumb returns to it. The page stays mounted under its subpages, so
+ * each time the list shows again it takes the search from the URL: a link
+ * without `q` opens it fresh. */
+export function useCatalogQuery(
+  listShown: boolean
+): [string, (query: string) => void] {
   const navigation = useNavigation();
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const urlQuery = searchParams.get("q") ?? "";
-  // The input's text, which the URL follows. The page stays mounted under
-  // its subpages, so a return to the list takes the search from the URL.
+  // The input's text, which the URL follows.
   const [query, setLocalQuery] = useState(urlQuery);
-  const [shownPath, setShownPath] = useState(pathname);
-  if (pathname !== shownPath) {
-    setShownPath(pathname);
-    setLocalQuery(urlQuery);
+  const [wasShown, setWasShown] = useState(listShown);
+  if (listShown !== wasShown) {
+    setWasShown(listShown);
+    if (listShown) setLocalQuery(urlQuery);
   }
   function setQuery(next: string) {
     setLocalQuery(next);
     const params = new URLSearchParams(searchParams);
     if (next.trim()) params.set("q", next);
     else params.delete("q");
-    navigation.go(`?${params}`, {
+    const href = params.size > 0 ? `${pathname}?${params}` : pathname;
+    navigation.go(href as Route, {
       replace: true,
       scroll: false,
       shallow: true,
@@ -485,9 +494,13 @@ export function CustomizeCatalog({
       ([name]) => name === "filter" || name === "expanded" || name === "q"
     )
   ).toString();
+  // The URL changes before a subpage renders, so only the list's own URL
+  // records how the user left it.
+  const listPath = customizeListPath(tab, usePanel());
+  const pathname = usePathname();
   useEffect(() => {
-    customizeListQueries.set(tab, listQuery);
-  }, [tab, listQuery]);
+    if (pathname === listPath) customizeListQueries.set(listPath, listQuery);
+  }, [pathname, listPath, listQuery]);
   function setExpanded(id: string, open: boolean) {
     const next = new Set(expanded);
     if (open) next.add(id);
@@ -533,8 +546,7 @@ export function CustomizeCatalog({
               // The search stays; Show all starts closed.
               const params = new URLSearchParams();
               if (option === "mine") params.set("filter", "mine");
-              const q = searchParams.get("q");
-              if (q) params.set("q", q);
+              if (query.trim()) params.set("q", query);
               const link = navigation.linkTo(
                 params.size > 0
                   ? `${customizeTabHref(tab)}?${params}`

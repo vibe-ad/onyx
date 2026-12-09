@@ -516,14 +516,7 @@ const AppInputBar = React.memo(function AppInputBar({
     if (!offered) return;
     seededContent.current = key;
     setMessage(initialContent.message, initialContent.mentions);
-  }, [
-    disabled,
-    initialContent,
-    editorScope,
-    inputRef,
-    chatSkills.entries,
-    setMessage,
-  ]);
+  }, [disabled, initialContent, editorScope, chatSkills.entries, setMessage]);
 
   // Restore once read: a URL prompt wins and a non-empty input is never
   // clobbered.

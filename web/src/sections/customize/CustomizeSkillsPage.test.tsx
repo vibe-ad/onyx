@@ -23,6 +23,9 @@ const copy = messages.customize.skills;
 const catalogCopy = messages.customize.catalog;
 const sections = catalogCopy.sections;
 
+// The path of the route on screen, when it lags behind the URL as it does
+// while the next route loads.
+let mockRenderedPath: string | null = null;
 jest.mock("next/navigation", () => ({
   ...jest.requireActual<typeof import("@tests/setup/mocks/nextNavigation")>(
     "@tests/setup/mocks/nextNavigation"
@@ -31,7 +34,7 @@ jest.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
   useParams: () => {
     const id = /^\/app\/customize\/skills\/([^/]+)$/.exec(
-      window.location.pathname
+      mockRenderedPath ?? window.location.pathname
     )?.[1];
     return id ? { id } : {};
   },
@@ -118,6 +121,7 @@ function user() {
 afterEach(() => {
   jest.restoreAllMocks();
   customizeListQueries.clear();
+  mockRenderedPath = null;
 });
 
 test("the header explains the tab, and the user's own skills are only under Created by you", async () => {
@@ -502,6 +506,18 @@ describe("the list crumb returns to the list as the user left it", () => {
     open(sharedSkills(2));
     await user().type(await screen.findByRole("searchbox"), "shared-01");
     expect(window.location.search).toBe("?q=shared-01");
+    // The filter links keep the search.
+    expect(
+      screen.getByRole("link", { name: catalogCopy.filters.mine })
+    ).toHaveAttribute("href", "/app/customize/skills?filter=mine&q=shared-01");
+    expect(
+      screen.getByRole("link", { name: catalogCopy.filters.discover })
+    ).toHaveAttribute("href", "/app/customize/skills?q=shared-01");
+    await user().clear(screen.getByRole("searchbox"));
+    expect(window.location.href).toBe(
+      `${window.location.origin}/app/customize/skills`
+    );
+    await user().type(screen.getByRole("searchbox"), "shared-01");
     cleanup();
 
     open(sharedSkills(2), { path: "/app/customize/skills/shared-1" });
@@ -525,6 +541,24 @@ describe("the list crumb returns to the list as the user left it", () => {
 
     expect(await screen.findByRole("searchbox")).toHaveValue("");
     expect(screen.getByText("shared-00")).toBeInTheDocument();
+  });
+
+  test("with the search, while the subpage's route still loads", async () => {
+    const { rerender } = open(sharedSkills(2));
+    await user().type(await screen.findByRole("searchbox"), "shared-01");
+
+    mockRenderedPath = "/app/customize/skills";
+    window.history.pushState(null, "", "/app/customize/skills/shared-1");
+    rerender(<CustomizeSkillsPage />);
+    expect(screen.getByRole("searchbox")).toHaveValue("shared-01");
+
+    mockRenderedPath = null;
+    rerender(<CustomizeSkillsPage />);
+    await screen.findByRole("heading", { name: "shared-01" });
+    expect(listCrumb()).toHaveAttribute(
+      "href",
+      "/app/customize/skills?q=shared-01"
+    );
   });
 
   test("while the sidebar opens the tab fresh", async () => {

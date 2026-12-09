@@ -62,7 +62,9 @@ export default function CustomizeIntegrationsPage() {
     Permission.MANAGE_ACTIONS
   );
   const canAdd = isGlobalHolder || isScopedManager;
-  const [query, setQuery] = useCatalogQuery();
+  const [query, setQuery] = useCatalogQuery(
+    !(Number.isInteger(selected) && selected > 0) && !openAdd
+  );
   // Ready-made apps that nobody set up show only to users who can set
   // them up.
   const catalog = useIntegrationCatalog(canAdd);

@@ -72,7 +72,6 @@ export default function CustomizePluginsPage() {
   const revalidate = useRefreshPluginLists();
   const nameInUseCopy = useNameInUseCopy();
   const { skills, entries } = usePluginEntries(panel);
-  const [query, setQuery] = useCatalogQuery();
   const [sharing, setSharing] = useState<CustomSkill | null>(null);
   const [turnedOn, setTurnedOn] = useState<Skill | null>(null);
   const searchParams = useSearchParams();
@@ -80,6 +79,9 @@ export default function CustomizePluginsPage() {
     searchParams.get("marketplaces")
   );
   const creating = searchParams.get("create") !== null;
+  const [query, setQuery] = useCatalogQuery(
+    !openId && !creating && !marketplacesView
+  );
   const pluginsCrumb = useListCrumb("plugins");
   const openPlugin = (id: string) =>
     navigation.go(pluginHref(id, undefined, panel));
