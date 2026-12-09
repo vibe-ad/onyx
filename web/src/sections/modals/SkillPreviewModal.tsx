@@ -1,6 +1,5 @@
 "use client";
 
-import { richNodes } from "@opal/utils";
 import { IconLoader } from "@opal/loaders";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -12,7 +11,6 @@ import {
   CopyButton,
   MessageCard,
   Text,
-  TextButton,
   Modal,
 } from "@opal/components";
 import {
@@ -87,18 +85,15 @@ export function SkillInstructionsPanel({
         >
           <Section width="fit" height="auto">
             {frontmatterText && !source && (
-              <TextButton
-                passive
+              <Button
+                size="sm"
+                prominence="tertiary"
+                rightIcon={Chevron}
                 aria-expanded={frontmatterOpen}
                 onClick={() => setFrontmatterOpen(!frontmatterOpen)}
               >
-                {richNodes(
-                  <>
-                    {t("frontmatter")}
-                    <Chevron size={14} className="ms-1 inline align-[-2px]" />
-                  </>
-                )}
-              </TextButton>
+                {t("frontmatter")}
+              </Button>
             )}
           </Section>
           <Section width="fit" height="auto">
