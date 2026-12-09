@@ -344,6 +344,18 @@ def test_a_run_skips_while_an_integration_needs_sign_in_and_notifies_once(
     assert second.status == ScheduledTaskRunStatus.SKIPPED
     assert sign_in_notices() == 1
 
+    # A fire missed while a run was in flight did not check the sign-in.
+    insert_run(
+        db_session=db_session,
+        task_id=task_id,
+        trigger_source=ScheduledTaskTriggerSource.SCHEDULED,
+        status=ScheduledTaskRunStatus.SKIPPED,
+        skip_reason=ScheduledTaskSkipReason.PRIOR_IN_FLIGHT,
+    )
+    db_session.commit()
+    run_once()
+    assert sign_in_notices() == 1
+
 
 def test_a_run_skips_while_a_shared_sign_in_needs_an_admin(
     db_session: Session, created: list[int], owner: User

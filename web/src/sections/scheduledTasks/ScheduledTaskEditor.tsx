@@ -64,7 +64,6 @@ const DEFAULT_SCHEDULE: { mode: EditorMode; payload: EditorPayload } = {
   payload: { unit: "hours", every: 1 },
 };
 
-/** A new task's starting values, from a suggestion. */
 /** The form as a sign-in redirect left it, kept in session storage until
  * the sign-in returns to the editor. */
 interface RedirectDraft {
@@ -210,18 +209,19 @@ function TaskForm({ task, draft }: TaskFormProps) {
   // A blocked sign-in tab moves the sign-in to this page, so the form waits
   // in session storage for the sign-in to return here.
   function keepDraftForRedirect(connectingId: number) {
-    writeDraft<RedirectDraft>(
+    const kept = writeDraft<RedirectDraft>(
       redirectDraftKey,
       {
         name,
         prompt,
         mode,
         payload,
-        integrations: { links: integrations ?? [], connectingId },
+        integrations: { links: integrations, connectingId },
       },
       () => false
     );
-    unsaved.allowUnload();
+    // Without a saved draft, the leave warning stays so no edit is lost.
+    if (kept) unsaved.allowUnload();
   }
 
   function changeSchedule(nextMode: EditorMode, next: EditorPayload) {

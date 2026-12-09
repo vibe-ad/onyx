@@ -597,13 +597,21 @@ def latest_runs_for_tasks(
 
 
 def previous_run(db_session: Session, run: ScheduledTaskRun) -> ScheduledTaskRun | None:
-    """The run of the same task just before ``run``."""
+    """The run of the same task just before ``run`` that tried to start.
+
+    A fire skipped because a run was still in flight never checked anything,
+    so it is passed over."""
     return db_session.scalars(
         select(ScheduledTaskRun)
         .where(
             ScheduledTaskRun.task_id == run.task_id,
             ScheduledTaskRun.id != run.id,
             ScheduledTaskRun.started_at <= run.started_at,
+            or_(
+                ScheduledTaskRun.skip_reason.is_(None),
+                ScheduledTaskRun.skip_reason
+                != ScheduledTaskSkipReason.PRIOR_IN_FLIGHT.value,
+            ),
         )
         .order_by(desc(ScheduledTaskRun.started_at), desc(ScheduledTaskRun.id))
         .limit(1)

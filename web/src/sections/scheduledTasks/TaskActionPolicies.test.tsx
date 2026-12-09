@@ -574,3 +574,96 @@ it("removes a deleted integration from the task", async () => {
     expect.objectContaining({ method: "DELETE" })
   );
 });
+
+it("restores only links the list still has, without actions it lost", async () => {
+  const user = setupUser();
+  mockData = [integrationView(), integrationView({ id: 9, name: "Jira" })];
+  await renderLoaded(
+    <Form
+      restored={{
+        links: [
+          {
+            integration_id: 7,
+            action_settings: {
+              default: "ask",
+              actions: { search: "allow", removed: "blocked" },
+            },
+          },
+          {
+            integration_id: 99,
+            action_settings: { default: "inherit", actions: {} },
+          },
+        ],
+        connectingId: 9,
+      }}
+    />
+  );
+  await user.click(screen.getByRole("button", { name: "Save task" }));
+  expect(mockSave).toHaveBeenLastCalledWith([
+    {
+      integration_id: 7,
+      action_settings: { default: "ask", actions: { search: "allow" } },
+    },
+    { integration_id: 9, action_settings: { default: "inherit", actions: {} } },
+  ]);
+});
+
+it("starts from the list after a redirect that left before it loaded", async () => {
+  const user = setupUser();
+  mockData = [
+    integrationView(),
+    integrationView({ id: 9, name: "Jira", enabled: false }),
+  ];
+  await renderLoaded(<Form restored={{ links: null, connectingId: 9 }} />);
+  await user.click(screen.getByRole("button", { name: "Save task" }));
+  expect(mockSave).toHaveBeenLastCalledWith([
+    { integration_id: 7, action_settings: { default: "inherit", actions: {} } },
+    { integration_id: 9, action_settings: { default: "inherit", actions: {} } },
+  ]);
+});
+
+it("drops actions a returning integration lost from its kept settings", async () => {
+  const user = setupUser();
+  const github = integrationView({
+    id: 8,
+    name: "GitHub",
+    action_settings: {
+      default: "inherit",
+      actions: { search: "ask", create: "blocked" },
+    },
+  });
+  mockData = [integrationView(), github];
+  render(<Form taskId="task-1" />, { swrConfig: { focusThrottleInterval: 0 } });
+  await screen.findByRole("switch", { name: "Enable GitHub for this task" });
+
+  mockData = [integrationView()];
+  act(() => {
+    window.dispatchEvent(new Event("focus"));
+  });
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("switch", { name: "Enable GitHub for this task" })
+    ).not.toBeInTheDocument()
+  );
+  mockData = [
+    integrationView(),
+    {
+      ...github,
+      action_settings: null,
+      actions: LINEAR_MCP.actions.filter((action) => action.key === "search"),
+    },
+  ];
+  act(() => {
+    window.dispatchEvent(new Event("focus"));
+  });
+  await screen.findByRole("switch", { name: "Enable GitHub for this task" });
+
+  await user.click(screen.getByRole("button", { name: "Save task" }));
+  expect(mockSave).toHaveBeenLastCalledWith([
+    { integration_id: 7, action_settings: { default: "inherit", actions: {} } },
+    {
+      integration_id: 8,
+      action_settings: { default: "inherit", actions: { search: "ask" } },
+    },
+  ]);
+});

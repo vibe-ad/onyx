@@ -79,7 +79,16 @@ function ClosedCell({ run, children }: ClosedCellProps) {
     // Not dimmed: a run without a chat (queued, skipped or older) is still a
     // run to read. The tooltip says why it does not open. The cell tracks its
     // own hover, so the whole cell shows it, and a tap shows it on touch.
-    <Tooltip tooltip={t(reason)} side="top" open={hovered || tapped}>
+    <Tooltip
+      tooltip={
+        // A sign-in skip names what to fix, which the cell can cut off.
+        run.skip_reason === "needs_sign_in" && run.error_detail
+          ? run.error_detail
+          : t(reason)
+      }
+      side="top"
+      open={hovered || tapped}
+    >
       <div
         ref={cellRef}
         data-run-closed

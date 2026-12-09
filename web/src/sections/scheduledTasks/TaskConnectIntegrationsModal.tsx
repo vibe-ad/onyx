@@ -22,6 +22,7 @@ import { SWR_KEYS } from "@/lib/swr-keys";
 import { integrationLogo } from "@/sections/integrations/integrationLogo";
 import IntegrationConnectButton from "@/sections/plugins/IntegrationConnectButton";
 import PluginModalContent from "@/sections/plugins/PluginModalContent";
+import ActionPoliciesLoadError from "@/sections/scheduledTasks/ActionPoliciesLoadError";
 import { useReturnPath } from "@/sections/scheduledTasks/useReturnPath";
 
 interface TaskConnectIntegrationsModalProps {
@@ -70,6 +71,8 @@ export default function TaskConnectIntegrationsModal({
             <Text as="p" font="secondary-body" color="text-03">
               {t("loading")}
             </Text>
+          ) : members.error && !members.data ? (
+            <ActionPoliciesLoadError retry={() => void members.mutate()} />
           ) : candidates.length === 0 ? (
             <EmptyMessageCard icon={SvgPlug} title={t("empty")} />
           ) : (

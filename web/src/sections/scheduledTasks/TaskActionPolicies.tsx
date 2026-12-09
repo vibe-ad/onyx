@@ -32,7 +32,8 @@ import { useIntegrationProblemText } from "@/sections/scheduledTasks/useIntegrat
 
 /** The integrations of a form that a sign-in redirect left. */
 export interface RestoredIntegrations {
-  links: TaskIntegrationLink[];
+  /** Null: the list had not loaded, so the task's links start as usual. */
+  links: TaskIntegrationLink[] | null;
   /** The integration whose sign-in left the page. */
   connectingId: number;
 }
@@ -79,9 +80,35 @@ export default function TaskActionPolicies({
     {
       revalidateOnMount: true,
       onSuccess: (catalog) => {
+        const listed = new Map(
+          catalog.map((integration) => [integration.id, integration])
+        );
+        // Settings kept from before the refetch drop actions that the
+        // integration no longer has, as the server would refuse them.
+        function fit(link: TaskIntegrationLink): TaskIntegrationLink {
+          const keys = new Set(
+            listed.get(link.integration_id)?.actions.map((action) => action.key)
+          );
+          return {
+            ...link,
+            action_settings: {
+              ...link.action_settings,
+              actions: Object.fromEntries(
+                Object.entries(link.action_settings.actions).filter(([key]) =>
+                  keys.has(key)
+                )
+              ),
+            },
+          };
+        }
+        function linkOf(integration: TaskIntegrationView): TaskIntegrationLink {
+          return {
+            integration_id: integration.id,
+            action_settings: integration.action_settings ?? INHERIT_ALL,
+          };
+        }
         if (seeded) {
           // A save must not send an integration that left the list.
-          const listed = new Set(catalog.map((integration) => integration.id));
           const current = value ?? [];
           const kept = current.filter((link) =>
             listed.has(link.integration_id)
@@ -89,24 +116,24 @@ export default function TaskActionPolicies({
           for (const link of current)
             if (!listed.has(link.integration_id))
               pruned.current.set(link.integration_id, link);
-          const returned = [...pruned.current.values()].filter(
-            (link) =>
-              listed.has(link.integration_id) &&
-              !kept.some((item) => item.integration_id === link.integration_id)
-          );
+          const returned = [...pruned.current.values()]
+            .filter(
+              (link) =>
+                listed.has(link.integration_id) &&
+                !kept.some(
+                  (item) => item.integration_id === link.integration_id
+                )
+            )
+            .map(fit);
           for (const link of returned)
             pruned.current.delete(link.integration_id);
           kept.push(...returned);
+          // A readied integration already on the task is done; turning it
+          // off later must not add it back.
+          for (const link of kept) readied.current.delete(link.integration_id);
           const added = catalog
-            .filter(
-              (integration) =>
-                readied.current.has(integration.id) &&
-                !kept.some((link) => link.integration_id === integration.id)
-            )
-            .map((integration) => ({
-              integration_id: integration.id,
-              action_settings: integration.action_settings ?? INHERIT_ALL,
-            }));
+            .filter((integration) => readied.current.has(integration.id))
+            .map(linkOf);
           for (const link of added) readied.current.delete(link.integration_id);
           if (
             kept.length !== current.length ||
@@ -117,34 +144,28 @@ export default function TaskActionPolicies({
           return;
         }
         setSeeded(true);
+        const defaults = catalog
+          .filter((integration) => integration.enabled)
+          .map(linkOf);
         if (restored) {
-          const connected = catalog.find(
-            (integration) => integration.id === restored.connectingId
-          );
+          // The list can change during the sign-in, so the restored links
+          // keep only integrations that it still has.
+          const links =
+            restored.links === null
+              ? defaults
+              : restored.links
+                  .filter((link) => listed.has(link.integration_id))
+                  .map(fit);
+          const connected = listed.get(restored.connectingId);
           onChange(
             connected &&
-              !restored.links.some(
-                (link) => link.integration_id === connected.id
-              )
-              ? [
-                  ...restored.links,
-                  {
-                    integration_id: connected.id,
-                    action_settings: connected.action_settings ?? INHERIT_ALL,
-                  },
-                ]
-              : restored.links
+              !links.some((link) => link.integration_id === connected.id)
+              ? [...links, linkOf(connected)]
+              : links
           );
           return;
         }
-        onChange(
-          catalog
-            .filter((integration) => integration.enabled)
-            .map((integration) => ({
-              integration_id: integration.id,
-              action_settings: integration.action_settings ?? INHERIT_ALL,
-            }))
-        );
+        onChange(defaults);
       },
     }
   );
