@@ -234,6 +234,25 @@ test("a Continue that the server refuses reads the status again", async () => {
   expect(followChatStream).not.toHaveBeenCalled();
 });
 
+test("a sign-in that the card cannot make links to the integration's page", async () => {
+  mockIntegrations.current = [makeMemberIntegration({ auth_mode: "shared" })];
+  render(<Harness />);
+  expect(await screen.findByRole("link", { name: "Connect" })).toHaveAttribute(
+    "href",
+    "/app/customize/integrations/1"
+  );
+  expect(screen.getByRole("button", { name: "Not now" })).toBeInTheDocument();
+});
+
+test("an integration that left the user's list links to its page", async () => {
+  mockIntegrations.current = [];
+  render(<Harness />);
+  expect(await screen.findByRole("link", { name: "Connect" })).toHaveAttribute(
+    "href",
+    "/app/customize/integrations/1"
+  );
+});
+
 test("a failed status read offers a retry, not a stale Continue", async () => {
   mockIntegrations.current = [
     makeMemberIntegration({ status: { state: "connected", reason: null } }),
