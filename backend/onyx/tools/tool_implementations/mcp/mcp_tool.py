@@ -27,7 +27,9 @@ from onyx.server.features.mcp.client import (
 )
 from onyx.server.features.mcp.models import (
     DENYLISTED_MCP_HEADERS,
+    ONYX_MCP_META_KEY,
     MCPServerConnection,
+    OnyxChatMeta,
     merge_mcp_headers,
 )
 from onyx.server.features.mcp.oauth import MCPReauthenticationRequired
@@ -115,10 +117,18 @@ class MCPTool(Tool):
         additional_headers: dict[str, str] | None = None,
         approval: ToolApprovalScope | None = None,
         chat_session_id: UUID | None = None,
+        chat_meta: OnyxChatMeta | None = None,
     ) -> None:
+        """`chat_meta`: the chat's values to send in the MCP _meta of each
+        call, for a server with `sends_chat_file_ids`."""
         self.approval = approval
         # Media in a result become files that the readers of this chat can open.
         self._chat_session_id = chat_session_id
+        self._meta: dict[str, JsonValue] | None = (
+            None
+            if chat_meta is None
+            else {ONYX_MCP_META_KEY: chat_meta.model_dump(mode="json")}
+        )
         self.integration_action = IntegrationActionRef(
             integration_id=integration_id, action=tool_name
         )
@@ -250,8 +260,6 @@ class MCPTool(Tool):
                     self._name,
                     denylisted,
                 )
-            # The OAuth provider sends the stored token, which can be newer
-            # than the construction credential.
             if (
                 self._oauth_server is not None
                 or self._awaits_reconnect
@@ -296,6 +304,7 @@ class MCPTool(Tool):
                 transport=self._transport or MCPTransport.STREAMABLE_HTTP,
                 auth=auth,
                 cancellation=invocation.cancellation,
+                meta=self._meta,
             )
 
             call_result = program_call_result(tool_result)
@@ -306,7 +315,6 @@ class MCPTool(Tool):
                 output_schema=self._output_schema,
             )
             if tool_result.isError:
-                # A server-reported tool failure does not reject its credentials.
                 logger.info("MCP tool '%s' reported an error", self._name)
                 message = (
                     view.payload["tool_result"]

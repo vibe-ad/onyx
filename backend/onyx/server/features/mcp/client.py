@@ -22,9 +22,10 @@ from mcp.types import (
     ClientRequest,
     InitializeResult,
     PaginatedRequestParams,
+    RequestParams,
 )
 from mcp.types import Tool as MCPLibTool
-from pydantic import BaseModel
+from pydantic import BaseModel, JsonValue
 
 from onyx.configs.app_configs import MCP_TOOL_CALL_TIMEOUT_SECONDS
 from onyx.db.enums import MCPTransport
@@ -102,7 +103,6 @@ def _create_mcp_client_function_runner(
     # with SSE (infinite stream). Avoid passing auth for SSE; rely on headers.
     auth_for_request = auth if transport == MCPTransport.STREAMABLE_HTTP else None
 
-    # doing this here for type-checking
     client_func = (
         streamablehttp_client
         if transport == MCPTransport.STREAMABLE_HTTP
@@ -261,18 +261,28 @@ async def call_mcp_client_function_async(
 
 
 def _call_mcp_tool(
-    tool_name: str, arguments: dict[str, Any]
+    tool_name: str,
+    arguments: dict[str, Any],
+    meta: dict[str, JsonValue] | None = None,
 ) -> MCPClientFunction[MCPCallResult]:
     async def call_tool(session: ClientSession) -> MCPCallResult:
         await session.initialize()
         # Not `session.call_tool`: its result type cannot hold structured
         # content that is not an object, and its output check fetches
         # tools/list for a tool that this session did not list
-        # (python-sdk#3513). The caller checks the saved output schema.
+        # (python-sdk#3513).
         return await session.send_request(
             ClientRequest(
                 CallToolRequest(
-                    params=CallToolRequestParams(name=tool_name, arguments=arguments)
+                    params=CallToolRequestParams(
+                        name=tool_name,
+                        arguments=arguments,
+                        _meta=(
+                            None
+                            if meta is None
+                            else RequestParams.Meta.model_validate(meta)
+                        ),
+                    )
                 )
             ),
             MCPCallResult,
@@ -289,10 +299,12 @@ def call_mcp_tool(
     transport: MCPTransport = MCPTransport.STREAMABLE_HTTP,
     auth: OAuthClientProvider | None = None,
     cancellation: CancellationSignal | None = None,
+    meta: dict[str, JsonValue] | None = None,
 ) -> MCPCallResult:
-    """Call a tool until it completes or the caller cancels the request."""
+    """Call a tool until it completes or the caller cancels the request.
+    `meta` is the request's MCP _meta."""
     return _call_mcp_client_function_sync(
-        _call_mcp_tool(tool_name, arguments),
+        _call_mcp_tool(tool_name, arguments, meta),
         server_url,
         connection_headers,
         transport,
