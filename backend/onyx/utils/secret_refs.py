@@ -1,10 +1,10 @@
 """Secret references: a stored value that points at a secret instead of holding it.
 
-A connector credential value or an LLM provider API key may be stored as
-``secretref:env:<NAME>`` or ``secretref:file:<path>``. The secret is read from
-the process environment or from a mounted file each time the value is used, so
-a key that infrastructure provisions (e.g. a Kubernetes secret) never reaches
-the database.
+A connector credential value, an LLM provider API key or a Slack bot token may
+be stored as ``secretref:env:<NAME>`` or ``secretref:file:<path>``. The secret
+is read from the process environment or from a mounted file each time the value
+is used, so a key that infrastructure provisions (e.g. a Kubernetes secret)
+never reaches the database.
 
 Reading an arbitrary variable or file would let anyone who can save a
 credential send e.g. the database password to a host they choose, so:

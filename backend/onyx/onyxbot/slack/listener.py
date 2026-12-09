@@ -96,6 +96,7 @@ from onyx.server.manage.models import SlackBotTokens
 from onyx.tracing.setup import setup_tracing
 from onyx.utils.fleet_telemetry import start_telemetry
 from onyx.utils.logger import setup_logger
+from onyx.utils.secret_refs import SecretRefError
 from onyx.utils.variable_functionality import (
     fetch_ee_implementation_or_noop,
     set_is_ee_if_available,
@@ -237,10 +238,20 @@ class SlackbotHandler:
             self._drop_bot(tenant_id, bot.id)
             return
 
-        slack_bot_tokens = SlackBotTokens(
-            bot_token=bot.bot_token.get_value(apply_mask=False),
-            app_token=bot.app_token.get_value(apply_mask=False),
-        )
+        try:
+            slack_bot_tokens = SlackBotTokens(
+                bot_token=bot.bot_token.get_value(apply_mask=False),
+                app_token=bot.app_token.get_value(apply_mask=False),
+            )
+        except SecretRefError as e:
+            logger.error(
+                "Cannot read the Slack bot tokens for tenant=%s, bot %s: %s",
+                tenant_id,
+                bot.id,
+                e,
+            )
+            self._drop_bot(tenant_id, bot.id)
+            return
 
         tokens_exist = tenant_bot_pair in self.slack_bot_tokens
         tokens_changed = (

@@ -4949,13 +4949,13 @@ class SlackBot(Base):
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
 
     bot_token: Mapped[SensitiveValue[str] | None] = mapped_column(
-        EncryptedString(), unique=True
+        EncryptedString(resolve_secret_refs=True), unique=True
     )
     app_token: Mapped[SensitiveValue[str] | None] = mapped_column(
-        EncryptedString(), unique=True
+        EncryptedString(resolve_secret_refs=True), unique=True
     )
     user_token: Mapped[SensitiveValue[str] | None] = mapped_column(
-        EncryptedString(), nullable=True
+        EncryptedString(resolve_secret_refs=True), nullable=True
     )
 
     slack_channel_configs: Mapped[list[SlackChannelConfig]] = relationship(

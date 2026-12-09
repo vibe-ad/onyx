@@ -251,7 +251,7 @@ A secret reference keeps a key out of the Onyx database. You store a pointer to 
 and Onyx reads the key from an environment variable or a mounted file each time it uses the key.
 Use it for keys that your infrastructure supplies, for example Kubernetes secrets.
 
-You can use a reference as any value of a connector credential and as the API key of an LLM provider:
+You can use a reference as any value of a connector credential, as the API key of an LLM provider, and as a Slack bot token:
 
 - `secretref:env:ONYX_SECRET_REF_<NAME>` reads the environment variable `ONYX_SECRET_REF_<NAME>`.
 - `secretref:file:/etc/onyx/secret-refs/<file>` reads the file. Onyx removes one trailing newline.
@@ -259,8 +259,8 @@ You can use a reference as any value of a connector credential and as the API ke
 To use references:
 
 1. Set `ENABLE_SECRET_REFS=true`.
-2. Give the variables or the mounted files to every container that uses the keys: the API server and the background
-   workers. A container without the key fails the operation with an error that names the reference.
+2. Give the variables or the mounted files to every container that uses the keys: the API server, the background
+   workers and, for Slack bot tokens, the Slack bot. A container without the key fails the operation with an error that names the reference.
 3. As an admin, enter the reference in place of the key.
 
 Onyx applies these limits:

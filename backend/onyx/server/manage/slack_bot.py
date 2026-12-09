@@ -2,14 +2,17 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from onyx.auth.permissions import require_permission
+from onyx.auth.secret_refs import assert_can_store_secret_refs
 from onyx.configs.constants import MilestoneRecordType
 from onyx.db.constants import SLACK_BOT_PERSONA_PREFIX
 from onyx.db.engine.sql_engine import get_session
 from onyx.db.enums import Permission
 from onyx.db.models import ChannelConfig, User
+from onyx.db.models import SlackBot as SlackBotModel
 from onyx.db.persona import get_persona_by_id
 from onyx.db.slack_bot import (
     fetch_slack_bot,
+    fetch_slack_bot_or_none,
     fetch_slack_bots,
     insert_slack_bot,
     remove_slack_bot,
@@ -23,6 +26,8 @@ from onyx.db.slack_channel_config import (
     remove_slack_channel_config,
     update_slack_channel_config,
 )
+from onyx.error_handling.error_codes import OnyxErrorCode
+from onyx.error_handling.exceptions import OnyxError
 from onyx.onyxbot.slack.config import validate_channel_name
 from onyx.server.manage.models import (
     SlackBot,
@@ -36,6 +41,7 @@ from onyx.server.manage.validate_tokens import (
     validate_user_token,
 )
 from onyx.utils.logger import setup_logger
+from onyx.utils.secret_refs import SecretRefError, resolve_secret_refs
 from onyx.utils.telemetry import mt_cloud_telemetry
 from shared_configs.contextvars import get_current_tenant_id
 
@@ -43,6 +49,37 @@ SLACK_API_CHANNELS_PER_PAGE = 100
 SLACK_MAX_RETURNED_CHANNELS = 500
 
 logger = setup_logger()
+
+
+def _validate_bot_tokens(
+    user: User,
+    request: SlackBotCreationRequest,
+    stored_bot: SlackBotModel | None = None,
+) -> None:
+    """Checks the tokens with Slack, using the secrets that any secret
+    references point at. Only admins may add a reference."""
+    requested = [request.bot_token, request.app_token, request.user_token]
+    stored = (
+        [
+            token.get_stored_value() if token else None
+            for token in (
+                stored_bot.bot_token,
+                stored_bot.app_token,
+                stored_bot.user_token,
+            )
+        ]
+        if stored_bot
+        else None
+    )
+    assert_can_store_secret_refs(user, requested, stored)
+    try:
+        bot_token, app_token, user_token = resolve_secret_refs(requested)
+    except SecretRefError as e:
+        raise OnyxError(OnyxErrorCode.INVALID_INPUT, str(e)) from e
+
+    validate_app_token(app_token)
+    validate_bot_token(bot_token)
+    validate_user_token(user_token)
 
 
 router = APIRouter(prefix="/manage")
@@ -240,13 +277,11 @@ def list_slack_channel_configs(
 def create_bot(
     slack_bot_creation_request: SlackBotCreationRequest,
     db_session: Session = Depends(get_session),
-    _: User = Depends(require_permission(Permission.MANAGE_BOTS)),
+    user: User = Depends(require_permission(Permission.MANAGE_BOTS)),
 ) -> SlackBot:
     tenant_id = get_current_tenant_id()
 
-    validate_app_token(slack_bot_creation_request.app_token)
-    validate_bot_token(slack_bot_creation_request.bot_token)
-    validate_user_token(slack_bot_creation_request.user_token)
+    _validate_bot_tokens(user, slack_bot_creation_request)
 
     slack_bot_model = insert_slack_bot(
         db_session=db_session,
@@ -286,11 +321,13 @@ def patch_bot(
     slack_bot_id: int,
     slack_bot_creation_request: SlackBotCreationRequest,
     db_session: Session = Depends(get_session),
-    _: User = Depends(require_permission(Permission.MANAGE_BOTS)),
+    user: User = Depends(require_permission(Permission.MANAGE_BOTS)),
 ) -> SlackBot:
-    validate_bot_token(slack_bot_creation_request.bot_token)
-    validate_app_token(slack_bot_creation_request.app_token)
-    validate_user_token(slack_bot_creation_request.user_token)
+    _validate_bot_tokens(
+        user,
+        slack_bot_creation_request,
+        fetch_slack_bot_or_none(db_session=db_session, slack_bot_id=slack_bot_id),
+    )
     slack_bot_model = update_slack_bot(
         db_session=db_session,
         slack_bot_id=slack_bot_id,
