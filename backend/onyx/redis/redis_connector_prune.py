@@ -1,4 +1,5 @@
 import time
+from collections.abc import Callable
 from datetime import datetime
 from typing import cast
 from uuid import uuid4
@@ -72,6 +73,14 @@ class RedisConnectorPrune:
     # Number of documents whose cleanup still failed after its last retry.
     FAILED_DOCS_PREFIX = PREFIX + "_failed_docs"
 
+    # Set when a pause or cancel stops the running prune. Its fan-out and its
+    # queued cleanup tasks stop, and the monitor records it CANCELED. Unlike
+    # the stop fence, a resume does not clear it.
+    STOP_PREFIX = PREFIX + "_stop"
+
+    # Checked once per this many documents while the fan-out enqueues them.
+    STOP_CHECK_INTERVAL = 100
+
     def __init__(self, tenant_id: str, id: int, redis: TenantRedisClient) -> None:
         self.tenant_id: str = tenant_id
         self.id = id
@@ -89,6 +98,7 @@ class RedisConnectorPrune:
         self.failure_backoff_key = f"{self.FAILURE_BACKOFF_PREFIX}_{id}"
         self.generator_failed_key = f"{self.GENERATOR_FAILED_PREFIX}_{id}"
         self.failed_docs_key = f"{self.FAILED_DOCS_PREFIX}_{id}"
+        self.stop_key = f"{self.STOP_PREFIX}_{id}"
 
     def taskset_clear(self) -> None:
         self.redis.delete(self.taskset_key)
@@ -98,6 +108,7 @@ class RedisConnectorPrune:
         self.redis.delete(self.generator_complete_key)
         self.redis.delete(self.generator_failed_key)
         self.redis.delete(self.failed_docs_key)
+        self.redis.delete(self.stop_key)
 
     def get_remaining(self) -> int:
         # todo: move into fence
@@ -174,6 +185,15 @@ class RedisConnectorPrune:
     def generator_failed(self) -> bool:
         return bool(self.redis.exists(self.generator_failed_key))
 
+    def set_stop(self) -> None:
+        """Stops the running prune: no more cleanup tasks are enqueued, the
+        queued ones skip their document, and the prune ends CANCELED."""
+        self.redis.set(self.stop_key, 1, ex=self.FENCE_TTL)
+
+    @property
+    def stop_requested(self) -> bool:
+        return bool(self.redis.exists(self.stop_key))
+
     def increment_failed_docs(self) -> None:
         self.redis.incr(self.failed_docs_key)
         self.redis.expire(self.failed_docs_key, self.FENCE_TTL)
@@ -209,7 +229,12 @@ class RedisConnectorPrune:
         celery_app: Celery,
         db_session: Session,
         lock: RedisLock | None,
+        payload_id: str | None = None,
+        should_stop: Callable[[], bool] | None = None,
     ) -> int | None:
+        """Enqueues a cleanup task per document. ``should_stop`` is checked
+        every ``STOP_CHECK_INTERVAL`` documents; when it returns True, the
+        fan-out ends early. Returns the number of tasks enqueued."""
         last_lock_time = time.monotonic()
 
         async_results = []
@@ -220,7 +245,14 @@ class RedisConnectorPrune:
         if not cc_pair:
             return None
 
-        for doc_id in documents_to_prune:
+        for index, doc_id in enumerate(documents_to_prune):
+            if (
+                should_stop is not None
+                and index % self.STOP_CHECK_INTERVAL == 0
+                and should_stop()
+            ):
+                break
+
             current_time = time.monotonic()
             if lock and current_time - last_lock_time >= (
                 CELERY_GENERIC_BEAT_LOCK_TIMEOUT / 4
@@ -247,6 +279,7 @@ class RedisConnectorPrune:
                     "credential_id": cc_pair.credential_id,
                     "tenant_id": self.tenant_id,
                     "prune_cc_pair_id": cc_pair.id,
+                    "prune_payload_id": payload_id,
                 },
                 queue=OnyxCeleryQueues.CONNECTOR_DELETION,
                 task_id=custom_task_id,
@@ -265,6 +298,7 @@ class RedisConnectorPrune:
         self.redis.delete(self.generator_complete_key)
         self.redis.delete(self.generator_failed_key)
         self.redis.delete(self.failed_docs_key)
+        self.redis.delete(self.stop_key)
         self.redis.delete(self.taskset_key)
         self.redis.delete(self.fence_key)
 
@@ -299,4 +333,7 @@ class RedisConnectorPrune:
             r.delete(key)
 
         for key in r.scan_iter(RedisConnectorPrune.FAILED_DOCS_PREFIX + "*"):
+            r.delete(key)
+
+        for key in r.scan_iter(RedisConnectorPrune.STOP_PREFIX + "*"):
             r.delete(key)

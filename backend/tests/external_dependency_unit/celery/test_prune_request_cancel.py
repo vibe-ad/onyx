@@ -1,7 +1,7 @@
 """An admin sees a pair's pending prune requests and can cancel them. The
 cancel drops a queued prune with a CANCELED sync record, keeps the full
 re-index of a prune-after-reindex request, and refuses when nothing is
-pending."""
+pending. test_prune_stop covers a started prune."""
 
 from collections.abc import Generator
 from datetime import datetime, timezone
@@ -118,25 +118,6 @@ def test_cancel_drops_the_requests_and_a_queued_prune(
     assert record is not None
     assert record.sync_status == SyncStatus.CANCELED
     client_app.control.revoke.assert_called_once_with(_PRUNE_TASK_ID)
-
-
-def test_cancel_leaves_a_started_prune_running(
-    db_session: Session,
-    cc_pair: ConnectorCredentialPair,
-    admin: User,
-    client_app: MagicMock,
-) -> None:
-    request_prune__no_commit(db_session, cc_pair.id)
-    db_session.commit()
-    redis_connector = _set_prune_fence(cc_pair, started=True)
-
-    response = cancel_cc_pair_prune(cc_pair.id, user=admin, db_session=db_session)
-
-    assert "not stopped" in (response.message or "")
-    db_session.refresh(cc_pair)
-    assert cc_pair.prune_requested_at is None
-    assert redis_connector.prune.fenced
-    client_app.control.revoke.assert_not_called()
 
 
 def test_cancel_refuses_when_nothing_is_pending(

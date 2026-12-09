@@ -40,7 +40,11 @@ from onyx.db.cc_pair_runs import (
     resolve_matching_runs__no_commit,
 )
 from onyx.db.cc_pair_runs_models import CCPairRunFilter
-from onyx.db.connector import fetch_connector_by_id, set_connector_check_frequency
+from onyx.db.connector import (
+    clear_prune_request__no_commit,
+    fetch_connector_by_id,
+    set_connector_check_frequency,
+)
 from onyx.db.connector_credential_pair import (
     CCPairAccessLevel,
     add_credential_to_connector,
@@ -819,6 +823,49 @@ def get_cc_pair_hierarchy_breakdown(
     return build_cc_pair_hierarchy_breakdown(db_session, cc_pair)
 
 
+def _stop_prune__no_commit(
+    db_session: Session, redis_connector: RedisConnector
+) -> tuple[bool, list[str]]:
+    """Stops the pair's prune. A queued one is dropped here, under the row
+    lock its generator takes to mark the start, with a canceled sync record.
+    A started one gets the prune stop signal: its fan-out and queued cleanup
+    tasks stop, and the monitor records it CANCELED. Returns whether a prune
+    was stopped, and the task ids to revoke after the commit."""
+    prune_payload = redis_connector.prune.payload
+    if prune_payload is None:
+        return False, []
+    if prune_payload.started is not None:
+        redis_connector.prune.set_stop()
+        logger.info(
+            "Stopping the running prune: cc_pair=%s payload_id=%s",
+            redis_connector.cc_pair_id,
+            prune_payload.id,
+        )
+        return True, []
+    reset_prune_and_cancel_sync_record(redis_connector, db_session)
+    return True, (
+        [prune_payload.celery_task_id] if prune_payload.celery_task_id else []
+    )
+
+
+def _stop_prune_for_pause__no_commit(
+    db_session: Session, redis_connector: RedisConnector
+) -> list[str]:
+    """A pause stops the pair's prune and clears its prune request, so a
+    resume does not start the prune again."""
+    cleared_request_at = clear_prune_request__no_commit(
+        db_session, redis_connector.cc_pair_id
+    )
+    if cleared_request_at is not None:
+        logger.info(
+            "Pause cleared the pending prune request: cc_pair=%s prune_requested_at=%s",
+            redis_connector.cc_pair_id,
+            cleared_request_at,
+        )
+    _, task_ids = _stop_prune__no_commit(db_session, redis_connector)
+    return task_ids
+
+
 @router.put("/admin/cc-pair/{cc_pair_id}/status", tags=PUBLIC_API_TAGS)
 def update_cc_pair_status(
     cc_pair_id: int,
@@ -928,17 +975,10 @@ def update_cc_pair_status(
         status=status_update_request.status,
     )
 
-    # A started prune exits on the stop signal. A queued one is dropped here,
-    # under the row lock its generator takes to mark the start. The drop
-    # commits the status with the canceled sync record.
-    if (
-        status_update_request.status == ConnectorCredentialPairStatus.PAUSED
-        and (prune_payload := redis_connector.prune.payload)
-        and prune_payload.started is None
-    ):
-        if prune_payload.celery_task_id:
-            task_ids_to_revoke.append(prune_payload.celery_task_id)
-        reset_prune_and_cancel_sync_record(redis_connector, db_session)
+    if status_update_request.status == ConnectorCredentialPairStatus.PAUSED:
+        task_ids_to_revoke.extend(
+            _stop_prune_for_pause__no_commit(db_session, redis_connector)
+        )
 
     db_session.commit()
 
@@ -1207,8 +1247,9 @@ def cancel_cc_pair_prune(
     db_session: Session = Depends(get_session),
 ) -> StatusResponse[int]:
     """Cancels the pair's pending prune and prune-after-reindex requests, and
-    drops a prune that is queued but has not started. The full re-index of a
-    prune-after-reindex request stays requested."""
+    stops its prune: a queued one is dropped, and a running one stops
+    deleting. The full re-index of a prune-after-reindex request stays
+    requested."""
     tenant_id = get_current_tenant_id()
     cc_pair = get_connector_credential_pair_from_id_for_user(
         cc_pair_id=cc_pair_id,
@@ -1225,35 +1266,23 @@ def cancel_cc_pair_prune(
     # Under the row lock the generator takes to mark the start, as for pause.
     dropped = drop_pending_prune_requests__no_commit(db_session, cc_pair_id)
     redis_connector = RedisConnector(tenant_id, cc_pair_id)
-    prune_payload = redis_connector.prune.payload
-    task_id_to_revoke: str | None = None
-    queued_prune_dropped = False
-    if prune_payload is not None and prune_payload.started is None:
-        task_id_to_revoke = prune_payload.celery_task_id
-        reset_prune_and_cancel_sync_record(redis_connector, db_session)
-        queued_prune_dropped = True
+    prune_stopped, task_ids_to_revoke = _stop_prune__no_commit(
+        db_session, redis_connector
+    )
     db_session.commit()
 
-    if task_id_to_revoke:
-        client_app.control.revoke(task_id_to_revoke)
+    for task_id in task_ids_to_revoke:
+        client_app.control.revoke(task_id)
 
-    prune_running = prune_payload is not None and prune_payload.started is not None
-    if not dropped.any and not queued_prune_dropped:
-        raise OnyxError(
-            OnyxErrorCode.INVALID_INPUT,
-            (
-                "No prune is pending. A running prune is not stopped."
-                if prune_running
-                else "No prune is pending."
-            ),
-        )
+    if not dropped.any and not prune_stopped:
+        raise OnyxError(OnyxErrorCode.INVALID_INPUT, "No prune is pending.")
 
     logger.info(
-        "Prune canceled: cc_pair=%s prune_requested_at=%s prune_after_reindex_requested_at=%s queued_prune_dropped=%s",
+        "Prune canceled: cc_pair=%s prune_requested_at=%s prune_after_reindex_requested_at=%s prune_stopped=%s",
         cc_pair_id,
         dropped.prune_requested_at,
         dropped.prune_after_reindex_requested_at,
-        queued_prune_dropped,
+        prune_stopped,
     )
     emit_audit_event(
         AuditAction.CC_PAIR_UPDATE,
@@ -1263,15 +1292,7 @@ def cancel_cc_pair_prune(
         resource_id=cc_pair_id,
         extra={"prune": "canceled"},
     )
-    return StatusResponse(
-        success=True,
-        message=(
-            "Pending prune canceled. A running prune is not stopped."
-            if prune_running
-            else "Pending prune canceled."
-        ),
-        data=cc_pair_id,
-    )
+    return StatusResponse(success=True, message="Prune canceled.", data=cc_pair_id)
 
 
 @router.get("/admin/cc-pair/{cc_pair_id}/get-docs-sync-status")

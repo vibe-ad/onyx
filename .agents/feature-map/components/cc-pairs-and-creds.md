@@ -224,10 +224,14 @@ status page reads the same builders across every pair the caller can read
    let an operator delete a pair, which needs edit access.
 7. `pause-stops-background-work` **A pause must cancel work, not only change the
    column.** `backend/onyx/server/documents/cc_pair.py:update_cc_pair_status` sets the stop fence, cancels open attempts
-   and queued syncs, and drops a queued prune under the row lock. A status write
-   that skips these leaves a running task unaware. A started prune and a running
-   doc permission sync stop on the fence. A running group sync finishes, because
-   a stopped one would remove group memberships after resume.
+   and queued syncs, drops a queued prune under the row lock, and clears the
+   pair's prune request. A status write that skips these leaves a running task
+   unaware. A started prune gets the prune stop signal
+   (`backend/onyx/redis/redis_connector_prune.py:RedisConnectorPrune.set_stop`):
+   it enqueues no more cleanup tasks, the queued ones skip their document, and
+   it ends CANCELED. A resume clears the fence but not that signal. A running
+   doc permission sync stops on the fence. A running group sync finishes,
+   because a stopped one would remove group memberships after resume.
 8. `credential-reads-masked` **No API response returns a secret unmasked by
    default.** `MASK_CREDENTIAL_PREFIX` defaults to true. The credential
    routes, the pair detail and the connector status also mask each credential

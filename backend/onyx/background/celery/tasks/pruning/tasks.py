@@ -165,9 +165,25 @@ def _get_fence_validation_block_expiration() -> int:
 
 
 class PruneCallback(IndexingCallbackBase):
+    def should_stop(self) -> bool:
+        return super().should_stop() or self.redis_connector.prune.stop_requested
+
     def progress(self, tag: str, amount: int) -> None:
         self.redis_connector.prune.set_active()
         super().progress(tag, amount)
+
+
+def _prune_stop_signaled(redis_connector: RedisConnector) -> bool:
+    """A pause (stop fence) or a cancel (prune stop) asks the prune to stop."""
+    return redis_connector.stop.fenced or redis_connector.prune.stop_requested
+
+
+def _stop_fan_out(redis_connector: RedisConnector) -> bool:
+    if not _prune_stop_signaled(redis_connector):
+        return False
+    # Queued cleanup tasks and the monitor read this marker.
+    redis_connector.prune.set_stop()
+    return True
 
 
 def _resolve_and_update_document_parents(
@@ -235,6 +251,53 @@ def _get_live_hierarchy_node_ids(
     )
 
 
+def _prune_hierarchy_nodes(
+    *,
+    db_session: Session,
+    redis_client: TenantRedisClient,
+    source: DocumentSource,
+    extraction_result: SlimConnectorExtractionResult,
+    upserted_nodes: list[DBHierarchyNode],
+    cc_pair_id: int,
+    connector_id: int,
+    credential_id: int,
+) -> None:
+    """Drops the pair's hierarchy node entries the listing no longer has, and
+    the nodes no pair owns any more."""
+    live_node_ids = _get_live_hierarchy_node_ids(
+        db_session=db_session,
+        source=source,
+        extraction_result=extraction_result,
+        yielded_node_ids={n.id for n in upserted_nodes},
+    )
+    stale_removed = remove_stale_hierarchy_node_cc_pair_entries(
+        db_session=db_session,
+        connector_id=connector_id,
+        credential_id=credential_id,
+        live_hierarchy_node_ids=live_node_ids,
+        commit=True,
+    )
+    deleted_raw_ids, reparented_nodes = cleanup_unowned_hierarchy_nodes(
+        db_session=db_session,
+        source=source,
+        commit=True,
+    )
+    if deleted_raw_ids:
+        evict_hierarchy_nodes_from_cache(redis_client, source, deleted_raw_ids)
+    if reparented_nodes:
+        reparented_cache_entries = [
+            HierarchyNodeCacheEntry.from_db_model(node) for node in reparented_nodes
+        ]
+        cache_hierarchy_nodes_batch(redis_client, source, reparented_cache_entries)
+    if stale_removed or deleted_raw_ids or reparented_nodes:
+        task_logger.info(
+            f"Hierarchy node pruning: cc_pair={cc_pair_id} "
+            f"stale_entries_removed={stale_removed} "
+            f"nodes_deleted={len(deleted_raw_ids)} "
+            f"nodes_reparented={len(reparented_nodes)}"
+        )
+
+
 """Jobs / utils for kicking off pruning tasks."""
 
 # A prune dispatched for a pair in one of these states exits without running.
@@ -256,6 +319,29 @@ def reset_prune_and_cancel_sync_record(
         sync_type=SyncType.PRUNING,
     )
     redis_connector.prune.reset()
+
+
+def _cancel_prune_if_stopping(
+    redis_connector: RedisConnector, db_session: Session, payload_id: str | None
+) -> bool:
+    """The last check before a prune deletes anything: the stop signals were
+    read only between listing batches, and the pair may be paused by now.
+    Cancels the prune and returns True when it must stop."""
+    cc_pair = get_connector_credential_pair_from_id(
+        db_session=db_session, cc_pair_id=redis_connector.cc_pair_id
+    )
+    if (
+        not _prune_stop_signaled(redis_connector)
+        and cc_pair is not None
+        and cc_pair.status not in CC_PAIR_STATUSES_BLOCKING_PRUNE
+    ):
+        return False
+    task_logger.info(
+        f"Pruning canceled before deleting: cc_pair={redis_connector.cc_pair_id} "
+        f"payload_id={payload_id} status={cc_pair.status if cc_pair else None}"
+    )
+    reset_prune_and_cancel_sync_record(redis_connector, db_session)
+    return True
 
 
 def _is_pruning_due(cc_pair: ConnectorCredentialPair) -> bool:
@@ -810,6 +896,9 @@ def connector_pruning_generator_task(
             )
             db_session.commit()
 
+            if _cancel_prune_if_stopping(redis_connector, db_session, payload_id):
+                return None
+
             diff_start = time.monotonic()
             try:
                 # generate list of docs to remove (no longer in the source)
@@ -828,7 +917,12 @@ def connector_pruning_generator_task(
                     f"RedisConnector.prune.generate_tasks starting. cc_pair={cc_pair_id}"
                 )
                 tasks_generated = redis_connector.prune.generate_tasks(
-                    set(doc_ids_to_remove), self.app, db_session, None
+                    set(doc_ids_to_remove),
+                    self.app,
+                    db_session,
+                    None,
+                    payload_id=payload_id,
+                    should_stop=lambda: _stop_fan_out(redis_connector),
                 )
                 if tasks_generated is None:
                     return None
@@ -843,42 +937,24 @@ def connector_pruning_generator_task(
 
             redis_connector.prune.generator_complete = tasks_generated
 
-            # --- Hierarchy node pruning ---
-            live_node_ids = _get_live_hierarchy_node_ids(
+            # A stopped prune deletes nothing more.
+            if redis_connector.prune.stop_requested:
+                task_logger.info(
+                    f"Pruning stopped during the fan-out: cc_pair={cc_pair_id} "
+                    f"payload_id={payload_id} tasks_generated={tasks_generated}"
+                )
+                return None
+
+            _prune_hierarchy_nodes(
                 db_session=db_session,
+                redis_client=redis_client,
                 source=source,
                 extraction_result=extraction_result,
-                yielded_node_ids={n.id for n in upserted_nodes},
-            )
-            stale_removed = remove_stale_hierarchy_node_cc_pair_entries(
-                db_session=db_session,
+                upserted_nodes=upserted_nodes,
+                cc_pair_id=cc_pair_id,
                 connector_id=connector_id,
                 credential_id=credential_id,
-                live_hierarchy_node_ids=live_node_ids,
-                commit=True,
             )
-            deleted_raw_ids, reparented_nodes = cleanup_unowned_hierarchy_nodes(
-                db_session=db_session,
-                source=source,
-                commit=True,
-            )
-            if deleted_raw_ids:
-                evict_hierarchy_nodes_from_cache(redis_client, source, deleted_raw_ids)
-            if reparented_nodes:
-                reparented_cache_entries = [
-                    HierarchyNodeCacheEntry.from_db_model(node)
-                    for node in reparented_nodes
-                ]
-                cache_hierarchy_nodes_batch(
-                    redis_client, source, reparented_cache_entries
-                )
-            if stale_removed or deleted_raw_ids or reparented_nodes:
-                task_logger.info(
-                    f"Hierarchy node pruning: cc_pair={cc_pair_id} "
-                    f"stale_entries_removed={stale_removed} "
-                    f"nodes_deleted={len(deleted_raw_ids)} "
-                    f"nodes_reparented={len(reparented_nodes)}"
-                )
     except Exception as e:
         task_logger.exception(
             f"Pruning exceptioned: cc_pair={cc_pair_id} connector={connector_id} payload_id={payload_id}"
@@ -966,11 +1042,22 @@ def monitor_ccpair_pruning_taskset(
     # A generator that threw after fan-out still drains its tasks; record FAILED
     # so the prune retries after the backoff instead of advancing last_pruned.
     failed = redis_connector.prune.generator_failed
+    # A pause or cancel stopped it; its queued tasks skipped their documents.
+    stopped = redis_connector.prune.stop_requested
     # Read before any commit, so a Redis error here leaves nothing half done.
     failed_docs = redis_connector.prune.failed_docs
+    sync_status = SyncStatus.SUCCESS
     if failed:
+        sync_status = SyncStatus.FAILED
         task_logger.warning(
             f"Connector pruning failed after fan-out: cc_pair={cc_pair_id} num_pruned={initial}"
+        )
+    elif stopped:
+        sync_status = SyncStatus.CANCELED
+        # Keeps a scheduled prune from starting again on the next beat.
+        redis_connector.prune.set_failure_backoff()
+        task_logger.info(
+            f"Connector pruning stopped: cc_pair={cc_pair_id} tasks_generated={initial}"
         )
     else:
         payload = redis_connector.prune.payload
@@ -988,7 +1075,7 @@ def monitor_ccpair_pruning_taskset(
         db_session=db_session,
         entity_id=cc_pair_id,
         sync_type=SyncType.PRUNING,
-        sync_status=SyncStatus.FAILED if failed else SyncStatus.SUCCESS,
+        sync_status=sync_status,
         num_docs_synced=initial,
         num_docs_failed=failed_docs,
     )

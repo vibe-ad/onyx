@@ -100,6 +100,28 @@ def _clear_port_orphan_candidate_for_live_doc(
     )
 
 
+def _stopped_prune_skip_reason(
+    tenant_id: str, prune_cc_pair_id: int, prune_payload_id: str
+) -> str | None:
+    """Why a prune's cleanup task must leave its document, or None to go on.
+    A Redis error skips too: the next prune lists the document again."""
+    try:
+        redis_connector = RedisConnector(tenant_id, prune_cc_pair_id)
+        if redis_connector.stop.fenced:
+            return "the connector is stopping"
+        if redis_connector.prune.stop_requested:
+            return "the prune was stopped"
+        payload = redis_connector.prune.payload
+        if payload is None or payload.id != prune_payload_id:
+            return "the prune is no longer running"
+    except Exception:
+        task_logger.exception(
+            f"Could not read the prune state: cc_pair={prune_cc_pair_id}"
+        )
+        return "the prune state could not be read"
+    return None
+
+
 @shared_task(  # ty: ignore[invalid-argument-type]
     name=OnyxCeleryTask.DOCUMENT_BY_CC_PAIR_CLEANUP_TASK,
     soft_time_limit=LIGHT_SOFT_TIME_LIMIT,
@@ -114,13 +136,28 @@ def document_by_cc_pair_cleanup_task(
     credential_id: int,
     tenant_id: str,
     prune_cc_pair_id: int | None = None,
+    prune_payload_id: str | None = None,
 ) -> bool:
     """Remove one document relationship and reconcile its index metadata.
 
     Retained documents commit the relationship removal first. The stale
     watermark then makes failed or concurrent index writes retry safely.
+
+    A prune's task (``prune_payload_id`` set) skips its document once the
+    prune is stopped or replaced. Tasks queued without it run as before.
     """
     task_logger.debug(f"Task start: doc={document_id}")
+
+    if prune_cc_pair_id is not None and prune_payload_id is not None:
+        skip_reason = _stopped_prune_skip_reason(
+            tenant_id, prune_cc_pair_id, prune_payload_id
+        )
+        if skip_reason is not None:
+            task_logger.info(
+                f"document_by_cc_pair_cleanup_task skipped, {skip_reason}: "
+                f"doc={document_id} cc_pair={prune_cc_pair_id} payload_id={prune_payload_id}"
+            )
+            return False
 
     start = time.monotonic()
 

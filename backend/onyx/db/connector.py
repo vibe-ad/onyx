@@ -416,6 +416,25 @@ def mark_ccpair_as_pruned(
     db_session.commit()
 
 
+def clear_prune_request__no_commit(
+    db_session: Session, cc_pair_id: int
+) -> datetime | None:
+    """Clears the pair's pending prune request. Returns the cleared request
+    time, or None when none was pending."""
+    requested_at = db_session.scalar(
+        select(ConnectorCredentialPair.prune_requested_at).where(
+            ConnectorCredentialPair.id == cc_pair_id
+        )
+    )
+    if requested_at is not None:
+        db_session.execute(
+            update(ConnectorCredentialPair)
+            .where(ConnectorCredentialPair.id == cc_pair_id)
+            .values(prune_requested_at=None)
+        )
+    return requested_at
+
+
 def mark_cc_pair_as_hierarchy_fetched(db_session: Session, cc_pair_id: int) -> None:
     stmt = select(ConnectorCredentialPair).where(
         ConnectorCredentialPair.id == cc_pair_id
