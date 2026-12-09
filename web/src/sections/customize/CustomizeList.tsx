@@ -21,7 +21,12 @@ import {
   SvgSettings,
   SvgXCircle,
 } from "@opal/icons";
-import { NavLink, useNavigation, useSearchParams } from "@opal/navigation";
+import {
+  NavLink,
+  useNavigation,
+  usePathname,
+  useSearchParams,
+} from "@opal/navigation";
 import { customizeTabHref, type CustomizeTab } from "@/lib/customize/paths";
 import { customizeListQueries } from "@/sections/customize/useListCrumb";
 import {
@@ -35,10 +40,33 @@ import type { IconFunctionComponent, RichNodes, RichStr } from "@opal/types";
 import CustomizeLayout from "@/sections/customize/CustomizeLayout";
 import MoreMenu from "@/sections/customize/MoreMenu";
 
-/** The search of a catalog page; a link can open it with `?q=`. */
-export function useCatalogQuery() {
-  const initial = useSearchParams().get("q") ?? "";
-  return useState(initial);
+/** The search of a catalog page, kept in `?q=` so a link opens it, the list
+ * crumb returns to it, and a link without it opens the list fresh. */
+export function useCatalogQuery(): [string, (query: string) => void] {
+  const navigation = useNavigation();
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const urlQuery = searchParams.get("q") ?? "";
+  // The input's text, which the URL follows. The page stays mounted under
+  // its subpages, so a return to the list takes the search from the URL.
+  const [query, setLocalQuery] = useState(urlQuery);
+  const [shownPath, setShownPath] = useState(pathname);
+  if (pathname !== shownPath) {
+    setShownPath(pathname);
+    setLocalQuery(urlQuery);
+  }
+  function setQuery(next: string) {
+    setLocalQuery(next);
+    const params = new URLSearchParams(searchParams);
+    if (next.trim()) params.set("q", next);
+    else params.delete("q");
+    navigation.go(`?${params}`, {
+      replace: true,
+      scroll: false,
+      shallow: true,
+    });
+  }
+  return [query, setQuery];
 }
 
 /** The Required badge of a card or a detail page's header. */
@@ -454,7 +482,7 @@ export function CustomizeCatalog({
   );
   const listQuery = new URLSearchParams(
     [...searchParams].filter(
-      ([name]) => name === "filter" || name === "expanded"
+      ([name]) => name === "filter" || name === "expanded" || name === "q"
     )
   ).toString();
   useEffect(() => {
@@ -502,9 +530,14 @@ export function CustomizeCatalog({
             gap={0.5}
           >
             {(["discover", "mine"] as const).map((option) => {
+              // The search stays; Show all starts closed.
+              const params = new URLSearchParams();
+              if (option === "mine") params.set("filter", "mine");
+              const q = searchParams.get("q");
+              if (q) params.set("q", q);
               const link = navigation.linkTo(
-                option === "mine"
-                  ? `${customizeTabHref(tab)}?filter=mine`
+                params.size > 0
+                  ? `${customizeTabHref(tab)}?${params}`
                   : customizeTabHref(tab),
                 { scroll: false, shallow: true }
               );

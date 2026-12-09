@@ -100,7 +100,8 @@ Group or user restriction needs EE.
   for the Organization library and what others shared with the user, then
   one section per company marketplace by name, From your plugins, From Onyx),
   each with its first 8 cards and an in-place Show all (`?expanded=`, the
-  opened section ids). The list keeps its query in
+  opened section ids); the search is `?q=` (`sections/customize/CustomizeList.tsx:useCatalogQuery`).
+  The list keeps its query in
   `sections/customize/useListCrumb.ts:customizeListQueries`, so a subpage's list crumb
   (`sections/customize/useListCrumb.ts`) returns to the list as the user left
   it; the sidebar and tab links open it fresh. A card has the icon,
@@ -114,8 +115,9 @@ Group or user restriction needs EE.
   Detail pages take their Required badge (`useRequiredBadge`) and their
   Install or Uninstall from the same state. The admin Skills, Plugins and Integrations
   pages use the same header (`sections/customize/CustomizeLayout.tsx`) and
-  filter their table by source in the table bar
-  (`sections/customize/AdminTable.tsx:AdminSourceFilter`). The Plugins
+  filter their table in the table bar
+  (`sections/customize/AdminTable.tsx:AdminSourceFilter`): Skills and Plugins
+  by source, Integrations by type. The Plugins
   catalog takes each plugin of `lib/plugins/directory.ts:memberPluginEntries`
   that `lib/customize/skills.ts:catalogShows` keeps (the user can act on it,
   or owns it), by `lib/customize/skills.ts:skillSection`; its
@@ -193,7 +195,7 @@ Group or user restriction needs EE.
   except the member's own and one the member turned on. The integration page's status line (`IntegrationStatus`) says
   "Installed for you" or "Installed for your organization" in green; the
   Overview's Sign-in fact (`AccessMode`) names Shared or Personal access, with
-  a tooltip. A row has no menu; the page's "..." menu
+  a tooltip. An installed card's "..." menu has Uninstall; the page's "..." menu
   (`IntegrationMenu`) holds Disconnect for a Required or admin-turned-off one,
   and Share and Publish for a private one. Install turns the integration on and, when it
   needs the user's account, signs in through `useIntegrationConnect`
@@ -210,7 +212,10 @@ Group or user restriction needs EE.
   and, when the integration needs a sign-in, signs in from the card in the
   same click (`sections/customize/IntegrationAccessControls.tsx:IntegrationCardControl`,
   through `useIntegrationConnect`); a preset card opens the add form at that preset. Onyx suggests no public MCP
-  servers. No access, Turned off and not-set-up integrations are not shown. The header has a gear to `/admin/integrations`
+  servers. One the member cannot act on (no access, turned off, or waiting
+  for setup) is not shown, except the member's own and one the member turned
+  on; one that waits for setup shows to a user who can set it up, with Needs
+  setup and a link to its admin page. The header has a gear to `/admin/integrations`
   for that user. Each logo comes from `sections/integrations/integrationLogo.ts`
   (preset, then server host, then a brand word in the name, else the kind's
   icon), also on the admin list and detail page.

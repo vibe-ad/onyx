@@ -274,7 +274,7 @@ test("a member sees a company marketplace with no actions", async () => {
   await screen.findByRole("table", { name: "Marketplaces" });
   expect(
     screen.queryByRole("button", {
-      name: "Actions for acme/plugins (personal)",
+      name: "Actions for acme/plugins",
     })
   ).not.toBeInTheDocument();
 });
@@ -297,7 +297,7 @@ test("a failed marketplace the user cannot manage shows its reason in the table"
   const table = await screen.findByRole("table", { name: "Marketplaces" });
   expect(within(table).getByText(error)).toBeInTheDocument();
   expect(
-    screen.queryByText("The last sync of acme/plugins (personal) failed")
+    screen.queryByText("The last sync of acme/plugins failed")
   ).not.toBeInTheDocument();
 });
 

@@ -6,7 +6,7 @@ import { customizeTabHref, type CustomizeTab } from "@/lib/customize/paths";
 import type { SettingsTrailItem } from "@opal/layouts";
 
 /** The query of each tab's list view as the user last left it (`filter`,
- * `expanded`), which the list sets and a subpage's list crumb returns to.
+ * `expanded`, `q`), which the list sets and a subpage's list crumb returns to.
  * Empty after a page load. */
 export const customizeListQueries = new Map<CustomizeTab, string>();
 

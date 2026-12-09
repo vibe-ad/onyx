@@ -498,6 +498,35 @@ describe("the list crumb returns to the list as the user left it", () => {
     );
   });
 
+  test("with the search", async () => {
+    open(sharedSkills(2));
+    await user().type(await screen.findByRole("searchbox"), "shared-01");
+    expect(window.location.search).toBe("?q=shared-01");
+    cleanup();
+
+    open(sharedSkills(2), { path: "/app/customize/skills/shared-1" });
+    await screen.findByRole("heading", { name: "shared-01" });
+    expect(listCrumb()).toHaveAttribute(
+      "href",
+      "/app/customize/skills?q=shared-01"
+    );
+  });
+
+  test("and a link without the search opens it fresh, though the page stayed mounted", async () => {
+    const { rerender } = open(sharedSkills(2));
+    await user().type(await screen.findByRole("searchbox"), "shared-01");
+    expect(screen.queryByText("shared-00")).not.toBeInTheDocument();
+
+    window.history.pushState(null, "", "/app/customize/skills/shared-1");
+    rerender(<CustomizeSkillsPage />);
+    await screen.findByRole("heading", { name: "shared-01" });
+    window.history.pushState(null, "", "/app/customize/skills");
+    rerender(<CustomizeSkillsPage />);
+
+    expect(await screen.findByRole("searchbox")).toHaveValue("");
+    expect(screen.getByText("shared-00")).toBeInTheDocument();
+  });
+
   test("while the sidebar opens the tab fresh", async () => {
     open(sharedSkills(9), {
       path: "/app/customize/skills?expanded=organization",

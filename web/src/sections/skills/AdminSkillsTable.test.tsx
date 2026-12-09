@@ -237,6 +237,46 @@ test("the source filter lists the library, the uploads, then each marketplace by
   ).not.toBeInTheDocument();
 });
 
+test("a picked source that empties is dropped, and does not come back with its items", async () => {
+  const user = setupUser();
+  const company = customFixture({
+    id: "company",
+    name: "company-skill",
+    marketplace: githubMarketplace(),
+  });
+  const upload = customFixture({ id: "upload", name: "upload-skill" });
+  function Table({ skills }: { skills: CustomSkill[] }) {
+    return (
+      <AdminSkillsTable
+        skills={skills}
+        searchText={(skill) => skill.name}
+        search={{ value: "", onChange: jest.fn(), placeholder: "Search" }}
+        enablement={{ isPending: () => false, enabledOf: () => true }}
+        noun="skill"
+        onOpen={jest.fn()}
+        onShare={jest.fn()}
+        emptyState={() => null}
+      />
+    );
+  }
+  const { rerender } = render(<Table skills={[company, upload]} />);
+  await user.click(screen.getByRole("combobox", { name: "Filter by source" }));
+  await user.click(screen.getByRole("option", { name: "acme/plugins" }));
+  expect(
+    screen.queryByRole("row", { name: "Open upload-skill" })
+  ).not.toBeInTheDocument();
+
+  rerender(<Table skills={[upload]} />);
+  rerender(<Table skills={[company, upload]} />);
+
+  expect(
+    screen.getByRole("row", { name: "Open upload-skill" })
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("row", { name: "Open company-skill" })
+  ).toBeInTheDocument();
+});
+
 test("the search matches each word anywhere in a row's search text", async () => {
   const user = setupUser();
   function Searchable() {

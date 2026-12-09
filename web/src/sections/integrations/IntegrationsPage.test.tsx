@@ -370,11 +370,12 @@ test("lists the servers that organization plugins need", async () => {
   const user = setupUser({ pointerEventsCheck: PointerEventsCheckLevel.Never });
 
   // The Requested servers replace the table, with the same search bar.
-  await user.click(
-    await screen.findByRole("button", {
-      name: `${copy.requested.title} (1)`,
-    })
-  );
+  const requested = await screen.findByRole("button", {
+    name: `${copy.requested.title} (1)`,
+  });
+  expect(requested).toHaveAttribute("aria-pressed", "false");
+  await user.click(requested);
+  expect(requested).toHaveAttribute("aria-pressed", "true");
   expect(screen.queryByText("Linear")).not.toBeInTheDocument();
   expect(screen.getByRole("searchbox", { name: copy.search })).toBeVisible();
   // The row opens the add form; its menu offers the same.

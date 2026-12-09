@@ -186,6 +186,7 @@ export default function IntegrationsPage() {
           {(hasRequested || showRequested) && (
             <Button
               prominence={showRequested ? "primary" : "secondary"}
+              aria-pressed={showRequested}
               onClick={() => {
                 setShowRequested((open) => !open);
                 setSelectedIds(new Set());

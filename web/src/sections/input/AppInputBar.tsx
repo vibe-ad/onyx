@@ -349,24 +349,6 @@ const AppInputBar = React.memo(function AppInputBar({
     },
     [insertMentionTile]
   );
-  // A link's content fills the composer once it takes input and the `@`
-  // menu offers each skill it picks, with the caret at its end. Text the
-  // user typed first stays, and the link fills nothing.
-  const seededContent = useRef<string | null>(null);
-  useEffect(() => {
-    const key = initialContent && JSON.stringify(initialContent);
-    if (disabled || !initialContent || seededContent.current === key) return;
-    if (message) {
-      seededContent.current = key;
-      return;
-    }
-    const offered = initialContent.mentions.every((mention) =>
-      chatSkills.entries.skills.some((skill) => skill.name === mention.name)
-    );
-    if (!offered) return;
-    seededContent.current = key;
-    setMessage(initialContent.message, initialContent.mentions);
-  }, [disabled, initialContent, message, chatSkills.entries, setMessage]);
   const mentionPicker = useEntryPicker({
     trigger: MENTION_TRIGGER,
     entries: mentionEntries,
@@ -508,6 +490,40 @@ const AppInputBar = React.memo(function AppInputBar({
     clearMessage();
     setCurrentMessageFiles([]);
   }, [editorScope, clearMessage, setCurrentMessageFiles]);
+
+  // A link's content fills the composer once it takes input and the `@`
+  // menu offers each skill it picks, with the caret at its end. It runs
+  // after the scope reset above, so a composer that stays mounted fills
+  // for the new chat. Text the user typed while it waited stays, and the
+  // link fills nothing.
+  const seededContent = useRef<string | null>(null);
+  useEffect(() => {
+    if (!initialContent) {
+      seededContent.current = null;
+      return;
+    }
+    const key = JSON.stringify([editorScope, initialContent]);
+    if (disabled || seededContent.current === key) return;
+    // The editor's own text: `message` can still hold the text the scope
+    // reset above just cleared.
+    if (inputRef.current?.textContent?.trim()) {
+      seededContent.current = key;
+      return;
+    }
+    const offered = initialContent.mentions.every((mention) =>
+      chatSkills.entries.skills.some((skill) => skill.name === mention.name)
+    );
+    if (!offered) return;
+    seededContent.current = key;
+    setMessage(initialContent.message, initialContent.mentions);
+  }, [
+    disabled,
+    initialContent,
+    editorScope,
+    inputRef,
+    chatSkills.entries,
+    setMessage,
+  ]);
 
   // Restore once read: a URL prompt wins and a non-empty input is never
   // clobbered.

@@ -996,6 +996,31 @@ describe("`@` skill mentions", () => {
     expect(skillTiles()).toHaveLength(0);
   });
 
+  test("a skill link opened from another chat fills the composer that stays mounted", async () => {
+    mockChatId = "chat-a";
+    const { rerender } = render(<Composer />);
+    await setupUser().type(screen.getByRole("textbox"), "chat A text");
+
+    mockChatId = null;
+    rerender(<Composer initialContent={skillLink("code-review")} />);
+
+    expect(skillTiles()).toHaveLength(1);
+    expect(screen.getByRole("textbox")).not.toHaveTextContent("chat A text");
+  });
+
+  test("the same skill link fills the composer again after a visit without it", () => {
+    const { rerender } = render(
+      <Composer initialContent={skillLink("code-review")} />
+    );
+    expect(skillTiles()).toHaveLength(1);
+
+    rerender(<Composer />);
+    expect(skillTiles()).toHaveLength(0);
+    rerender(<Composer initialContent={skillLink("code-review")} />);
+
+    expect(skillTiles()).toHaveLength(1);
+  });
+
   test("a skill link leaves the saved new-chat draft as it was", async () => {
     const first = render(<Composer />);
     await setupUser().type(screen.getByRole("textbox"), "my draft");

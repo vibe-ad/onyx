@@ -64,6 +64,10 @@ export class CustomizePage {
   async expectCreatedByYou(tab: CustomizeTab, name: string): Promise<void> {
     await this.goto(tab);
     await this.search(name);
+    // The loaded list has no match; the loader would pass the count check.
+    await expect(
+      this.page.getByRole("button", { name: "Clear search", exact: true })
+    ).toBeVisible();
     await expect(this.skillRow(name)).toHaveCount(0);
     await this.goto(tab, "mine");
     await this.search(name);

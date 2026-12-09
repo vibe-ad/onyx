@@ -98,9 +98,12 @@ export default function AdminSkillsTable({
         a.title.localeCompare(b.title, locale, { sensitivity: "base" })
     )
     .map(({ value, title }) => ({ value, title }));
+  // A source whose last item is gone is dropped, so it does not come back
+  // on its own when the source does.
   const source = sourceOptions.some((option) => option.value === chosenSource)
     ? chosenSource
     : null;
+  if (source !== chosenSource) setChosenSource(source);
   const fromSource = sourced.flatMap(({ skill, option }) =>
     source === null || option.value === source ? [skill] : []
   );
