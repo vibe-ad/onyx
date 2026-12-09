@@ -45,30 +45,48 @@ import type { IconFunctionComponent, RichNodes, RichStr } from "@opal/types";
 import CustomizeLayout from "@/sections/customize/CustomizeLayout";
 import MoreMenu from "@/sections/customize/MoreMenu";
 
-/** The search of a catalog page, kept in `?q=` so a link opens it and the
- * list crumb returns to it. The page stays mounted under its subpages, so
- * each time the list shows again it takes the search from the URL: a link
- * without `q` opens it fresh. */
+/** The URL params that make a list view as the user left it. */
+const LIST_PARAMS = ["filter", "expanded", "q"];
+
+/** The search of a tab's list, kept in `?q=` so a link opens it and the
+ * list crumb returns to it. The input shows local text that the URL
+ * follows; a navigation on the list's path (a link, Back, the crumb) loads
+ * the search from the URL, so a link without `q` opens the list fresh. */
 export function useCatalogQuery(
-  listShown: boolean
+  tab: CustomizeTab
 ): [string, (query: string) => void] {
   const navigation = useNavigation();
   const searchParams = useSearchParams();
   const pathname = usePathname();
+  const listPath = customizeListPath(tab, usePanel());
   const urlQuery = searchParams.get("q") ?? "";
-  // The input's text, which the URL follows.
   const [query, setLocalQuery] = useState(urlQuery);
-  const [wasShown, setWasShown] = useState(listShown);
-  if (listShown !== wasShown) {
-    setWasShown(listShown);
-    if (listShown) setLocalQuery(urlQuery);
-  }
+  // The search this hook last wrote or loaded. The rendered URL can lag
+  // behind the address bar, so the live URL decides whether a change came
+  // from outside.
+  const written = useRef(urlQuery);
+  useEffect(() => {
+    if (window.location.pathname !== listPath) return;
+    const params = new URLSearchParams(window.location.search);
+    // How the user left the list, for its crumb.
+    customizeListQueries.set(
+      listPath,
+      new URLSearchParams(
+        [...params].filter(([name]) => LIST_PARAMS.includes(name))
+      ).toString()
+    );
+    const live = params.get("q") ?? "";
+    if (live === written.current) return;
+    written.current = live;
+    setLocalQuery(live);
+  }, [searchParams, pathname, listPath]);
   function setQuery(next: string) {
     setLocalQuery(next);
-    const params = new URLSearchParams(searchParams);
+    const params = new URLSearchParams(window.location.search);
     if (next.trim()) params.set("q", next);
     else params.delete("q");
-    const href = params.size > 0 ? `${pathname}?${params}` : pathname;
+    written.current = params.get("q") ?? "";
+    const href = params.size > 0 ? `${listPath}?${params}` : listPath;
     navigation.go(href as Route, {
       replace: true,
       scroll: false,
@@ -489,18 +507,6 @@ export function CustomizeCatalog({
   const expanded = new Set(
     searchParams.get("expanded")?.split(",").filter(Boolean) ?? []
   );
-  const listQuery = new URLSearchParams(
-    [...searchParams].filter(
-      ([name]) => name === "filter" || name === "expanded" || name === "q"
-    )
-  ).toString();
-  // The URL changes before a subpage renders, so only the list's own URL
-  // records how the user left it.
-  const listPath = customizeListPath(tab, usePanel());
-  const pathname = usePathname();
-  useEffect(() => {
-    if (pathname === listPath) customizeListQueries.set(listPath, listQuery);
-  }, [pathname, listPath, listQuery]);
   function setExpanded(id: string, open: boolean) {
     const next = new Set(expanded);
     if (open) next.add(id);

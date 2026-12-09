@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { render, screen, setupUser, within } from "@tests/setup/test-utils";
-import AdminSkillsTable from "@/sections/skills/AdminSkillsTable";
+import AdminSkillsTable, {
+  NO_ADMIN_SKILLS_FILTERS,
+} from "@/sections/skills/AdminSkillsTable";
 import {
   ORGANIZATION_LIBRARY,
   customFixture,
@@ -17,6 +19,23 @@ jest.mock("@/hooks/useScreenSize", () => ({
 afterEach(() => {
   mockIsMobile = false;
 });
+
+/** The table with its filter selections kept as a page keeps them. */
+function FilteredTable(
+  props: Omit<
+    ComponentProps<typeof AdminSkillsTable>,
+    "filters" | "onFiltersChange"
+  >
+) {
+  const [filters, setFilters] = useState(NO_ADMIN_SKILLS_FILTERS);
+  return (
+    <AdminSkillsTable
+      {...props}
+      filters={filters}
+      onFiltersChange={setFilters}
+    />
+  );
+}
 
 const published = customFixture({
   id: "published",
@@ -51,7 +70,7 @@ function renderTable(skills: CustomSkill[]) {
   const onShare = jest.fn();
   const onOpen = jest.fn();
   render(
-    <AdminSkillsTable
+    <FilteredTable
       skills={skills}
       searchText={(skill) => skill.name}
       search={{ value: "", onChange: jest.fn(), placeholder: "Search skills" }}
@@ -247,7 +266,7 @@ test("a picked source that empties is dropped, and does not come back with its i
   const upload = customFixture({ id: "upload", name: "upload-skill" });
   function Table({ skills }: { skills: CustomSkill[] }) {
     return (
-      <AdminSkillsTable
+      <FilteredTable
         skills={skills}
         searchText={(skill) => skill.name}
         search={{ value: "", onChange: jest.fn(), placeholder: "Search" }}
@@ -282,7 +301,7 @@ test("the search matches each word anywhere in a row's search text", async () =>
   function Searchable() {
     const [query, setQuery] = useState("");
     return (
-      <AdminSkillsTable
+      <FilteredTable
         skills={[published, viewed]}
         searchText={(skill) => `${skill.name}\n${skill.owner?.email ?? ""}`}
         search={{

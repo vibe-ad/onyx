@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   Text,
@@ -29,6 +29,18 @@ import type { CustomSkill } from "@/lib/skills/types";
 import { skillIcon } from "@/sections/customize/skillIcon";
 import { usePluginBulkActions } from "@/sections/skills/usePluginBulkActions";
 
+/** The source and group filter selections of an admin table. `source` is a
+ * source filter value and `group` a group id; null shows all. */
+export interface AdminSkillsFilters {
+  source: string | null;
+  group: number | null;
+}
+
+export const NO_ADMIN_SKILLS_FILTERS: AdminSkillsFilters = {
+  source: null,
+  group: null,
+};
+
 interface AdminSkillsTableProps {
   /** Every row. The table's source filter, group filter and search narrow
    * them. */
@@ -37,6 +49,10 @@ interface AdminSkillsTableProps {
   searchText: (skill: CustomSkill) => string;
   /** The search text, kept by the page. A change clears the selection. */
   search: Omit<SearchableTableSearch, "readOnly">;
+  /** The filter selections, kept by the page so that they stay while an
+   * item's page shows. A change clears the selection. */
+  filters: AdminSkillsFilters;
+  onFiltersChange: (filters: AdminSkillsFilters) => void;
   enablement: Pick<PluginEnablement, "isPending" | "enabledOf">;
   noun: PluginNoun;
   onOpen: (skill: CustomSkill) => void;
@@ -58,6 +74,8 @@ export default function AdminSkillsTable({
   skills,
   searchText,
   search,
+  filters,
+  onFiltersChange,
   enablement,
   noun,
   onOpen,
@@ -74,7 +92,6 @@ export default function AdminSkillsTable({
   const marketplaceTitle = useMarketplaceTitle();
   // The source filter: the library, the uploads, then each marketplace by
   // its shown title.
-  const [chosenSource, setChosenSource] = useState<string | null>(null);
   const sourced = skills.map((skill) => {
     const origin = skillOrigin(skill);
     const option =
@@ -98,16 +115,20 @@ export default function AdminSkillsTable({
         a.title.localeCompare(b.title, locale, { sensitivity: "base" })
     )
     .map(({ value, title }) => ({ value, title }));
-  // A source whose last item is gone is dropped, so it does not come back
-  // on its own when the source does.
-  const source = sourceOptions.some((option) => option.value === chosenSource)
-    ? chosenSource
+  const source = sourceOptions.some((option) => option.value === filters.source)
+    ? filters.source
     : null;
-  if (source !== chosenSource) setChosenSource(source);
   const fromSource = sourced.flatMap(({ skill, option }) =>
     source === null || option.value === source ? [skill] : []
   );
-  const groupFilter = useGroupFilter(fromSource);
+  const groupFilter = useGroupFilter(fromSource, filters.group);
+  // A source or group whose last item is gone is dropped, so it does not
+  // come back on its own when the item does.
+  const group = groupFilter.active;
+  useEffect(() => {
+    if (source !== filters.source || group !== filters.group)
+      onFiltersChange({ source, group });
+  }, [source, group, filters, onFiltersChange]);
   const rows = searchItems(
     fromSource.filter(groupFilter.matches),
     query,
@@ -152,6 +173,7 @@ export default function AdminSkillsTable({
           icon={skillIcon(skill)}
           title={name}
           description={withPlugin(skill)}
+          descriptionOverflowTooltip={false}
           badge={
             skill.is_valid === false
               ? { title: tagCopy("invalid"), color: "error" }
@@ -274,7 +296,7 @@ export default function AdminSkillsTable({
         onSelectionChange={bulk.select}
         onRowClick={onOpen}
         getRowLabel={(skill) => t("open", { name: skill.name })}
-        emptyState={emptyState(source !== null || groupFilter.active !== null)}
+        emptyState={emptyState(source !== null || group !== null)}
         search={{
           value: query,
           onChange: (next) => {
@@ -295,7 +317,7 @@ export default function AdminSkillsTable({
                 options={sourceOptions}
                 disabled={bulk.busy}
                 onChange={(next) => {
-                  setChosenSource(next);
+                  onFiltersChange({ source: next, group });
                   bulk.reset();
                 }}
               />
@@ -304,7 +326,10 @@ export default function AdminSkillsTable({
               <GroupFilter
                 filter={groupFilter}
                 disabled={bulk.busy}
-                onChange={bulk.reset}
+                onChange={(next) => {
+                  onFiltersChange({ source, group: next });
+                  bulk.reset();
+                }}
               />
             )}
           </>

@@ -29,6 +29,14 @@ jest.mock("next/navigation", () => ({
   ).nextNavigationMock,
   usePathname: () => window.location.pathname,
   useSearchParams: () => new URLSearchParams(window.location.search),
+  useParams: () => mockParams,
+}));
+let mockParams: { pluginId?: string } = {};
+jest.mock("@/sections/plugins/MemberPluginDetailPage", () => ({
+  __esModule: true,
+  default: ({ pluginId }: { pluginId: string }) => (
+    <p>Plugin page {pluginId}</p>
+  ),
 }));
 // An organization-wide manager and admin, unless a test makes the user a
 // member.
@@ -48,6 +56,7 @@ jest.mock("@/providers/UserProvider", () => ({
 
 afterEach(() => {
   mockManager = true;
+  mockParams = {};
 });
 
 function plugin(id: string, name: string, over = {}) {
@@ -458,6 +467,64 @@ describe("admin page", () => {
     };
     await pick("acme/plugins");
     expect(shown()).toEqual(["synced-kit"]);
+  });
+
+  test("keeps the source and group filters after a plugin's page shows", async () => {
+    window.history.replaceState(null, "", "/admin/plugins");
+    const sales = {
+      group_id: 4,
+      group_name: "Sales",
+      permission: null,
+      installation_policy: "AVAILABLE" as const,
+    };
+    const opened = "11111111-1111-4111-8111-111111111111";
+    mockFetch({
+      "/api/plugins": {
+        builtins: [],
+        customs: [
+          plugin(opened, "sales-kit", {
+            marketplace: ORGANIZATION_LIBRARY,
+            group_summaries: [sales],
+          }),
+          plugin("pub", "pub-kit", { marketplace: ORGANIZATION_LIBRARY }),
+          plugin("mine", "my-kit", {
+            marketplace: userUploads("user-me"),
+            group_summaries: [sales],
+          }),
+        ],
+      },
+      "/api/marketplaces": { marketplaces: [] },
+    });
+    const { rerender } = render(<CustomizePluginsPage />);
+    const user = setupUser();
+    const shown = () =>
+      ["sales-kit", "pub-kit", "my-kit"].filter(
+        (name) => screen.queryByRole("row", { name: `Open ${name}` }) !== null
+      );
+    await screen.findByRole("row", { name: "Open my-kit" });
+    await user.click(
+      screen.getByRole("combobox", { name: "Filter by source" })
+    );
+    await user.click(
+      screen.getByRole("option", { name: "Organization library" })
+    );
+    await user.click(screen.getByRole("combobox", { name: "Filter by group" }));
+    await user.click(screen.getByRole("option", { name: "Sales" }));
+    expect(shown()).toEqual(["sales-kit"]);
+
+    mockParams = { pluginId: opened };
+    rerender(<CustomizePluginsPage />);
+    expect(screen.getByText(`Plugin page ${opened}`)).toBeInTheDocument();
+    mockParams = {};
+    rerender(<CustomizePluginsPage />);
+
+    expect(shown()).toEqual(["sales-kit"]);
+    expect(
+      screen.getByRole("combobox", { name: "Filter by source" })
+    ).toHaveValue("Organization library");
+    expect(
+      screen.getByRole("combobox", { name: "Filter by group" })
+    ).toHaveValue("Sales");
   });
 
   test("uninstalls the selected plugins in one bulk request after the confirm", async () => {

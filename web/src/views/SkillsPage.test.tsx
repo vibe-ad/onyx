@@ -32,6 +32,14 @@ jest.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mockRouterReplace }),
   usePathname: () => "/admin/skills",
   useSearchParams: () => new URLSearchParams(window.location.search),
+  useParams: () => mockParams,
+}));
+
+let mockParams: { id?: string } = {};
+
+jest.mock("@/sections/customize/CustomizeSkillPage", () => ({
+  __esModule: true,
+  default: ({ skillId }: { skillId: string }) => <p>Skill page {skillId}</p>,
 }));
 
 jest.mock("@/hooks/useUserSkills", () => ({
@@ -140,6 +148,7 @@ describe("admin SkillsPage", () => {
   afterEach(() => {
     fetchMock.mockRestore();
     window.history.replaceState(null, "", "/");
+    mockParams = {};
   });
 
   beforeEach(() => {
@@ -306,6 +315,63 @@ describe("admin SkillsPage", () => {
     expect(
       screen.getByRole("row", { name: "Open library-skill" })
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("row", { name: "Open upload-skill" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the source and group filters after a skill's page shows", async () => {
+    const sales = {
+      group_id: 4,
+      group_name: "Sales",
+      permission: null,
+      installation_policy: "AVAILABLE" as const,
+    };
+    const library = {
+      id: "library",
+      name: "Organization library",
+      kind: "organization_library" as const,
+      repository: null,
+      personal: false,
+    };
+    skillsData.customs = [
+      {
+        ...customSkill("sales-id", "sales-skill"),
+        marketplace: library,
+        group_summaries: [sales],
+      },
+      { ...customSkill("library-id", "library-skill"), marketplace: library },
+      { ...customSkill("upload-id", "upload-skill"), group_summaries: [sales] },
+    ];
+    const { rerender } = render(<SkillsPage />);
+    const user = setupUser();
+    await user.click(
+      screen.getByRole("combobox", { name: "Filter by source" })
+    );
+    await user.click(
+      screen.getByRole("option", { name: "Organization library" })
+    );
+    await user.click(screen.getByRole("combobox", { name: "Filter by group" }));
+    await user.click(screen.getByRole("option", { name: "Sales" }));
+
+    mockParams = { id: "sales-id" };
+    rerender(<SkillsPage />);
+    expect(screen.getByText("Skill page sales-id")).toBeInTheDocument();
+    mockParams = {};
+    rerender(<SkillsPage />);
+
+    expect(
+      screen.getByRole("combobox", { name: "Filter by source" })
+    ).toHaveValue("Organization library");
+    expect(
+      screen.getByRole("combobox", { name: "Filter by group" })
+    ).toHaveValue("Sales");
+    expect(
+      screen.getByRole("row", { name: "Open sales-skill" })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("row", { name: "Open library-skill" })
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("row", { name: "Open upload-skill" })
     ).not.toBeInTheDocument();

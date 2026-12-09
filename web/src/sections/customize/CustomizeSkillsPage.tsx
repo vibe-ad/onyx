@@ -69,7 +69,7 @@ export default function CustomizeSkillsPage() {
     Permission.MANAGE_PLUGINS
   );
   const { data, error, isLoading, refresh } = useUserSkills();
-  const [query, setQuery] = useCatalogQuery(!creating && !openId);
+  const [query, setQuery] = useCatalogQuery("skills");
   const chatBuiltInIds = useChatBuiltInSkillIds();
   const skillName = useSkillName();
   const { entries: pluginEntries } = usePluginEntries("customize");

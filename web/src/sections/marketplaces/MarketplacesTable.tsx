@@ -237,6 +237,7 @@ export default function MarketplacesTable({
             title={marketplaceTitle(row)}
             // The source repeats the name of a marketplace named after its repository.
             description={failure ?? (source === row.name ? undefined : source)}
+            descriptionOverflowTooltip={false}
           />
         );
       },

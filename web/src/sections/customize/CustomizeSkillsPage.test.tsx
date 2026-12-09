@@ -463,11 +463,13 @@ describe("the list crumb returns to the list as the user left it", () => {
   }
 
   test("with the sections Show all opened, which load opened", async () => {
-    open(sharedSkills(9));
+    const { rerender } = open(sharedSkills(9));
     await user().click(
       await screen.findByRole("button", { name: "Show all (9)" })
     );
     expect(window.location.search).toBe("?expanded=organization");
+    // The mocked router does not render again on a URL change.
+    rerender(<CustomizeSkillsPage />);
     expect(
       await screen.findByRole("button", { name: "Show less" })
     ).toBeVisible();
@@ -559,6 +561,22 @@ describe("the list crumb returns to the list as the user left it", () => {
       "href",
       "/app/customize/skills?q=shared-01"
     );
+  });
+
+  test("and a link or Back on the list itself loads the search from the URL", async () => {
+    const { rerender } = open(sharedSkills(2));
+    await user().type(await screen.findByRole("searchbox"), "shared-01");
+
+    // Back to an earlier search.
+    window.history.pushState(null, "", "/app/customize/skills?q=shared-00");
+    rerender(<CustomizeSkillsPage />);
+    expect(await screen.findByRole("searchbox")).toHaveValue("shared-00");
+
+    // The sidebar's link to the tab.
+    window.history.pushState(null, "", "/app/customize/skills");
+    rerender(<CustomizeSkillsPage />);
+    expect(await screen.findByRole("searchbox")).toHaveValue("");
+    expect(screen.getByText("shared-01")).toBeInTheDocument();
   });
 
   test("while the sidebar opens the tab fresh", async () => {

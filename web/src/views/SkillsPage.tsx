@@ -13,7 +13,10 @@ import { usePermissionAuthority } from "@/lib/permissions/hooks";
 import { Permission } from "@/lib/types";
 import useOnMount from "@/hooks/useOnMount";
 import useUserSkills from "@/hooks/useUserSkills";
-import AdminSkillsTable from "@/sections/skills/AdminSkillsTable";
+import AdminSkillsTable, {
+  NO_ADMIN_SKILLS_FILTERS,
+  type AdminSkillsFilters,
+} from "@/sections/skills/AdminSkillsTable";
 import CustomizeLayout from "@/sections/customize/CustomizeLayout";
 import ShareSkillModal from "@/sections/modals/skills/ShareSkillModal";
 import CustomizeSkillPage from "@/sections/customize/CustomizeSkillPage";
@@ -45,6 +48,9 @@ export default function AdminSkillsPage() {
   const { data, error, isLoading, refresh } = useUserSkills();
   const revalidateSkills = useRefreshPluginLists();
   const [searchQuery, setSearchQuery] = useState("");
+  const [filters, setFilters] = useState<AdminSkillsFilters>(
+    NO_ADMIN_SKILLS_FILTERS
+  );
   const [shareTarget, setShareTarget] = useState<CustomSkill | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -159,6 +165,8 @@ export default function AdminSkillsPage() {
               placeholder: t("page.search.placeholder"),
               ref: searchInputRef,
             }}
+            filters={filters}
+            onFiltersChange={setFilters}
             enablement={enablement}
             noun="skill"
             onOpen={(skill) => {

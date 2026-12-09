@@ -188,8 +188,9 @@
   Install or Uninstall (`SkillInstallButton`); tabs
   Overview and Contents (an unknown `?tab=` opens Overview). Overview's first
   fact, Problem (`useSkillProblemFact`), says why the user cannot use the
-  skill: its current version has errors, so it stays as it is with no
-  Uninstall; it cannot be turned on; or another skill keeps its name. For owners and
+  skill: its current version has errors, so the header has no Install or
+  Uninstall (`can_toggle` is false), and a user with `can_delete` deletes it
+  with Uninstall in the menu; it cannot be turned on; or another skill keeps its name. For owners and
   editors, Contents holds the versions: a picker (number, Current and status
   badges, author and date) opens `?tab=contents&version=<id>`, and Publish
   update sits beside it on the current version, or a note when publishing is off or the user cannot publish, and a note names the version that waits for admin review. An older version shows
@@ -227,7 +228,8 @@
   (`sections/customize/AdminTable.tsx`: an Opal `SearchableTable` of list rows, ten to a
   page, with the selected count, the search, the source filter, the group filter and the
   bulk "…" (Edit sharing, Uninstall) in the bar above the rows; `AdminSkillsTable` owns
-  the filters, the search through `lib/customize/catalog.ts:searchItems` and the bulk
+  the filters (the page keeps their selections, so they stay while an item's
+  page shows), the search through `lib/customize/catalog.ts:searchItems` and the bulk
   actions for Admin Skills and Admin Plugins alike. The source filter keys on
   `skillOrigin` and the marketplace id: the library, the uploads, then each
   marketplace by its shown title. The group filter offers the

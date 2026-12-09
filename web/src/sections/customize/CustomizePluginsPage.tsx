@@ -51,7 +51,10 @@ import MarketplacesPages, {
 import ShareSkillModal from "@/sections/modals/skills/ShareSkillModal";
 import PluginTurnOnModal from "@/sections/modals/plugins/PluginTurnOnModal";
 import UploadPluginFlow from "@/sections/plugins/UploadPluginFlow";
-import AdminSkillsTable from "@/sections/skills/AdminSkillsTable";
+import AdminSkillsTable, {
+  NO_ADMIN_SKILLS_FILTERS,
+  type AdminSkillsFilters,
+} from "@/sections/skills/AdminSkillsTable";
 
 /** The Plugins tab is the catalog of plugins to install; the admin panel
  * lists every plugin the admin sees in one table. In both panels a plugin,
@@ -74,14 +77,15 @@ export default function CustomizePluginsPage() {
   const { skills, entries } = usePluginEntries(panel);
   const [sharing, setSharing] = useState<CustomSkill | null>(null);
   const [turnedOn, setTurnedOn] = useState<Skill | null>(null);
+  const [adminFilters, setAdminFilters] = useState<AdminSkillsFilters>(
+    NO_ADMIN_SKILLS_FILTERS
+  );
   const searchParams = useSearchParams();
   const marketplacesView = parseMarketplacesView(
     searchParams.get("marketplaces")
   );
   const creating = searchParams.get("create") !== null;
-  const [query, setQuery] = useCatalogQuery(
-    !openId && !creating && !marketplacesView
-  );
+  const [query, setQuery] = useCatalogQuery("plugins");
   const pluginsCrumb = useListCrumb("plugins");
   const openPlugin = (id: string) =>
     navigation.go(pluginHref(id, undefined, panel));
@@ -226,6 +230,8 @@ export default function CustomizePluginsPage() {
               onChange: setQuery,
               placeholder: t("search"),
             }}
+            filters={adminFilters}
+            onFiltersChange={setAdminFilters}
             enablement={enablement}
             noun="plugin"
             emptyState={() =>
