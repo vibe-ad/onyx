@@ -5,17 +5,10 @@ import base64
 import binascii
 import json
 import posixpath
-from collections.abc import Iterator
-from decimal import Decimal, InvalidOperation
-from fractions import Fraction
-from functools import cache
 from typing import Any
 from urllib.parse import urlparse
 from uuid import UUID
 
-from jsonschema.exceptions import SchemaError, ValidationError
-from jsonschema.protocols import Validator
-from jsonschema.validators import extend, validator_for
 from mcp.types import (
     AudioContent,
     BlobResourceContents,
@@ -26,8 +19,6 @@ from mcp.types import (
     TextResourceContents,
 )
 from pydantic import JsonValue
-from referencing import Registry
-from referencing.exceptions import Unresolvable
 
 from onyx.file_store.serving import ensure_filename_extension
 from onyx.file_store.utils import save_chat_output_file
@@ -44,10 +35,6 @@ MAX_MCP_FILE_BYTES = 20 * 1024 * 1024
 MAX_MCP_RESULT_FILE_BYTES = 50 * 1024 * 1024
 # Media blocks past this count in one result are not saved either.
 MAX_MCP_RESULT_FILES = 20
-# Validation work is bounded by the size of the schema and of the value.
-MAX_VALIDATED_SCHEMA_CHARS = 200_000
-MAX_VALIDATED_VALUE_CHARS = 2_000_000
-_MAX_SCHEMA_ERROR_CHARS = 500
 FASTMCP_WRAP_RESULT_KEY = "x-fastmcp-wrap-result"
 
 
@@ -269,97 +256,3 @@ def program_call_result(result: MCPCallResult) -> dict[str, JsonValue]:
     if result.has_structured_content:
         program["structuredContent"] = result.structuredContent
     return program
-
-
-def _multiple_of(
-    validator: Validator, divisor: Any, instance: Any, _schema: Any
-) -> Iterator[ValidationError]:
-    """``multipleOf`` in decimal arithmetic: as floats, 0.29 is not a
-    multiple of 0.01."""
-    if not validator.is_type(instance, "number") or isinstance(instance, bool):
-        return
-    try:
-        # Fractions are exact; a Decimal quotient rounds at 28 digits.
-        multiple = (
-            Fraction(Decimal(str(instance))) % Fraction(Decimal(str(divisor))) == 0
-        )
-    except (InvalidOperation, ValueError, ArithmeticError):
-        multiple = False
-    if not multiple:
-        yield ValidationError(f"{instance!r} is not a multiple of {divisor}")
-
-
-def uses_regex(schema: Any) -> bool:
-    """Whether any object anywhere in the schema document has a string
-    ``pattern`` or an object ``patternProperties``. The scan covers every
-    place, not only keyword positions, because a local ``$ref`` can point
-    anywhere in the document. A property named ``pattern`` has an object
-    value, so it is not a regex; one named ``patternProperties`` counts,
-    which only skips a check. Raises RecursionError for a document nested
-    too deeply."""
-    if isinstance(schema, dict):
-        return (
-            isinstance(schema.get("pattern"), str)
-            or isinstance(schema.get("patternProperties"), dict)
-            or any(uses_regex(value) for value in schema.values())
-        )
-    if isinstance(schema, list):
-        return any(uses_regex(item) for item in schema)
-    return False
-
-
-@cache
-def _decimal_validator(base: type[Validator]) -> type[Validator]:
-    """``base`` with ``multipleOf`` in decimal arithmetic. No format checker
-    is passed, so ``format`` stays an annotation."""
-    return extend(base, {"multipleOf": _multiple_of})
-
-
-def output_schema_error(
-    result: MCPCallResult, output_schema: dict[str, Any] | None
-) -> str | None:
-    """Why the result does not match the tool's saved output schema, or None.
-    A ``$ref`` resolves only inside the schema: no network fetch. A schema or
-    value above the size bounds, or a schema that is itself invalid, is not
-    checked, nor is a schema that uses a regular expression."""
-    if output_schema is None or result.isError:
-        return None
-    if not result.has_structured_content:
-        return "The tool declares an output schema but returned no structured content."
-    if (
-        len(json.dumps(output_schema)) > MAX_VALIDATED_SCHEMA_CHARS
-        or len(json.dumps(result.structuredContent)) > MAX_VALIDATED_VALUE_CHARS
-    ):
-        logger.info("MCP output schema check skipped: above the size bound")
-        return None
-    # Python's re has no time limit, so a pattern such as (a+)+$ could block
-    # the call. Skipping only the pattern keywords would be wrong too: a
-    # skipped pattern passes, which changes the result of oneOf, not and if.
-    try:
-        regex = uses_regex(output_schema)
-    except RecursionError:
-        regex = True
-    if regex:
-        logger.info("MCP output schema check skipped: the schema uses a regex")
-        return None
-    if not isinstance(output_schema.get("$schema", ""), str):
-        logger.info("MCP output schema check skipped: $schema is not a string")
-        return None
-    try:
-        validator_class = validator_for(output_schema)
-        validator_class.check_schema(output_schema)
-        validator = _decimal_validator(validator_class)(
-            output_schema, registry=Registry()
-        )
-        error = next(iter(validator.iter_errors(result.structuredContent)), None)
-    # A self-referencing schema recurses; a bad "$schema" is a TypeError.
-    except (SchemaError, Unresolvable, RecursionError, TypeError) as problem:
-        logger.info("MCP output schema check skipped: %s", problem)
-        return None
-    if error is None:
-        return None
-    location = "/".join(str(part) for part in error.absolute_path) or "(root)"
-    return (
-        "The structured content does not match the tool's output schema at "
-        f"{location}: {error.message}"
-    )[:_MAX_SCHEMA_ERROR_CHARS]

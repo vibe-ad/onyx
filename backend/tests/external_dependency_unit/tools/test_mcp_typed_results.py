@@ -1,7 +1,7 @@
 """MCP tool results through chat against a real server: media become chat
 files that only the chat's readers can open, structured content of any JSON
-type reaches the model once, the saved output schema checks it, and the
-result renders the same after a reload."""
+type reaches the model once, a result that does not match its output schema
+still succeeds, and the result renders the same after a reload."""
 
 import base64
 import json
@@ -99,7 +99,6 @@ RESULTS: dict[str, dict[str, Any]] = {
         "content": [{"type": "text", "text": "Oslo"}],
         "structuredContent": {"city": "Oslo"},
     },
-    "remote_ref": {"content": [], "structuredContent": {"city": "Oslo"}},
     # FastMCP wraps a non-object return value and marks the schema.
     "wrapped": {
         "content": [{"type": "text", "text": "[1, 2]"}],
@@ -116,8 +115,6 @@ SCHEMAS: dict[str, dict[str, JsonValue]] = {
         "properties": {"city": {"type": "string"}, "high": {"type": "integer"}},
         "required": ["city", "high"],
     },
-    # Validation must not fetch this.
-    "remote_ref": {"$ref": "https://schemas.example.com/forecast.json"},
     "rows": {"type": "array", "items": {"type": "object"}},
     "wrapped": {
         "type": "object",
@@ -282,11 +279,6 @@ def test_media_become_chat_files_that_only_the_chats_readers_open(
             "count", {"structured_content": 3, "text": "3 rows"}, id="scalar-and-text"
         ),
         pytest.param(
-            "remote_ref",
-            {"structured_content": {"city": "Oslo"}},
-            id="remote-ref-not-fetched",
-        ),
-        pytest.param(
             "wrapped", {"structured_content": [1, 2]}, id="fastmcp-wrapped-value"
         ),
         pytest.param(
@@ -317,24 +309,16 @@ def test_structured_content_reaches_the_model_once(
     assert [delta.data for delta in reloaded] == [expected]
 
 
-def test_a_result_that_fails_the_output_schema_is_an_error(
+def test_a_result_that_does_not_match_its_output_schema_succeeds(
     db_session: Session, make_test_user: MakeTestUser, server_url: str
 ) -> None:
+    # A server can change a schema before Onyx refreshes the saved copy.
     user = make_test_user("typed-invalid")
 
     text, live, _reloaded = _call(db_session, user, server_url, "bad_forecast")
 
-    error = json.loads(text)["error"]
-    assert error["message"] == (
-        "raw returned an invalid result for bad_forecast. The structured content "
-        "does not match the tool's output schema at (root): 'high' is a required "
-        "property"
-    )
-    assert error["result"] == {
-        "structured_content": {"city": "Oslo"},
-        "text": "Oslo",
-    }
-    assert [delta.response_type for delta in live] == ["error"]
+    assert json.loads(text) == {"structured_content": {"city": "Oslo"}, "text": "Oslo"}
+    assert [delta.response_type for delta in live] == ["json"]
 
 
 def test_a_program_gets_structured_content_of_any_json_type(
@@ -366,11 +350,8 @@ def test_a_program_gets_structured_content_of_any_json_type(
     assert "list 2\nTrue None" in output
     # Host-only metadata stays out of what the program can print.
     assert "meta seen: False" in output
-    # The schema failure reaches the program as an error result.
-    assert (
-        "True raw returned an invalid result for bad_forecast. The structured "
-        "content does not match" in output
-    )
+    # A result that does not match its schema is not an error.
+    assert "False Oslo" in output
 
 
 @pytest.mark.parametrize("in_closing", [False, True])
