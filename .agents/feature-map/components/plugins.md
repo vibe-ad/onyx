@@ -175,10 +175,11 @@ Group or user restriction needs EE.
   source with their kind and state, and a kind filter (MCP, API, GraphQL, App). There is no
   separate sign-in state: an integration that is on but needs the user's own
   sign-in (missing or expired) is "available", so it shows in the catalog as
-  Not installed. Each installed row is a logo, the name, a type chip and one status line
-  ("Installed for you" or "Installed for your organization" in green, then
-  "using Shared/Personal access" with a tooltip; `IntegrationStatus`, shared
-  with the integration page). A row has no menu; the page's "..." menu
+  Not installed. Each installed card is a logo, the name and the type, plus
+  "Waiting for an admin" or "Shared by <owner>" when that applies. The
+  integration page shows one status line ("Installed for you" or "Installed
+  by your admin" in green, then "uses a shared account" or "uses your own
+  account" with a tooltip; `IntegrationStatus`). A card has no menu; the page's "..." menu
   (`IntegrationMenu`) holds Disconnect for a Required or admin-turned-off one,
   and Share and Publish for a private one. Install turns the integration on and, when it
   needs the user's account, signs in through `IntegrationConnectButton`

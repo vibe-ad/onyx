@@ -16932,12 +16932,12 @@
     },
     "accessMode": {
       "shared": {
-        "label": "Gemeinsamer Zugang",
-        "tooltip": "Alle Mitglieder teilen eine Verbindung"
+        "label": "Gemeinsames Konto",
+        "tooltip": "Alle nutzen ein Konto und haben denselben Zugriff"
       },
       "individual": {
-        "label": "Persönlicher Zugang",
-        "tooltip": "Jedes Mitglied verbindet sein eigenes Konto"
+        "label": "Dein eigenes Konto",
+        "tooltip": "Jedes Mitglied meldet sich mit seinem eigenen Konto an und behält seine eigenen Berechtigungen"
       },
       "none": "Keine Anmeldung nötig"
     }
@@ -17029,16 +17029,16 @@
           "notSetUp": "Wartet auf einen Admin",
           "off": "Nicht installiert",
           "forYou": "Für dich installiert",
-          "forOrganization": "Für deine Organisation installiert"
+          "forOrganization": "Von deinem Admin installiert"
         },
         "using": {
           "shared": {
-            "label": " · mit <access>Gemeinsamem Zugang</access>",
-            "tooltip": "Alle Mitglieder teilen eine Verbindung"
+            "label": " · nutzt <access>ein gemeinsames Konto</access>",
+            "tooltip": "Alle nutzen ein Konto und haben denselben Zugriff"
           },
           "individual": {
-            "label": " · mit <access>Persönlichem Zugang</access>",
-            "tooltip": "Jedes Mitglied verbindet sein eigenes Konto"
+            "label": " · nutzt <access>dein eigenes Konto</access>",
+            "tooltip": "Jedes Mitglied meldet sich mit seinem eigenen Konto an und behält seine eigenen Berechtigungen"
           }
         }
       },

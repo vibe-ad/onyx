@@ -16932,12 +16932,12 @@
     },
     "accessMode": {
       "shared": {
-        "label": "Accès partagé",
-        "tooltip": "Tous les membres partagent une seule connexion"
+        "label": "Compte partagé",
+        "tooltip": "Tout le monde utilise un seul compte et a le même accès"
       },
       "individual": {
-        "label": "Accès personnel",
-        "tooltip": "Chaque membre connecte son propre compte"
+        "label": "Votre propre compte",
+        "tooltip": "Chaque membre se connecte avec son propre compte et n’a que ses propres autorisations"
       },
       "none": "Aucune connexion requise"
     }
@@ -17029,16 +17029,16 @@
           "notSetUp": "En attente d’un administrateur",
           "off": "Non installée",
           "forYou": "Installée pour vous",
-          "forOrganization": "Installée pour votre organisation"
+          "forOrganization": "Installée par votre administrateur"
         },
         "using": {
           "shared": {
-            "label": " · avec <access>Accès partagé</access>",
-            "tooltip": "Tous les membres partagent une seule connexion"
+            "label": " · utilise <access>un compte partagé</access>",
+            "tooltip": "Tout le monde utilise un seul compte et a le même accès"
           },
           "individual": {
-            "label": " · avec <access>Accès personnel</access>",
-            "tooltip": "Chaque membre connecte son propre compte"
+            "label": " · utilise <access>votre propre compte</access>",
+            "tooltip": "Chaque membre se connecte avec son propre compte et n’a que ses propres autorisations"
           }
         }
       },

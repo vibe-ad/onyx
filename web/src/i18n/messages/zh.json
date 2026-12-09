@@ -16932,12 +16932,12 @@
     },
     "accessMode": {
       "shared": {
-        "label": "共享访问",
-        "tooltip": "所有成员共享一个连接"
+        "label": "共享账号",
+        "tooltip": "所有成员使用同一个账号，拥有相同的访问权限"
       },
       "individual": {
-        "label": "个人访问",
-        "tooltip": "每位成员连接自己的账号"
+        "label": "你自己的账号",
+        "tooltip": "每位成员使用自己的账号登录，只能执行该成员有权执行的操作"
       },
       "none": "无需登录"
     }
@@ -17029,16 +17029,16 @@
           "notSetUp": "正在等待管理员",
           "off": "未安装",
           "forYou": "已为你安装",
-          "forOrganization": "已为你的组织安装"
+          "forOrganization": "由管理员安装"
         },
         "using": {
           "shared": {
-            "label": " · 使用<access>共享访问</access>",
-            "tooltip": "所有成员共享一个连接"
+            "label": " · 使用<access>共享账号</access>",
+            "tooltip": "所有成员使用同一个账号，拥有相同的访问权限"
           },
           "individual": {
-            "label": " · 使用<access>个人访问</access>",
-            "tooltip": "每位成员连接自己的账号"
+            "label": " · 使用<access>你自己的账号</access>",
+            "tooltip": "每位成员使用自己的账号登录，只能执行该成员有权执行的操作"
           }
         }
       },
