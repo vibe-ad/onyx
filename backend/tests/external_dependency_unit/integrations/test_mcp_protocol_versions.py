@@ -314,12 +314,14 @@ def test_a_public_cache_hint_delays_the_background_refresh(
     assert sorted(
         action.key for action in list_integration_actions(detail.id, db_session)
     ) == ["hello", "weather"]
+    key = f"{service._MCP_ACTIONS_REFRESH_KEY_PREFIX}{detail.id}"
+    # Integration IDs repeat across test databases, but the cache does not.
+    get_cache_backend().delete(key)
+    request.addfinalizer(lambda: get_cache_backend().delete(key))
 
     with _refresh_inline():
         service.refresh_mcp_actions_in_background(detail.id)
 
-    key = f"{service._MCP_ACTIONS_REFRESH_KEY_PREFIX}{detail.id}"
-    request.addfinalizer(lambda: get_cache_backend().delete(key))
     assert (
         service.MCP_ACTIONS_REFRESH_INTERVAL_S
         < get_cache_backend().ttl(key)
@@ -344,6 +346,7 @@ def test_a_refresh_does_not_restore_a_hold_that_an_update_ended(
     admin: User = make_test_user("mcp-ttl-race-admin", is_admin=True)
     detail = _create_integration(db_session, admin, modern_server_url)
     key = f"{service._MCP_ACTIONS_REFRESH_KEY_PREFIX}{detail.id}"
+    get_cache_backend().delete(key)
 
     # An update deletes the key while the refresh still loads the tools.
     with _refresh_inline(before=lambda: get_cache_backend().delete(key)):
