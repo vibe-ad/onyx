@@ -124,7 +124,16 @@
   and the user cannot turn it off), or not available (hidden). With no own
   setting ("Default access" in the UI) the skill follows the Organization
   library default; an own `AVAILABLE` overrides a stricter default. This needs
-  organization-wide `MANAGE_PLUGINS`, which only admins hold today. A group
+  organization-wide `MANAGE_PLUGINS`, which only admins hold today. The share
+  and bulk dialogs offer Not available only for a published skill, one that the
+  save publishes, or a skill that has it now
+  (`lib/skills/sharing.ts:companyPolicyLevels`): a private skill reaches only
+  grants, which get at least available. When a published or publishing skill
+  resolves to Not available (`hiddenFromOrganization`), General access and the
+  publish warning say it is hidden from the organization. A publish resolves
+  "Default access" against the Organization library default
+  (`GET /plugins/organization-library/default-access`), not the "My uploads"
+  default of the private skill. A group
   setting (`SkillShareRequest.group_settings`, also on a group with no share)
   replaces the Organization setting for that group's members. It also needs
   organization-wide `MANAGE_PLUGINS`; a group manager cannot set one. The

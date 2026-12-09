@@ -16065,10 +16065,14 @@
           "description": "Publicada. Todos na organização podem usar esta habilidade.",
           "reviewDescription": "Todos na organização podem usar esta habilidade depois que um administrador a aprovar."
         },
+        "hidden": {
+          "description": "Oculta para a organização: Instalação está como Não disponível. Somente as pessoas e os grupos acima podem usar esta habilidade."
+        },
         "publishWarning": {
           "title": "A publicação não pode ser desfeita",
           "description": "Depois de salvar, todos na organização podem usar esta habilidade. Não é possível torná-la privada novamente. Somente um gerenciador de skills de toda a organização pode excluí-la.",
-          "reviewDescription": "A habilidade fica privada até um administrador aprovar a solicitação. Depois da aprovação, não é possível torná-la privada novamente."
+          "reviewDescription": "A habilidade fica privada até um administrador aprovar a solicitação. Depois da aprovação, não é possível torná-la privada novamente.",
+          "hiddenDescription": "Depois de salvar, a habilidade é publicada, mas fica oculta, porque Instalação está como Não disponível. Somente as pessoas e os grupos acima podem usá-la. Não é possível torná-la privada novamente. Somente um gerenciador de skills de toda a organização pode excluí-la."
         },
         "reviewRequestedToast": {
           "message": "Sua solicitação de publicação foi enviada a um administrador para revisão."
@@ -16100,9 +16104,13 @@
             "description": "Publicado. Todos na organização podem usar este plugin.",
             "reviewDescription": "Todos na organização podem usar este plugin depois que um administrador o aprovar."
           },
+          "hidden": {
+            "description": "Oculto para a organização: Instalação está como Não disponível. Somente as pessoas e os grupos acima podem usar este plugin."
+          },
           "publishWarning": {
             "description": "Depois de salvar, todos na organização podem usar este plugin. Não é possível torná-lo privado novamente. Somente um gerenciador de skills de toda a organização pode excluí-lo.",
-            "reviewDescription": "O plugin permanece privado até que um administrador aprove a solicitação. Após a aprovação, não é possível torná-lo privado novamente."
+            "reviewDescription": "O plugin permanece privado até que um administrador aprove a solicitação. Após a aprovação, não é possível torná-lo privado novamente.",
+            "hiddenDescription": "Depois de salvar, o plugin é publicado, mas fica oculto, porque Instalação está como Não disponível. Somente as pessoas e os grupos acima podem usá-lo. Não é possível torná-lo privado novamente. Somente um gerenciador de skills de toda a organização pode excluí-lo."
           },
           "publishOff": {
             "description": "Um administrador desativou a publicação na organização. Peça a um administrador para publicar este plugin."
@@ -16279,7 +16287,8 @@
       "moreActions": "Mais ações",
       "publishWarning": {
         "title": "A publicação não pode ser desfeita",
-        "description": "Depois de aplicar, todos na organização podem usar as habilidades selecionadas. Habilidades publicadas não podem voltar a ser privadas. Somente um gerenciador de skills de toda a organização pode excluí-las."
+        "description": "Depois de aplicar, todos na organização podem usar as habilidades selecionadas. Habilidades publicadas não podem voltar a ser privadas. Somente um gerenciador de skills de toda a organização pode excluí-las.",
+        "hiddenDescription": "Depois de aplicar, as habilidades selecionadas são publicadas, mas ficam ocultas, porque Instalação está como Não disponível. Somente as pessoas e os grupos com acesso podem usá-las. Habilidades publicadas não podem voltar a ser privadas. Somente um gerenciador de skills de toda a organização pode excluí-las."
       },
       "editSharing": "Editar compartilhamento"
     },
@@ -16834,7 +16843,8 @@
       "addAccessDescription": "Adicione estas pessoas e grupos a cada plugin selecionado. As pessoas e grupos indicados recebem a permissão escolhida. Os demais mantêm o acesso atual.",
       "apply": "{count, plural, one {Aplicar a # plugin} other {Aplicar a # plugins}}",
       "publishWarning": {
-        "description": "Depois de aplicar, todos na organização podem usar os plugins selecionados. Plugins publicados não podem voltar a ser privados. Somente um gerenciador de skills de toda a organização pode excluí-los."
+        "description": "Depois de aplicar, todos na organização podem usar os plugins selecionados. Plugins publicados não podem voltar a ser privados. Somente um gerenciador de skills de toda a organização pode excluí-los.",
+        "hiddenDescription": "Depois de aplicar, os plugins selecionados são publicados, mas ficam ocultos, porque Instalação está como Não disponível. Somente as pessoas e os grupos com acesso podem usá-los. Plugins publicados não podem voltar a ser privados. Somente um gerenciador de skills de toda a organização pode excluí-los."
       }
     },
     "hooks": {

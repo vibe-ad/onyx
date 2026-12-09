@@ -33,7 +33,10 @@ import {
   useStagedPeople,
 } from "@/sections/modals/AddPeoplePicker";
 import { SharePermissionMenu } from "@/lib/permissions/components";
-import { canChangeOrganizationAccess } from "@/lib/skills/sharing";
+import {
+  canChangeOrganizationAccess,
+  companyPolicyLevels,
+} from "@/lib/skills/sharing";
 
 const KEEP = "KEEP";
 
@@ -72,9 +75,6 @@ export default function BulkSkillSharingModal({
     canChangeOrganizationAccess(item, isOrganizationManager)
   );
   const sharingAllowed = useSharingAllowed();
-  const companyOptions = usePolicyOptions({
-    inherit: { scope: "skill", policy: null },
-  });
   // The parent keeps this modal mounted; fetch only while it is open.
   const { data: users } = useShareableUsers({
     includeApiKeys: true,
@@ -86,6 +86,14 @@ export default function BulkSkillSharingModal({
   // A selection that loses organization access drops a staged publish.
   const scope = canChangeOrgAccess ? stagedScope : "KEEP";
   const [policy, setPolicy] = useState<typeof KEEP | PolicyChoice>(KEEP);
+  const companyOptions = usePolicyOptions({
+    levels: companyPolicyLevels(
+      scope === "PUBLIC" ||
+        items.some((item) => item.public_permission !== null),
+      policy === KEEP ? null : fromPolicyChoice(policy)
+    ),
+    inherit: { scope: "skill", policy: null },
+  });
   const [permission, setPermission] = useState<SkillSharePermission>("VIEWER");
   const {
     stagedUsers,
@@ -172,7 +180,11 @@ export default function BulkSkillSharingModal({
                   outerPadding={1}
                   innerPadding={1}
                   title={bulkCopy("publishWarning.title")}
-                  description={nounCopy("publishWarning.description")}
+                  description={
+                    policy === "NOT_AVAILABLE"
+                      ? nounCopy("publishWarning.hiddenDescription")
+                      : nounCopy("publishWarning.description")
+                  }
                 />
               )}
             </Section>

@@ -1,6 +1,7 @@
 import type {
   CustomSkill,
   SkillGroupShare,
+  SkillInstallationPolicy,
   SkillSharePermission,
 } from "@/lib/skills/types";
 import type {
@@ -9,6 +10,7 @@ import type {
 } from "@/lib/skills/api";
 import {
   INHERIT,
+  INSTALLATION_POLICIES,
   fromPolicyChoice,
   type PolicyChoice,
 } from "@/lib/skills/installationPolicy";
@@ -57,6 +59,29 @@ export function canChangeOrganizationAccess(
     skill.user_permission === "OWNER" ||
     (isOrganizationManager && skill.user_permission === "EDITOR")
   );
+}
+
+/** The organization-wide install settings that can change something. Not
+ * available hides a published skill from the organization. A private skill
+ * reaches only the people and groups with access, and they always get at
+ * least Available, so Not available does nothing there. `policy`, the
+ * selected setting, stays offered so that the select can show it. */
+export function companyPolicyLevels(
+  isPublic: boolean,
+  policy: SkillInstallationPolicy | null
+): readonly SkillInstallationPolicy[] {
+  if (isPublic || policy === "NOT_AVAILABLE") return INSTALLATION_POLICIES;
+  return INSTALLATION_POLICIES.filter((level) => level !== "NOT_AVAILABLE");
+}
+
+/** A published skill with Not available as its own setting or through
+ * Default access: the organization cannot find it, and only the people and
+ * groups with access (or a more open group setting) get it. */
+export function hiddenFromOrganization(
+  policy: SkillInstallationPolicy | null,
+  defaultPolicy: SkillInstallationPolicy | null
+): boolean {
+  return (policy ?? defaultPolicy) === "NOT_AVAILABLE";
 }
 
 /** A published skill whose current version the organization does not run. */

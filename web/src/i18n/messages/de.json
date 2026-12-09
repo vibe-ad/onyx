@@ -16065,10 +16065,14 @@
           "description": "Veröffentlicht. Jeder in der Organisation kann diesen Skill verwenden.",
           "reviewDescription": "Alle in der Organisation können diesen Skill nutzen, sobald ein Admin ihn genehmigt."
         },
+        "hidden": {
+          "description": "Für die Organisation ausgeblendet: Installation ist auf Nicht verfügbar gesetzt. Nur die oben genannten Personen und Gruppen können diesen Skill verwenden."
+        },
         "publishWarning": {
           "title": "Die Veröffentlichung kann nicht rückgängig gemacht werden",
           "description": "Nach dem Speichern kann jeder in der Organisation diesen Skill verwenden. Sie können ihn danach nicht wieder privat machen. Nur ein organisationsweiter Skill-Manager kann ihn löschen.",
-          "reviewDescription": "Der Skill bleibt privat, bis ein Admin die Anfrage genehmigt. Nach der Genehmigung können Sie ihn nicht wieder privat machen."
+          "reviewDescription": "Der Skill bleibt privat, bis ein Admin die Anfrage genehmigt. Nach der Genehmigung können Sie ihn nicht wieder privat machen.",
+          "hiddenDescription": "Nach dem Speichern ist der Skill veröffentlicht, aber ausgeblendet, weil Installation auf Nicht verfügbar gesetzt ist. Nur die oben genannten Personen und Gruppen können ihn verwenden. Sie können ihn danach nicht wieder privat machen. Nur ein organisationsweiter Skill-Manager kann ihn löschen."
         },
         "reviewRequestedToast": {
           "message": "Ihre Veröffentlichungsanfrage wurde einem Admin zur Prüfung gesendet."
@@ -16100,9 +16104,13 @@
             "description": "Veröffentlicht. Alle in der Organisation können dieses Plugin verwenden.",
             "reviewDescription": "Alle in der Organisation können dieses Plugin nutzen, sobald ein Admin es genehmigt."
           },
+          "hidden": {
+            "description": "Für die Organisation ausgeblendet: Installation ist auf Nicht verfügbar gesetzt. Nur die oben genannten Personen und Gruppen können dieses Plugin verwenden."
+          },
           "publishWarning": {
             "description": "Nach dem Speichern können alle in der Organisation dieses Plugin verwenden. Sie können es nicht wieder privat machen. Nur ein organisationsweiter Skill-Manager kann es löschen.",
-            "reviewDescription": "Das Plugin bleibt privat, bis ein Admin die Anfrage genehmigt. Nach der Genehmigung können Sie es nicht wieder privat machen."
+            "reviewDescription": "Das Plugin bleibt privat, bis ein Admin die Anfrage genehmigt. Nach der Genehmigung können Sie es nicht wieder privat machen.",
+            "hiddenDescription": "Nach dem Speichern ist das Plugin veröffentlicht, aber ausgeblendet, weil Installation auf Nicht verfügbar gesetzt ist. Nur die oben genannten Personen und Gruppen können es verwenden. Sie können es nicht wieder privat machen. Nur ein organisationsweiter Skill-Manager kann es löschen."
           },
           "publishOff": {
             "description": "Ein Admin hat das Veröffentlichen in der Organisation deaktiviert. Bitten Sie einen Admin, dieses Plugin zu veröffentlichen."
@@ -16279,7 +16287,8 @@
       "moreActions": "Weitere Aktionen",
       "publishWarning": {
         "title": "Die Veröffentlichung kann nicht rückgängig gemacht werden",
-        "description": "Nach dem Anwenden kann jeder in der Organisation die ausgewählten Skills verwenden. Veröffentlichte Skills können nicht wieder privat gemacht werden. Nur ein organisationsweiter Skill-Manager kann sie löschen."
+        "description": "Nach dem Anwenden kann jeder in der Organisation die ausgewählten Skills verwenden. Veröffentlichte Skills können nicht wieder privat gemacht werden. Nur ein organisationsweiter Skill-Manager kann sie löschen.",
+        "hiddenDescription": "Nach dem Anwenden sind die ausgewählten Skills veröffentlicht, aber ausgeblendet, weil Installation auf Nicht verfügbar gesetzt ist. Nur Personen und Gruppen mit Zugriff können sie verwenden. Veröffentlichte Skills können nicht wieder privat gemacht werden. Nur ein organisationsweiter Skill-Manager kann sie löschen."
       },
       "editSharing": "Freigabe bearbeiten"
     },
@@ -16834,7 +16843,8 @@
       "addAccessDescription": "Diese Personen und Gruppen zu jedem ausgewählten Plugin hinzufügen. Aufgeführte Personen und Gruppen erhalten die gewählte Berechtigung. Alle anderen behalten ihren bisherigen Zugriff.",
       "apply": "{count, plural, one {Auf # Plugin anwenden} other {Auf # Plugins anwenden}}",
       "publishWarning": {
-        "description": "Nach dem Anwenden kann jeder in der Organisation die ausgewählten Plugins verwenden. Veröffentlichte Plugins können nicht wieder privat gemacht werden. Nur ein organisationsweiter Skill-Manager kann sie löschen."
+        "description": "Nach dem Anwenden kann jeder in der Organisation die ausgewählten Plugins verwenden. Veröffentlichte Plugins können nicht wieder privat gemacht werden. Nur ein organisationsweiter Skill-Manager kann sie löschen.",
+        "hiddenDescription": "Nach dem Anwenden sind die ausgewählten Plugins veröffentlicht, aber ausgeblendet, weil Installation auf Nicht verfügbar gesetzt ist. Nur Personen und Gruppen mit Zugriff können sie verwenden. Veröffentlichte Plugins können nicht wieder privat gemacht werden. Nur ein organisationsweiter Skill-Manager kann sie löschen."
       }
     },
     "hooks": {

@@ -48,13 +48,16 @@ import {
 import TakenNameField, { canUseName } from "@/sections/skills/TakenNameField";
 import type {
   CustomSkill,
+  OrganizationLibraryDefaultAccess,
   SkillSharePermission,
   SkillInstallationPolicy,
 } from "@/lib/skills/types";
 import {
   canChangeOrganizationAccess,
+  companyPolicyLevels,
   groupAccessRows,
   groupSettingChanges,
+  hiddenFromOrganization,
   serializeSkillSharing,
   type GroupSettingRow,
   type SkillSharingDraft,
@@ -65,6 +68,7 @@ import {
   SvgArrowExchange,
   SvgArrowLeft,
   SvgBubbleText,
+  SvgEyeOff,
   SvgLock,
   SvgOrganization,
   SvgShare,
@@ -155,12 +159,6 @@ export default function ShareSkillModal(props: ShareSkillModalProps) {
   const { isGlobalHolder: isOrganizationManager } = usePermissionAuthority(
     Permission.MANAGE_PLUGINS
   );
-  const companyOptions = usePolicyOptions({
-    inherit: {
-      scope: "skill",
-      policy: loadedSkill?.default_installation_policy ?? null,
-    },
-  });
   const sharingAllowed = useSharingAllowed();
   const publishAction = usePublishAction();
   // The version of a publish request that waits for an admin.
@@ -194,13 +192,6 @@ export default function ShareSkillModal(props: ShareSkillModalProps) {
   const [view, setView] = useState<ShareModalView>("share");
   const [installationPolicy, setInstallationPolicy] =
     useState<SkillInstallationPolicy | null>(null);
-  const groupPolicyOptions = usePolicyOptions({
-    inherit: {
-      scope: "group",
-      policy:
-        installationPolicy ?? loadedSkill?.default_installation_policy ?? null,
-    },
-  });
   const [initialPolicy, setInitialPolicy] =
     useState<SkillInstallationPolicy | null>(null);
   const [groupSettings, setGroupSettings] = useState<GroupSettingRow[]>([]);
@@ -277,7 +268,28 @@ export default function ShareSkillModal(props: ShareSkillModalProps) {
   const canEditOrgVisibility =
     !!skill && canChangeOrganizationAccess(skill, isOrganizationManager);
   const isPublished = props.mode === "edit" && initialState?.isPublic === true;
-  const isPublishing = !!effectiveState?.isPublic && !isPublished;
+  const isPublic = !!effectiveState?.isPublic;
+  const isPublishing = isPublic && !isPublished;
+  // A publish moves a private skill to the Organization library, so after
+  // the save it follows that library's Default Access.
+  const { data: libraryDefault } = useSWR<OrganizationLibraryDefaultAccess>(
+    open && isOrganizationManager && isPublishing
+      ? SWR_KEYS.organizationLibraryDefaultAccess
+      : null,
+    errorHandlingFetcher
+  );
+  const defaultPolicy = isPublishing
+    ? (libraryDefault?.installation_policy ?? null)
+    : (loadedSkill?.default_installation_policy ?? null);
+  const companyOptions = usePolicyOptions({
+    levels: companyPolicyLevels(isPublic, installationPolicy),
+    inherit: { scope: "skill", policy: defaultPolicy },
+  });
+  const groupPolicyOptions = usePolicyOptions({
+    inherit: { scope: "group", policy: installationPolicy ?? defaultPolicy },
+  });
+  const isHidden =
+    isPublic && hiddenFromOrganization(installationPolicy, defaultPolicy);
   const canSetGroupSettings = props.mode === "edit" && isOrganizationManager;
   const shownGroupRows = useMemo(
     () => groupAccessRows(groupSettings, effectiveState?.groupShares ?? []),
@@ -749,9 +761,13 @@ export default function ShareSkillModal(props: ShareSkillModalProps) {
           />
           {isPublished ? (
             <ShareAccessRow
-              icon={SvgOrganization}
+              icon={isHidden ? SvgEyeOff : SvgOrganization}
               title={t("share.published.title")}
-              description={t(`${shareCopy}.published.description`)}
+              description={
+                isHidden
+                  ? t(`${shareCopy}.hidden.description`)
+                  : t(`${shareCopy}.published.description`)
+              }
               rightChildren={
                 viewerLabel ? (
                   <StaticPermissionLabel
@@ -763,13 +779,21 @@ export default function ShareSkillModal(props: ShareSkillModalProps) {
             />
           ) : (
             <ShareAccessRow
-              icon={effectiveState.isPublic ? SvgOrganization : SvgLock}
+              icon={
+                !effectiveState.isPublic
+                  ? SvgLock
+                  : isHidden
+                    ? SvgEyeOff
+                    : SvgOrganization
+              }
               description={
                 !effectiveState.isPublic
                   ? t("share.privateDescription")
-                  : publishAction === "review"
-                    ? t(`${shareCopy}.published.reviewDescription`)
-                    : t(`${shareCopy}.published.description`)
+                  : isHidden
+                    ? t(`${shareCopy}.hidden.description`)
+                    : publishAction === "review"
+                      ? t(`${shareCopy}.published.reviewDescription`)
+                      : t(`${shareCopy}.published.description`)
               }
               titleSlot={
                 <SharePermissionMenu
@@ -830,7 +854,9 @@ export default function ShareSkillModal(props: ShareSkillModalProps) {
               description={
                 publishAction === "review"
                   ? t(`${shareCopy}.publishWarning.reviewDescription`)
-                  : t(`${shareCopy}.publishWarning.description`)
+                  : isHidden
+                    ? t(`${shareCopy}.publishWarning.hiddenDescription`)
+                    : t(`${shareCopy}.publishWarning.description`)
               }
             />
           )}

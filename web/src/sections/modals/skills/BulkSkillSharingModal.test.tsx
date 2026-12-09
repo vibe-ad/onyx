@@ -119,6 +119,41 @@ describe("BulkSkillSharingModal", () => {
       })
     );
   });
+  it("offers Not available for private skills only with a publish, and warns that it hides them", async () => {
+    const user = setupUser();
+    const items = owned(2).map((item) => ({
+      ...item,
+      public_permission: null,
+    }));
+    render(
+      <BulkSkillSharingModal
+        items={items}
+        open
+        saving={false}
+        onClose={jest.fn()}
+        onSave={jest.fn()}
+      />
+    );
+    fireEvent.click(screen.getByRole("combobox", { name: "Installation" }));
+    expect(screen.getByRole("option", { name: /^Available/ })).toBeVisible();
+    expect(
+      screen.queryByRole("option", { name: /^Not available/ })
+    ).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    await user.click(screen.getByRole("button", { name: "Who can access" }));
+    fireEvent.click(
+      screen.getByRole("option", { name: "Everyone in the organization" })
+    );
+    fireEvent.click(screen.getByRole("combobox", { name: "Installation" }));
+    fireEvent.click(screen.getByRole("option", { name: /^Not available/ }));
+    expect(
+      await screen.findByText(
+        "After you apply, the selected skills are published but hidden, because Installation is Not available. Only the people and groups with access can use them. Published skills cannot be made private again. Only an organization-wide skill manager can delete them."
+      )
+    ).toBeInTheDocument();
+  });
+
   it("keeps staged edits across a generic close and drops them on Cancel", async () => {
     const user = setupUser();
     const onClose = jest.fn();
