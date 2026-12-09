@@ -16382,7 +16382,8 @@
         "disconnect": {
           "label": "Desconectar",
           "ariaLabel": "Desconectar {name}"
-        }
+        },
+        "redirectRefused": "Seu navegador bloqueou a aba de login do {name}. Permita pop-ups para este site e tente novamente."
       },
       "credentials": {
         "title": "Conectar {name}",

@@ -16382,7 +16382,8 @@
         "disconnect": {
           "label": "Trennen",
           "ariaLabel": "{name} trennen"
-        }
+        },
+        "redirectRefused": "Ihr Browser hat den Anmelde-Tab für {name} blockiert. Erlauben Sie Pop-ups für diese Website und versuchen Sie es erneut."
       },
       "credentials": {
         "title": "{name} verbinden",

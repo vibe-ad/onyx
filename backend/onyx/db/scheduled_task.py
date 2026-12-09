@@ -596,11 +596,15 @@ def latest_runs_for_tasks(
     return {run.task_id: run for run in db_session.execute(stmt).scalars()}
 
 
-def previous_run(db_session: Session, run: ScheduledTaskRun) -> ScheduledTaskRun | None:
-    """The run of the same task just before ``run`` that tried to start.
+def last_sign_in_check(
+    db_session: Session, run: ScheduledTaskRun
+) -> ScheduledTaskRun | None:
+    """The run of the same task, before ``run``, that last checked its
+    integrations: one skipped for a sign-in, or one that started its chat.
 
-    A fire skipped because a run was still in flight never checked anything,
-    so it is passed over."""
+    Rows that never got that far (a fire skipped while a run was in flight,
+    a dispatch that failed) say nothing about the sign-in, so they are
+    passed over."""
     return db_session.scalars(
         select(ScheduledTaskRun)
         .where(
@@ -608,9 +612,9 @@ def previous_run(db_session: Session, run: ScheduledTaskRun) -> ScheduledTaskRun
             ScheduledTaskRun.id != run.id,
             ScheduledTaskRun.started_at <= run.started_at,
             or_(
-                ScheduledTaskRun.skip_reason.is_(None),
                 ScheduledTaskRun.skip_reason
-                != ScheduledTaskSkipReason.PRIOR_IN_FLIGHT.value,
+                == ScheduledTaskSkipReason.NEEDS_SIGN_IN.value,
+                ScheduledTaskRun.chat_session_id.is_not(None),
             ),
         )
         .order_by(desc(ScheduledTaskRun.started_at), desc(ScheduledTaskRun.id))

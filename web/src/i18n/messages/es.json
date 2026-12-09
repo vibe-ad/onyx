@@ -16382,7 +16382,8 @@
         "disconnect": {
           "label": "Desconectar",
           "ariaLabel": "Desconectar {name}"
-        }
+        },
+        "redirectRefused": "Tu navegador bloqueó la pestaña de inicio de sesión de {name}. Permite las ventanas emergentes para este sitio y vuelve a intentarlo."
       },
       "credentials": {
         "title": "Conectar {name}",

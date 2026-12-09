@@ -16382,7 +16382,8 @@
         "disconnect": {
           "label": "Disconnect",
           "ariaLabel": "Disconnect {name}"
-        }
+        },
+        "redirectRefused": "Your browser blocked the {name} sign-in tab. Allow pop-ups for this site, then try again."
       },
       "credentials": {
         "title": "Connect {name}",

@@ -31,7 +31,7 @@ interface TaskConnectIntegrationsModalProps {
   /** An integration is ready: the task list should show it, turned on. */
   onReady: (integrationId: number) => void;
   /** Called before a blocked sign-in tab moves the sign-in to this page. */
-  onRedirect?: (integrationId: number) => void;
+  onRedirect?: (integrationId: number) => boolean | void;
   onClose: () => void;
 }
 
@@ -113,7 +113,7 @@ export default function TaskConnectIntegrationsModal({
 interface CandidateRowProps {
   integration: MemberIntegration;
   onReady: (integrationId: number) => void;
-  onRedirect?: (integrationId: number) => void;
+  onRedirect?: (integrationId: number) => boolean | void;
 }
 
 function CandidateRow({ integration, onReady, onRedirect }: CandidateRowProps) {

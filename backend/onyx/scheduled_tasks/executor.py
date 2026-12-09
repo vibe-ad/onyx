@@ -25,10 +25,10 @@ from onyx.db.models import ScheduledTaskRun, User
 from onyx.db.scheduled_task import (
     ERROR_DETAIL_MAX_CHARS,
     get_run,
+    last_sign_in_check,
     mark_run_status,
     notify_run_owner__no_commit,
     pause_scheduled_task__no_commit,
-    previous_run,
     sync_chat_run__no_commit,
 )
 from onyx.error_handling.error_codes import OnyxErrorCode
@@ -150,7 +150,7 @@ def _skip_for_sign_in(
     problems: list[TaskIntegrationProblem],
 ) -> None:
     """Skip a run whose integrations need a sign-in, and tell the owner once:
-    a run after a run skipped for the same reason sends no notification."""
+    no notification while the last integration check was also this skip."""
     owner_fixes = [
         problem.name
         for problem in problems
@@ -171,7 +171,7 @@ def _skip_for_sign_in(
         )
         if part
     )
-    before = previous_run(db_session, run)
+    before = last_sign_in_check(db_session, run)
     mark_run_status(
         db_session=db_session,
         run_id=run.id,
@@ -179,11 +179,7 @@ def _skip_for_sign_in(
         skip_reason=ScheduledTaskSkipReason.NEEDS_SIGN_IN,
         error_detail=detail[:ERROR_DETAIL_MAX_CHARS],
     )
-    if (
-        before is None
-        or before.status != ScheduledTaskRunStatus.SKIPPED
-        or before.skip_reason != ScheduledTaskSkipReason.NEEDS_SIGN_IN
-    ):
+    if before is None or before.skip_reason != ScheduledTaskSkipReason.NEEDS_SIGN_IN:
         notify_run_owner__no_commit(
             db_session, run, NotificationType.SCHEDULED_TASK_NEEDS_SIGN_IN
         )

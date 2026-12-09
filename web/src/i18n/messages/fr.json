@@ -16382,7 +16382,8 @@
         "disconnect": {
           "label": "Déconnecter",
           "ariaLabel": "Déconnecter {name}"
-        }
+        },
+        "redirectRefused": "Votre navigateur a bloqué l’onglet de connexion à {name}. Autorisez les fenêtres pop-up pour ce site, puis réessayez."
       },
       "credentials": {
         "title": "Connecter {name}",

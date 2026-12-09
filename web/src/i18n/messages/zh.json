@@ -16382,7 +16382,8 @@
         "disconnect": {
           "label": "断开连接",
           "ariaLabel": "断开 {name}"
-        }
+        },
+        "redirectRefused": "浏览器阻止了 {name} 的登录标签页。请允许此网站的弹出窗口，然后重试。"
       },
       "credentials": {
         "title": "连接 {name}",

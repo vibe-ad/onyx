@@ -24,7 +24,7 @@ interface TaskIntegrationRowProps {
   onToggle: (enabled: boolean) => void;
   onConnected: () => void;
   /** Called before a blocked sign-in tab moves the sign-in to this page. */
-  onRedirect?: () => void;
+  onRedirect?: () => boolean | void;
 }
 
 export default function TaskIntegrationRow({

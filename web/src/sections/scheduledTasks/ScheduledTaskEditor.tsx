@@ -207,8 +207,9 @@ function TaskForm({ task, draft }: TaskFormProps) {
   const unsaved = useUnsavedChangesGuard({ isDirty: dirty && !saving });
 
   // A blocked sign-in tab moves the sign-in to this page, so the form waits
-  // in session storage for the sign-in to return here.
-  function keepDraftForRedirect(connectingId: number) {
+  // in session storage for the sign-in to return here. Without a saved draft
+  // the sign-in does not leave the page, so no edit is lost.
+  function keepDraftForRedirect(connectingId: number): boolean {
     const kept = writeDraft<RedirectDraft>(
       redirectDraftKey,
       {
@@ -220,8 +221,8 @@ function TaskForm({ task, draft }: TaskFormProps) {
       },
       () => false
     );
-    // Without a saved draft, the leave warning stays so no edit is lost.
     if (kept) unsaved.allowUnload();
+    return kept;
   }
 
   function changeSchedule(nextMode: EditorMode, next: EditorPayload) {

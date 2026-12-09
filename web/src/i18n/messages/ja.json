@@ -16382,7 +16382,8 @@
         "disconnect": {
           "label": "接続を解除",
           "ariaLabel": "{name} の接続を解除"
-        }
+        },
+        "redirectRefused": "ブラウザーが {name} のサインインタブをブロックしました。このサイトのポップアップを許可してから、もう一度お試しください。"
       },
       "credentials": {
         "title": "{name} を接続",

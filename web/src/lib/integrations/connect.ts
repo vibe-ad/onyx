@@ -27,6 +27,14 @@ export function needsAdmin(integration: MemberIntegration): boolean {
   );
 }
 
+/** The page could not keep its state, so the sign-in did not leave it. */
+export class RedirectRefusedError extends Error {
+  constructor() {
+    super("redirect_refused");
+    this.name = "RedirectRefusedError";
+  }
+}
+
 /**
  * Runs an OAuth sign-in in a new tab and resolves when the callback page
  * reports. `start` returns the authorization URL for a return path. When the
@@ -36,7 +44,9 @@ export function needsAdmin(integration: MemberIntegration): boolean {
 export async function connectWithOAuth(
   start: (returnPath: string) => Promise<string>,
   returnPath: string,
-  beforeRedirect?: () => void
+  /** Returns false to stay on the page, for example when it could not
+   * keep its state for the return. */
+  beforeRedirect?: () => boolean | void
 ): Promise<"connected" | "redirected"> {
   try {
     await launchOAuth(() => start(returnPath));
@@ -47,8 +57,8 @@ export async function connectWithOAuth(
       error.reason !== "popup_blocked"
     )
       throw error;
+    if (beforeRedirect?.() === false) throw new RedirectRefusedError();
     const url = await start(returnPath);
-    beforeRedirect?.();
     loadPage(url);
     return "redirected";
   }

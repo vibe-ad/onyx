@@ -21,6 +21,7 @@ from onyx.db.integration import delete_integration__no_commit
 from onyx.db.models import Integration, Notification, ScheduledTask, User
 from onyx.db.scheduled_task import (
     create_scheduled_task,
+    fail_queued_run__no_commit,
     get_run,
     get_scheduled_task,
     insert_run,
@@ -351,6 +352,17 @@ def test_a_run_skips_while_an_integration_needs_sign_in_and_notifies_once(
         trigger_source=ScheduledTaskTriggerSource.SCHEDULED,
         status=ScheduledTaskRunStatus.SKIPPED,
         skip_reason=ScheduledTaskSkipReason.PRIOR_IN_FLIGHT,
+    )
+    # A fire that failed to dispatch did not check the sign-in either.
+    failed = insert_run(
+        db_session=db_session,
+        task_id=task_id,
+        trigger_source=ScheduledTaskTriggerSource.SCHEDULED,
+    )
+    fail_queued_run__no_commit(
+        db_session=db_session,
+        run_id=failed.id,
+        error_detail="The scheduled run could not be started",
     )
     db_session.commit()
     run_once()

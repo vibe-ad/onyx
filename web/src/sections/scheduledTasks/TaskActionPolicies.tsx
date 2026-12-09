@@ -50,7 +50,7 @@ interface TaskActionPoliciesProps {
   /** Replaces the starting value after a sign-in redirect. */
   restored?: RestoredIntegrations | null;
   /** Called before a blocked sign-in tab moves a sign-in to this page. */
-  onRedirect?: (integrationId: number) => void;
+  onRedirect?: (integrationId: number) => boolean | void;
 }
 
 export default function TaskActionPolicies({
@@ -228,7 +228,7 @@ interface IntegrationListProps {
   value: TaskIntegrationLink[];
   onChange: (value: TaskIntegrationLink[]) => void;
   onConnected: () => void;
-  onRedirect?: (integrationId: number) => void;
+  onRedirect?: (integrationId: number) => boolean | void;
   taskId: string | null;
   unavailable: TaskIntegrationProblem[];
 }
