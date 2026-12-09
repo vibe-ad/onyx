@@ -46,6 +46,8 @@ def fetch_current_pair_state(db_session: Session, cc_pair_id: int) -> CurrentPai
         refresh_freq=connector.refresh_freq,
         prune_freq=connector.prune_freq,
         check_freq=connector.check_freq,
+        prune_requested_at=cc_pair.prune_requested_at,
+        prune_after_reindex_requested_at=cc_pair.prune_after_reindex_requested_at,
     )
 
 

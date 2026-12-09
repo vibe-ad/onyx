@@ -664,12 +664,18 @@ def check_indexing_completion(
                 db_session.commit()
 
             if attempt.prune_after_reindex_requested_at is not None:
-                promote_prune_after_reindex_request__no_commit(
+                promoted = promote_prune_after_reindex_request__no_commit(
                     db_session,
                     cc_pair.id,
                     served_request_at=attempt.prune_after_reindex_requested_at,
                 )
                 db_session.commit()
+                if not promoted:
+                    logger.info(
+                        "Prune after re-index not requested: the request this attempt served was canceled or replaced: cc_pair=%s attempt=%s",
+                        cc_pair.id,
+                        attempt.id,
+                    )
                 logger.info(
                     "Full re-index succeeded, prune requested: cc_pair=%s attempt=%s",
                     cc_pair.id,

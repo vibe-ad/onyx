@@ -57,6 +57,7 @@ from onyx.db.connector_credential_pair import (
     verify_user_can_manage_all_cc_pairs,
     verify_user_has_access_to_cc_pair,
 )
+from onyx.db.connector_edit_requests import drop_pending_prune_requests__no_commit
 from onyx.db.credentials import fetch_credential_by_id_for_user
 from onyx.db.document import (
     get_document_counts_for_cc_pairs,
@@ -1194,6 +1195,82 @@ def prune_cc_pair(
     return StatusResponse(
         success=True,
         message="Successfully created the pruning task.",
+    )
+
+
+@router.post("/admin/cc-pair/{cc_pair_id}/prune/cancel")
+def cancel_cc_pair_prune(
+    cc_pair_id: int,
+    user: User = Depends(
+        require_permission(Permission.MANAGE_CONNECTORS, allow_scope=True)
+    ),
+    db_session: Session = Depends(get_session),
+) -> StatusResponse[int]:
+    """Cancels the pair's pending prune and prune-after-reindex requests, and
+    drops a prune that is queued but has not started. The full re-index of a
+    prune-after-reindex request stays requested."""
+    tenant_id = get_current_tenant_id()
+    cc_pair = get_connector_credential_pair_from_id_for_user(
+        cc_pair_id=cc_pair_id,
+        db_session=db_session,
+        user=user,
+        access_level=CCPairAccessLevel.OPERATE,
+    )
+    if not cc_pair:
+        raise OnyxError(
+            OnyxErrorCode.INSUFFICIENT_PERMISSIONS,
+            "Connection not found for current user's permissions",
+        )
+
+    # Under the row lock the generator takes to mark the start, as for pause.
+    dropped = drop_pending_prune_requests__no_commit(db_session, cc_pair_id)
+    redis_connector = RedisConnector(tenant_id, cc_pair_id)
+    prune_payload = redis_connector.prune.payload
+    task_id_to_revoke: str | None = None
+    queued_prune_dropped = False
+    if prune_payload is not None and prune_payload.started is None:
+        task_id_to_revoke = prune_payload.celery_task_id
+        reset_prune_and_cancel_sync_record(redis_connector, db_session)
+        queued_prune_dropped = True
+    db_session.commit()
+
+    if task_id_to_revoke:
+        client_app.control.revoke(task_id_to_revoke)
+
+    prune_running = prune_payload is not None and prune_payload.started is not None
+    if not dropped.any and not queued_prune_dropped:
+        raise OnyxError(
+            OnyxErrorCode.INVALID_INPUT,
+            (
+                "No prune is pending. A running prune is not stopped."
+                if prune_running
+                else "No prune is pending."
+            ),
+        )
+
+    logger.info(
+        "Prune canceled: cc_pair=%s prune_requested_at=%s prune_after_reindex_requested_at=%s queued_prune_dropped=%s",
+        cc_pair_id,
+        dropped.prune_requested_at,
+        dropped.prune_after_reindex_requested_at,
+        queued_prune_dropped,
+    )
+    emit_audit_event(
+        AuditAction.CC_PAIR_UPDATE,
+        AuditOutcome.SUCCESS,
+        actor=actor_from_user(user),
+        resource_type="cc_pair",
+        resource_id=cc_pair_id,
+        extra={"prune": "canceled"},
+    )
+    return StatusResponse(
+        success=True,
+        message=(
+            "Pending prune canceled. A running prune is not stopped."
+            if prune_running
+            else "Pending prune canceled."
+        ),
+        data=cc_pair_id,
     )
 
 

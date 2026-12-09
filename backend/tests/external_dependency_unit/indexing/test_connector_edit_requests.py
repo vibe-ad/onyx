@@ -27,6 +27,7 @@ from onyx.background.celery.tasks.pruning.tasks import (
 )
 from onyx.background.indexing.attempt_restart import revoke_restarted_attempt_tasks
 from onyx.db.connector_edit_requests import (
+    drop_pending_prune_requests__no_commit,
     get_reindex_request_backoff,
     request_attempt_restart__no_commit,
     request_full_reindex__no_commit,
@@ -551,10 +552,66 @@ def test_prune_after_reindex_keeps_a_newer_request(
     newer = cc_pair.prune_after_reindex_requested_at
     assert newer != attempt.prune_after_reindex_requested_at
 
+    # The re-index ran before the newer request, so it does not serve it.
     _complete(db_session, attempt)
     db_session.refresh(cc_pair)
-    assert cc_pair.prune_requested_at is not None
+    assert cc_pair.prune_requested_at is None
     assert cc_pair.prune_after_reindex_requested_at == newer
+
+    _run_beat(db_session, cc_pair, search_settings)
+    _, second = _attempts(db_session, cc_pair.id)
+    assert second.from_beginning
+    assert second.prune_after_reindex_requested_at == newer
+    _complete(db_session, second)
+    db_session.refresh(cc_pair)
+    assert cc_pair.prune_requested_at is not None
+    assert cc_pair.prune_after_reindex_requested_at is None
+
+
+def test_canceled_prune_after_reindex_request_is_not_promoted(
+    db_session: Session,
+    cc_pair: ConnectorCredentialPair,
+    search_settings: SearchSettings,
+) -> None:
+    request_prune_after_reindex__no_commit(db_session, cc_pair.id)
+    db_session.commit()
+    _run_beat(db_session, cc_pair, search_settings)
+    (attempt,) = _attempts(db_session, cc_pair.id)
+    assert attempt.prune_after_reindex_requested_at is not None
+
+    dropped = drop_pending_prune_requests__no_commit(db_session, cc_pair.id)
+    db_session.commit()
+    assert dropped.prune_after_reindex_requested_at is not None
+
+    _complete(db_session, attempt)
+    db_session.refresh(cc_pair)
+    assert cc_pair.prune_requested_at is None
+    assert cc_pair.prune_after_reindex_requested_at is None
+    # The cancel keeps the full re-index the request carried.
+    assert cc_pair.full_reindex_requested_at is not None
+
+
+def test_dropping_prune_requests_keeps_a_pending_full_reindex_request(
+    db_session: Session,
+    cc_pair: ConnectorCredentialPair,
+) -> None:
+    request_full_reindex__no_commit(db_session, cc_pair.id)
+    db_session.commit()
+    db_session.refresh(cc_pair)
+    full_reindex_requested_at = cc_pair.full_reindex_requested_at
+    request_prune__no_commit(db_session, cc_pair.id)
+    request_prune_after_reindex__no_commit(db_session, cc_pair.id)
+    db_session.commit()
+
+    dropped = drop_pending_prune_requests__no_commit(db_session, cc_pair.id)
+    db_session.commit()
+
+    assert dropped.any
+    db_session.refresh(cc_pair)
+    assert cc_pair.prune_requested_at is None
+    assert cc_pair.prune_after_reindex_requested_at is None
+    assert cc_pair.full_reindex_requested_at == full_reindex_requested_at
+    assert not drop_pending_prune_requests__no_commit(db_session, cc_pair.id).any
 
 
 def test_manual_reindex_does_not_prune(

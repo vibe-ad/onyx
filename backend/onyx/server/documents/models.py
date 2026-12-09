@@ -1018,6 +1018,10 @@ class CCPairFullInfo(BaseModel):
     # information on syncing/indexing
     last_indexed: datetime | None
     last_pruned: datetime | None
+    # A prune the pruning beat runs once the pair is active and free.
+    prune_requested_at: datetime | None = None
+    # A prune requested once the next full re-index succeeds.
+    prune_after_reindex_requested_at: datetime | None = None
     # accounts for both doc sync and group sync
     last_full_permission_sync: datetime | None
     # Last successful sync of each kind, None until one succeeds. A doc sync records
@@ -1164,6 +1168,10 @@ class CCPairFullInfo(BaseModel):
             ),
             last_indexed=last_successful_index_time,
             last_pruned=cc_pair_model.last_pruned,
+            prune_requested_at=cc_pair_model.prune_requested_at,
+            prune_after_reindex_requested_at=(
+                cc_pair_model.prune_after_reindex_requested_at
+            ),
             last_full_permission_sync=cls._get_last_full_permission_sync(cc_pair_model),
             last_time_perm_sync=cc_pair_model.last_time_perm_sync,
             last_time_external_group_sync=cc_pair_model.last_time_external_group_sync,

@@ -17,6 +17,7 @@ from onyx.connectors.capability_checks.models import (
 from onyx.connectors.edit_plan.models import (
     CredentialPath,
     CurrentPairState,
+    EditNote,
     EditNoteKind,
     EditNoteSeverity,
     EditPlan,
@@ -1054,3 +1055,57 @@ def test_planning_rule_runs_once_per_plan(monkeypatch: pytest.MonkeyPatch) -> No
     )
 
     assert len(calls) == 1
+
+
+def _pending_prune_note(plan: EditPlan) -> EditNote:
+    return next(note for note in plan.notes if note.kind == EditNoteKind.PRUNE_PENDING)
+
+
+def test_no_pending_prune_note_without_a_request() -> None:
+    plan = _plan(_current(), connector_specific_config={"channels": ["new"]})
+
+    assert EditNoteKind.PRUNE_PENDING not in _notes(plan)
+
+
+def test_pending_prune_note_says_a_config_edit_cancels_it() -> None:
+    current = _current(config={"channels": ["general"]}).model_copy(
+        update={"prune_requested_at": _NOW}
+    )
+
+    plan = _plan(current, connector_specific_config={"channels": ["general", "new"]})
+
+    note = _pending_prune_note(plan)
+    assert note.severity == EditNoteSeverity.WARNING
+    assert _NOW.isoformat(timespec="seconds") in note.message
+    assert "cancels the pending prune" in note.message
+
+
+def test_pending_prune_after_reindex_note_says_a_credential_swap_cancels_it() -> None:
+    current = _current().model_copy(update={"prune_after_reindex_requested_at": _NOW})
+
+    plan = _plan(current, credential_id=4)
+
+    note = _pending_prune_note(plan)
+    assert "next successful full re-index" in note.message
+    assert "cancels the pending prune" in note.message
+
+
+def test_pending_prune_note_says_a_rename_keeps_it() -> None:
+    current = _current().model_copy(update={"prune_requested_at": _NOW})
+
+    plan = _plan(current, name="renamed")
+
+    assert "stays pending" in _pending_prune_note(plan).message
+
+
+def test_pending_prunes_do_not_change_the_base_state_hash() -> None:
+    current = _current()
+
+    assert compute_base_state_hash(current) == compute_base_state_hash(
+        current.model_copy(
+            update={
+                "prune_requested_at": _NOW,
+                "prune_after_reindex_requested_at": _NOW,
+            }
+        )
+    )

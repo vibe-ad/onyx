@@ -149,7 +149,13 @@ is already queued waits in the beat, untouched, until the swap
 cannot start while such a run is in progress
 (`db/search_settings.py:cc_pairs_with_full_run_in_progress`). A stored plan
 applies only to the pair state it was computed from
-(`connectors/edit_plan/store.py:ensure_base_state_matches`).
+(`connectors/edit_plan/store.py:ensure_base_state_matches`). An edit that
+changes the config or credential and has no prune step cancels a pending
+prune request, because the prune would compare the index with a listing nobody
+planned (`connectors/edit_plan/apply.py:_write_edit__no_commit`). A
+prune-after-reindex request turns into a prune only while the pair still holds
+the request that the re-index served
+(`db/connector_edit_requests.py:promote_prune_after_reindex_request__no_commit`).
 
 **Pushed events.** A source that pushes instead of being polled declares one
 `WebhookSourceSpec` (`onyx/connectors/event_inbox/source_registry.py`): a

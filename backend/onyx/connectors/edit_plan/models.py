@@ -58,6 +58,9 @@ class CurrentPairState(PairState):
     cc_pair_id: int
     connector_id: int
     status: ConnectorCredentialPairStatus
+    # Pending prune requests that an earlier edit or action left on the pair.
+    prune_requested_at: datetime | None = None
+    prune_after_reindex_requested_at: datetime | None = None
 
 
 class EditStepKind(str, Enum):
@@ -121,6 +124,8 @@ class EditNoteKind(str, Enum):
     CHECKS_STILL_RUNNING = "checks_still_running"
     # A check that did not finish in the validation failed in a dry run.
     UNFINISHED_CHECK_FAILED_IN_DRY_RUN = "unfinished_check_failed_in_dry_run"
+    # A prune requested before this edit has not run yet.
+    PRUNE_PENDING = "prune_pending"
 
 
 class EditNoteSeverity(str, Enum):

@@ -29,7 +29,9 @@ from onyx.connectors.edit_plan.models import (
 )
 from onyx.connectors.edit_plan.overrides import resolve_edit_steps
 from onyx.connectors.edit_plan.planner import (
+    PRUNE_STEP_KINDS,
     ensure_edit_is_plannable,
+    listing_inputs_changed,
     restart_inputs_changed,
 )
 from onyx.connectors.edit_plan.state import (
@@ -53,6 +55,7 @@ from onyx.db.connector_credential_pair import get_connector_credential_pair_from
 from onyx.db.connector_edit_requests import (
     apply_access_change__no_commit,
     clip_pending_backfills_to_start__no_commit,
+    drop_pending_prune_requests__no_commit,
     has_restartable_attempt,
     lock_cc_pair_for_edit__no_commit,
     reactivate_invalid_cc_pair__no_commit,
@@ -285,6 +288,17 @@ def _write_edit__no_commit(
         current.indexing_start is None or new_start > current.indexing_start
     ):
         clip_pending_backfills_to_start__no_commit(db_session, cc_pair_id, new_start)
+    # A pending prune would delete what the new config or credential does not
+    # list. Without a prune step in this edit, the admin did not confirm that.
+    if not kinds & PRUNE_STEP_KINDS and listing_inputs_changed(current, proposed):
+        dropped = drop_pending_prune_requests__no_commit(db_session, cc_pair_id)
+        if dropped.any:
+            logger.info(
+                "Canceled a pending prune: the edit changes the connector's listing and has no prune step: cc_pair=%s prune_requested_at=%s prune_after_reindex_requested_at=%s",
+                cc_pair_id,
+                dropped.prune_requested_at,
+                dropped.prune_after_reindex_requested_at,
+            )
     if EditStepKind.FULL_REINDEX_THEN_PRUNE in kinds:
         request_prune_after_reindex__no_commit(db_session, cc_pair_id)
     if EditStepKind.FULL_REINDEX in kinds:

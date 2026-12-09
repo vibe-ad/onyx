@@ -22,6 +22,8 @@ from onyx.connectors.edit_plan.apply import apply_connector_edit, load_plan_for_
 from onyx.connectors.edit_plan.models import (
     AppliedConnectorEdit,
     CredentialPath,
+    EditNoteKind,
+    EditNoteSeverity,
     EditPlanChoices,
     EditStepKind,
     EditStepReason,
@@ -887,3 +889,84 @@ def test_second_apply_of_a_settings_only_plan_is_refused(
             db_session, stored=loaded, choices=EditPlanChoices(), user=admin
         )
     assert exc.value.error_code == OnyxErrorCode.NOT_FOUND
+
+
+def _set_pending_prunes(
+    db_session: Session, pair: ConnectorCredentialPair, *, after_reindex: bool
+) -> datetime:
+    requested_at = datetime(2025, 3, 1, tzinfo=timezone.utc)
+    if after_reindex:
+        pair.prune_after_reindex_requested_at = requested_at
+    else:
+        pair.prune_requested_at = requested_at
+    db_session.commit()
+    return requested_at
+
+
+@pytest.mark.parametrize("after_reindex", [False, True])
+def test_config_edit_without_a_prune_step_cancels_a_pending_prune(
+    db_session: Session,
+    slack_pair: ConnectorCredentialPair,
+    admin: User,
+    validation: _Validation,  # noqa: ARG001
+    after_reindex: bool,
+) -> None:
+    _set_pending_prunes(db_session, slack_pair, after_reindex=after_reindex)
+    stored = _plan(
+        db_session, slack_pair, admin, connector_specific_config=_WIDENED_CONFIG
+    )
+    assert any(
+        note.kind == EditNoteKind.PRUNE_PENDING
+        and note.severity == EditNoteSeverity.WARNING
+        for note in stored.plan.notes
+    )
+
+    applied = _apply(db_session, stored, admin)
+
+    assert not {step.kind for step in applied.steps} & {
+        EditStepKind.PRUNE,
+        EditStepKind.FULL_REINDEX_THEN_PRUNE,
+    }
+    _reload(db_session, slack_pair)
+    assert slack_pair.prune_requested_at is None
+    assert slack_pair.prune_after_reindex_requested_at is None
+    # The re-index a prune-after-reindex request carried stays requested.
+    assert (slack_pair.full_reindex_requested_at is not None) == after_reindex
+
+
+def test_config_edit_with_a_prune_step_keeps_the_prune(
+    db_session: Session,
+    slack_pair: ConnectorCredentialPair,
+    admin: User,
+    validation: _Validation,  # noqa: ARG001
+) -> None:
+    _set_pending_prunes(db_session, slack_pair, after_reindex=False)
+    stored = _plan(
+        db_session, slack_pair, admin, connector_specific_config=_NARROWED_CONFIG
+    )
+    _apply(db_session, stored, admin)
+
+    _reload(db_session, slack_pair)
+    assert slack_pair.prune_requested_at is not None
+
+
+@pytest.mark.parametrize("after_reindex", [False, True])
+def test_rename_keeps_a_pending_prune(
+    db_session: Session,
+    slack_pair: ConnectorCredentialPair,
+    admin: User,
+    validation: _Validation,  # noqa: ARG001
+    after_reindex: bool,
+) -> None:
+    requested_at = _set_pending_prunes(
+        db_session, slack_pair, after_reindex=after_reindex
+    )
+    stored = _plan(db_session, slack_pair, admin, name="renamed")
+    _apply(db_session, stored, admin)
+
+    _reload(db_session, slack_pair)
+    assert slack_pair.name == "renamed"
+    if after_reindex:
+        assert slack_pair.prune_after_reindex_requested_at == requested_at
+    else:
+        assert slack_pair.prune_requested_at == requested_at

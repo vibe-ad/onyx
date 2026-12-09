@@ -21,6 +21,7 @@ from onyx.connectors.config_diff import (
     classify_config_change,
     source_change_override,
 )
+from onyx.connectors.config_hash import compute_connector_config_hash
 from onyx.connectors.edit_plan.models import (
     CredentialChoice,
     CurrentPairState,
@@ -67,6 +68,7 @@ _STEP_ORDER: tuple[EditStepKind, ...] = (
     EditStepKind.PRUNE,
 )
 _BACKFILL_KINDS = (EditStepKind.SCOPED_BACKFILL, EditStepKind.WINDOW_BACKFILL)
+PRUNE_STEP_KINDS = frozenset({EditStepKind.PRUNE, EditStepKind.FULL_REINDEX_THEN_PRUNE})
 # Each kind replaces the kinds it maps to: its run covers their work. Tuples in
 # apply order, so merged reasons have a stable order.
 _SUBSUMES: dict[EditStepKind, tuple[EditStepKind, ...]] = {
@@ -110,6 +112,19 @@ _STALE_SYNCED_ACLS_MESSAGE = (
     "The connector access filter is not enforced. The synced permissions stay "
     "on the documents and keep granting access until the filter is enforced."
 )
+_PRUNE_PENDING_MESSAGE = (
+    "A prune requested at {} has not run yet. It deletes every indexed "
+    "document that the connector does not list when it runs."
+)
+_PRUNE_AFTER_REINDEX_PENDING_MESSAGE = (
+    "A prune requested at {} runs after the next successful full re-index. "
+    "It deletes every indexed document that the re-index does not list."
+)
+_PRUNE_PENDING_CANCELED_MESSAGE = (
+    " This edit changes the config or credential, so applying it cancels the "
+    "pending prune unless the applied steps include a prune."
+)
+_PRUNE_PENDING_KEPT_MESSAGE = " It stays pending after this edit."
 _CHECKS_STILL_RUNNING_MESSAGE = (
     "Some checks did not finish in time. Run a dry run of the connector to see "
     "their results."
@@ -471,6 +486,31 @@ def normalize_steps(steps: list[EditStep]) -> list[EditStep]:
     ]
 
 
+def _pending_prune_note(
+    current: CurrentPairState, proposed: ProposedPairState
+) -> EditNote | None:
+    if current.prune_requested_at is not None:
+        message = _PRUNE_PENDING_MESSAGE.format(
+            current.prune_requested_at.isoformat(timespec="seconds")
+        )
+    elif current.prune_after_reindex_requested_at is not None:
+        message = _PRUNE_AFTER_REINDEX_PENDING_MESSAGE.format(
+            current.prune_after_reindex_requested_at.isoformat(timespec="seconds")
+        )
+    else:
+        return None
+    message += (
+        _PRUNE_PENDING_CANCELED_MESSAGE
+        if listing_inputs_changed(current, proposed)
+        else _PRUNE_PENDING_KEPT_MESSAGE
+    )
+    return EditNote(
+        kind=EditNoteKind.PRUNE_PENDING,
+        severity=EditNoteSeverity.WARNING,
+        message=message,
+    )
+
+
 def _state_notes(
     current: CurrentPairState, inputs: EditPlanInputs, restarts: bool
 ) -> list[EditNote]:
@@ -546,6 +586,16 @@ def _fetched_config_changed(field_changes: list[ConfigFieldChange]) -> bool:
     # A cosmetic change, or one with no effect (e.g. reordered items, defaults
     # written out), does not change what a run fetches.
     return any(change.field_class != FieldClass.COSMETIC for change in field_changes)
+
+
+def listing_inputs_changed(current: PairState, proposed: ProposedPairState) -> bool:
+    """The config or credential changes, so a prune requested before the edit
+    would compare the index with a listing nobody planned it against."""
+    return (
+        compute_connector_config_hash(proposed.connector_specific_config)
+        != compute_connector_config_hash(current.connector_specific_config)
+        or proposed.credential_id != current.credential_id
+    )
 
 
 def restart_inputs_changed(
@@ -633,6 +683,8 @@ def compute_edit_plan(
             )
         )
     notes.extend(_state_notes(current, inputs, restarts))
+    if pending_prune_note := _pending_prune_note(current, proposed):
+        notes.append(pending_prune_note)
 
     opaque_fields = [
         change.field_name

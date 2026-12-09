@@ -471,24 +471,55 @@ def request_prune_after_reindex__no_commit(
 
 def promote_prune_after_reindex_request__no_commit(
     db_session: Session, cc_pair_id: int, served_request_at: datetime
-) -> None:
+) -> bool:
     """For a successful full re-index that served a prune-after-reindex
-    request: requests the prune, and clears the pair's request unless a newer
-    one replaced it."""
-    db_session.execute(
-        update(ConnectorCredentialPair)
-        .where(ConnectorCredentialPair.id == cc_pair_id)
-        .values(prune_requested_at=func.now())
-    )
-    db_session.execute(
+    request: turns the request into a prune request, only while the pair
+    still holds that request. A canceled request requests no prune, and a
+    newer one waits for a full re-index of its own. Returns True when it
+    requested the prune."""
+    promoted_id = db_session.scalar(
         update(ConnectorCredentialPair)
         .where(
             ConnectorCredentialPair.id == cc_pair_id,
             ConnectorCredentialPair.prune_after_reindex_requested_at
             == served_request_at,
         )
-        .values(prune_after_reindex_requested_at=None)
+        .values(prune_requested_at=func.now(), prune_after_reindex_requested_at=None)
+        .returning(ConnectorCredentialPair.id)
     )
+    return promoted_id is not None
+
+
+class DroppedPruneRequests(BaseModel):
+    prune_requested_at: datetime | None = None
+    prune_after_reindex_requested_at: datetime | None = None
+
+    @property
+    def any(self) -> bool:
+        return (
+            self.prune_requested_at is not None
+            or self.prune_after_reindex_requested_at is not None
+        )
+
+
+def drop_pending_prune_requests__no_commit(
+    db_session: Session, cc_pair_id: int
+) -> DroppedPruneRequests:
+    """Cancels the pair's pending prune and prune-after-reindex requests. The
+    full re-index that a prune-after-reindex request carries stays requested,
+    because a re-index deletes nothing. A prune already dispatched is not
+    stopped. Returns the requests it dropped."""
+    cc_pair = _lock_cc_pair_for_request(db_session, cc_pair_id)
+    dropped = DroppedPruneRequests(
+        prune_requested_at=cc_pair.prune_requested_at,
+        prune_after_reindex_requested_at=cc_pair.prune_after_reindex_requested_at,
+    )
+    cc_pair.prune_requested_at = None
+    if cc_pair.prune_after_reindex_requested_at is not None:
+        cc_pair.prune_after_reindex_requested_at = None
+        if cc_pair.full_reindex_requested_at is None:
+            cc_pair.full_reindex_requested_at = func.now()
+    return dropped
 
 
 def get_reindex_request_backoff(
