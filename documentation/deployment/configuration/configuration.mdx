@@ -245,6 +245,34 @@ If `METRICS_AUTH_TOKEN` is unset, the endpoint rejects every request.
 Set `DISABLE_METRICS_AUTH=true` only on networks where the API server is not reachable from outside. For the metrics,
 the worker ports, and example alerts, see [Monitoring](/deployment/production/monitoring).
 
+### Secret References
+
+A secret reference keeps a key out of the Onyx database. You store a pointer to the key,
+and Onyx reads the key from an environment variable or a mounted file each time it uses the key.
+Use it for keys that your infrastructure supplies, for example Kubernetes secrets.
+
+You can use a reference as any value of a connector credential and as the API key of an LLM provider:
+
+- `secretref:env:ONYX_SECRET_REF_<NAME>` reads the environment variable `ONYX_SECRET_REF_<NAME>`.
+- `secretref:file:/etc/onyx/secret-refs/<file>` reads the file. Onyx removes one trailing newline.
+
+To use references:
+
+1. Set `ENABLE_SECRET_REFS=true`.
+2. Give the variables or the mounted files to every container that uses the keys: the API server and the background
+   workers. A container without the key fails the operation with an error that names the reference.
+3. As an admin, enter the reference in place of the key.
+
+Onyx applies these limits:
+
+- Only admins can save a new reference. Other users get an error.
+- Variable names must start with `ONYX_SECRET_REF_`.
+- Files must be in `SECRET_REF_FILE_DIR`, which is `/etc/onyx/secret-refs` by default.
+- The admin UI and the API show the reference, never the key that it points to.
+
+Onyx does not write refreshed values back to a credential that holds a reference. Thus,
+do not use references for credentials whose tokens rotate, for example OAuth tokens.
+
 ### Craft
 
 Craft is enabled with `ENABLE_CRAFT=true` and requires a supported sandbox backend.
@@ -330,6 +358,11 @@ Read [Deploying Craft](/deployment/local/craft) before enabling Craft in self-ho
     `ENCRYPTION_KEY_SECRET`: Key that Onyx uses to AES-encrypt connector credentials, API keys,
     and other secrets at rest. Encryption is on whenever the key is set. Keep it stable:
     changing it makes stored credentials unreadable.
+
+    `ENABLE_SECRET_REFS`: Set to `true` to let admins store [secret references](#secret-references)
+    in place of connector credentials and LLM provider API keys. Defaults to `false`.
+
+    `SECRET_REF_FILE_DIR`: The directory that file secret references must be in. Defaults to `/etc/onyx/secret-refs`.
 
     `MASK_CREDENTIAL_PREFIX`: Mask connector credentials in the admin UI.
     Turn off if admins should see the credentials in the admin panel.

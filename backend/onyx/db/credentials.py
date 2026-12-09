@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.sql.expression import and_, or_
 
 from onyx.auth.permissions import has_permission
+from onyx.auth.secret_refs import assert_can_store_secret_refs
 from onyx.configs.constants import DocumentSource, NotificationType
 from onyx.connectors.credential_families import (
     credential_family_for_source,
@@ -36,6 +37,7 @@ from onyx.error_handling.error_codes import OnyxErrorCode
 from onyx.error_handling.exceptions import OnyxError
 from onyx.server.documents.models import CredentialBase
 from onyx.utils.logger import setup_logger
+from onyx.utils.secret_refs import contains_secret_ref
 from onyx.utils.variable_functionality import fetch_versioned_implementation
 
 logger = setup_logger()
@@ -368,8 +370,9 @@ def swap_credentials_connector(
 
 
 def _stored_json(credential: Credential) -> dict[str, Any]:
+    """The credential's values as stored, secret references unresolved."""
     return (
-        credential.credential_json.get_value(apply_mask=False)
+        credential.credential_json.get_stored_value()
         if credential.credential_json
         else {}
     )
@@ -380,6 +383,7 @@ def create_credential(
     user: User,
     db_session: Session,
 ) -> Credential:
+    assert_can_store_secret_refs(user, credential_data.credential_json)
     credential = Credential(
         credential_json=to_stored_credential_json(
             credential_data.source, credential_data.credential_json, None
@@ -412,6 +416,7 @@ def create_draft_credential(
 ) -> Credential:
     """Saves a connector form's new account as a draft: private to ``user``
     and hidden from every listing until its connector is created."""
+    assert_can_store_secret_refs(user, credential_json)
     credential = Credential(
         credential_json=to_stored_credential_json(source, credential_json, None),
         user_id=user.id,
@@ -621,11 +626,8 @@ def alter_credential(
     credential.name = name
 
     # Get existing credential_json and merge with new values
-    existing_json = (
-        credential.credential_json.get_value(apply_mask=False)
-        if credential.credential_json
-        else {}
-    )
+    existing_json = _stored_json(credential)
+    assert_can_store_secret_refs(user, credential_json, existing_json)
     # Merge in the credential's own source keys; a family credential is stored
     # in its family's shape.
     source = credential.source or DocumentSource.NOT_APPLICABLE
@@ -656,6 +658,9 @@ def update_credential(
         return None
 
     current_stored_json = _stored_json(credential)
+    assert_can_store_secret_refs(
+        user, credential_data.credential_json, current_stored_json
+    )
     # A family credential is written in its own source's keys: another member
     # source's shape would drop state only the own source keeps (e.g. OAuth).
     if (
@@ -690,11 +695,13 @@ def update_credential_json(
     if credential is None:
         return None
 
+    stored_json = _stored_json(credential)
+    assert_can_store_secret_refs(user, credential_json, stored_json)
     credential.credential_json = (  # ty: ignore[invalid-assignment]
         to_stored_credential_json(
             credential.source or DocumentSource.NOT_APPLICABLE,
             credential_json,
-            _stored_json(credential),
+            stored_json,
         )
     )
     db_session.commit()
@@ -714,8 +721,17 @@ def backend_update_credential_json(
     ``credential_json`` is in ``source``'s own keys: the source of the connector
     that wrote it, which for a family credential may not be ``credential.source``.
     """
+    stored_json = _stored_json(credential)
+    if contains_secret_ref(stored_json):
+        # Writing back would replace the references with the secrets.
+        logger.warning(
+            "Not writing refreshed values back to credential %s: it holds "
+            "secret references.",
+            credential.id,
+        )
+        return
     credential.credential_json = (  # ty: ignore[invalid-assignment]
-        to_stored_credential_json(source, credential_json, _stored_json(credential))
+        to_stored_credential_json(source, credential_json, stored_json)
     )
     db_session.commit()
 

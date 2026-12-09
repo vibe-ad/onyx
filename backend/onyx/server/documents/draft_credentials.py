@@ -11,6 +11,7 @@ from typing import Any
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
+from onyx.auth.secret_refs import assert_can_store_secret_refs
 from onyx.configs.constants import DocumentSource
 from onyx.connectors.credential_families import credential_family_for_source
 from onyx.connectors.credential_family_base import CredentialFamily
@@ -121,6 +122,13 @@ def resolve_form_credential(
                 return create_draft_credential(
                     source, credential_json, user, db_session
                 )
+            assert_can_store_secret_refs(
+                user,
+                credential_json,
+                credential.credential_json.get_stored_value()
+                if credential.credential_json
+                else None,
+            )
             update_draft_credential_json(
                 credential, source, credential_json, db_session
             )

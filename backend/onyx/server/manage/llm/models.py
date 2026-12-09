@@ -4,7 +4,14 @@ from enum import StrEnum
 from functools import cached_property
 from typing import TYPE_CHECKING, Any, Generic, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    PrivateAttr,
+    field_validator,
+    model_validator,
+)
 
 from onyx.db.enums import LLMModelFlowType
 from onyx.error_handling.error_codes import OnyxErrorCode
@@ -31,10 +38,14 @@ from onyx.server.manage.llm.utils import (
     filter_model_configurations,
     is_reasoning_model,
 )
+from onyx.utils.logger import setup_logger
+from onyx.utils.secret_refs import SecretRefError, is_secret_ref
 
 if TYPE_CHECKING:
     from onyx.db.models import LLMProvider as LLMProviderModel
     from onyx.db.models import ModelConfiguration as ModelConfigurationModel
+
+logger = setup_logger()
 
 T = TypeVar("T", "LLMProviderDescriptor", "LLMProviderView", "VisionProviderResponse")
 
@@ -230,6 +241,13 @@ class LLMProviderView(LLMProvider):
     # Set when the response holds only a page of the models (the admin
     # listing with page_models). None means every model is included.
     next_model_configuration_offset: int | None = None
+    # The stored key when it is a secret reference, so responses can mask the
+    # reference instead of the secret.
+    _api_key_ref: str | None = PrivateAttr(default=None)
+
+    @property
+    def api_key_ref(self) -> str | None:
+        return self._api_key_ref
 
     @classmethod
     def from_model(
@@ -260,6 +278,7 @@ class LLMProviderView(LLMProvider):
         provider = llm_provider_model.provider
 
         api_key: str | None = None
+        api_key_ref: str | None = None
         if include_api_key and llm_provider_model.api_key:
             # NOTE: this decrypts the stored LLM provider key (chat hot path).
             # No user is in scope here, so attribution relies on
@@ -273,9 +292,15 @@ class LLMProviderView(LLMProvider):
                 row_id=llm_provider_model.id,
                 user_id=None,
             )
-            api_key = llm_provider_model.api_key.get_value(apply_mask=False)
+            stored_key = llm_provider_model.api_key.get_stored_value()
+            api_key_ref = stored_key if is_secret_ref(stored_key) else None
+            try:
+                api_key = llm_provider_model.api_key.get_value(apply_mask=False)
+            except SecretRefError as e:
+                # Keep the provider listable so an admin can fix the reference.
+                logger.error("LLM provider %s: %s", llm_provider_model.id, e)
 
-        return cls(
+        view = cls(
             id=llm_provider_model.id,
             name=llm_provider_model.name,
             provider=provider,
@@ -302,6 +327,8 @@ class LLMProviderView(LLMProvider):
             ),
             next_model_configuration_offset=next_model_configuration_offset,
         )
+        view._api_key_ref = api_key_ref
+        return view
 
 
 class ModelConfigurationUpsertRequest(BaseModel):

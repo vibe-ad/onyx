@@ -106,6 +106,7 @@ def test_decision_update_rejects_redirect_with_stored_credentials() -> None:
         with pytest.raises(OnyxError):
             api.put_decision_provider(request, MagicMock(), MagicMock())
     stored.api_key.get_value.assert_not_called()
+    stored.api_key.get_stored_value.assert_not_called()
     save.assert_not_called()
 
 
@@ -118,7 +119,7 @@ def test_decision_update_preserves_omitted_connection_fields() -> None:
         custom_config={"header": "saved"},
         api_key=MagicMock(),
     )
-    stored.api_key.get_value.return_value = "stored-secret"
+    stored.api_key.get_stored_value.return_value = "stored-secret"
     request = DecisionProviderUpsertRequest(
         id=7, provider="openai", selected_model_names=[]
     )

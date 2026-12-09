@@ -14,6 +14,7 @@ from typing import Any, Generic, NoReturn, TypeVar
 from unittest.mock import MagicMock
 
 from onyx.utils.encryption import mask_credential_dict, mask_string
+from onyx.utils.secret_refs import resolve_secret_refs as resolve_refs_in_value
 
 T = TypeVar("T", str, dict[str, Any])
 
@@ -41,6 +42,7 @@ def make_mock_sensitive_value(value: dict[str, Any] | str | None) -> MagicMock:
 
     mock = MagicMock(spec=SensitiveValue)
     mock.get_value.return_value = value
+    mock.get_stored_value.return_value = value
     mock.__bool__ = lambda self: True  # noqa: ARG005
     return mock
 
@@ -77,6 +79,7 @@ class SensitiveValue(Generic[T]):
         encrypted_bytes: bytes,
         decrypt_fn: Callable[[bytes], str],
         is_json: bool = False,
+        resolve_secret_refs: bool = False,
     ) -> None:
         """
         Initialize a SensitiveValue wrapper.
@@ -85,10 +88,13 @@ class SensitiveValue(Generic[T]):
             encrypted_bytes: The encrypted bytes to wrap
             decrypt_fn: Function to decrypt bytes to string
             is_json: If True, the decrypted value is JSON and will be parsed to dict
+            resolve_secret_refs: If True, the unmasked value has its secret
+                references (see onyx/utils/secret_refs.py) replaced by the secrets
         """
         self._encrypted_bytes = encrypted_bytes
         self._decrypt_fn = decrypt_fn
         self._is_json = is_json
+        self._resolve_secret_refs = resolve_secret_refs
         # Cache for decrypted value to avoid repeated decryption
         self._decrypted_value: T | None = None
 
@@ -118,11 +124,20 @@ class SensitiveValue(Generic[T]):
                      strings and mask_credential_dict for dicts.
 
         Returns:
-            The value, either masked or raw depending on apply_mask.
+            The value, either masked or raw depending on apply_mask. A masked
+            value is built from the stored value, so it never shows a secret
+            that a reference points at.
+
+        Raises:
+            SecretRefError: when apply_mask is False and a secret reference in
+                the value cannot be resolved.
         """
         value = self._decrypt()
 
         if not apply_mask:
+            if self._resolve_secret_refs:
+                # Resolved on every read, so a rotated secret needs no restart.
+                return resolve_refs_in_value(value)
             # Callers must not mutate the returned dict — doing so would
             # desync the cache from the encrypted bytes and the DB.
             return value
@@ -140,6 +155,14 @@ class SensitiveValue(Generic[T]):
             return mask_string(value)  # ty: ignore[invalid-return-type]
         else:
             raise ValueError(f"Cannot mask value of type {type(value)}")
+
+    def get_stored_value(self) -> T:
+        """The value as stored, with secret references left in place.
+
+        Use it to write the value back, to merge it with new values, or to
+        compare it, so a reference is never replaced by the secret it points
+        at. Callers must not mutate the returned dict."""
+        return self._decrypt()
 
     def __bool__(self) -> bool:
         """Allow truthiness checks without exposing the value."""

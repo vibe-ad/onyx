@@ -273,6 +273,14 @@ status page reads the same builders across every pair the caller can read
     only `gmail` and `google-drive` and forwards to that source's backend
     callback. A shared Google credential returns scopes for both sources, so
     never pick the source by searching the callback URL for `gmail`.
+14. `secret-refs-stay-stored` **A secret reference must never be replaced by
+    its secret.** With `ENABLE_SECRET_REFS`, `Credential.credential_json` and
+    `LLMProvider.api_key` may hold `secretref:env:` / `secretref:file:` values
+    (`backend/onyx/utils/secret_refs.py`), and `get_value(apply_mask=False)`
+    returns the resolved secret. Merge, write back, mask and compare through
+    `SensitiveValue.get_stored_value`. A write path that accepts user values
+    calls `backend/onyx/auth/secret_refs.py:assert_can_store_secret_refs`, so
+    only an admin adds a reference.
 
 **Who may act on a pair.** The levels come from
 `get_connector_credential_pair_from_id_for_user`; [[access-control]] owns how a

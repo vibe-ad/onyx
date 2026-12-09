@@ -501,7 +501,7 @@ def update_config(
                 )
                 # Preserve existing API key when user didn't change it
                 actual_api_key = (
-                    old_provider.api_key.get_value(apply_mask=False)
+                    old_provider.api_key.get_stored_value()
                     if old_provider.api_key
                     else None
                 )

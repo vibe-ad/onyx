@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from onyx.auth.permissions import has_global_permission, require_permission
+from onyx.auth.secret_refs import assert_can_store_secret_refs
 from onyx.auth.users import current_chat_accessible_user, scope_exempt
 from onyx.db.engine.sql_engine import get_session
 from onyx.db.enums import LLMModelFlowType, Permission
@@ -180,6 +181,7 @@ from onyx.utils.audit import (
 )
 from onyx.utils.encryption import mask_string as mask_with_ellipsis
 from onyx.utils.logger import setup_logger
+from onyx.utils.secret_refs import SecretRefError, resolve_secret_refs
 from shared_configs.configs import MULTI_TENANT
 
 logger = setup_logger()
@@ -193,6 +195,15 @@ def _mask_string(value: str) -> str:
     if len(value) <= 8:
         return "****"
     return value[:4] + "****" + value[-4:]
+
+
+def _usable_api_key(api_key: str | None) -> str | None:
+    """``api_key`` with a secret reference replaced by its secret, for a call
+    to the provider. Callers gate who may send a new reference."""
+    try:
+        return resolve_secret_refs(api_key)
+    except SecretRefError as e:
+        raise OnyxError(OnyxErrorCode.INVALID_INPUT, str(e)) from e
 
 
 def _resolve_api_key(
@@ -224,11 +235,11 @@ def _resolve_api_key(
         if stored_base != request_base:
             return api_key
 
-        stored_key = existing_provider.api_key.get_value(apply_mask=False)
+        stored_key = existing_provider.api_key.get_stored_value()
         # Only resolve when the incoming value is the masked form of the
         # stored key — i.e. the user hasn't typed a new key.
         if api_key and api_key == _mask_string(stored_key):
-            return stored_key
+            return _usable_api_key(stored_key)
     return api_key
 
 
@@ -294,8 +305,11 @@ def _sync_fetched_models(
 def _mask_provider_credentials(provider_view: LLMProviderView) -> None:
     """Mask sensitive credentials in provider view including api_key and custom_config."""
     # Mask the API key
-    if provider_view.api_key:
-        provider_view.api_key = _mask_string(provider_view.api_key)
+    if provider_view.api_key or provider_view.api_key_ref:
+        # Mask the reference rather than the secret it points at.
+        provider_view.api_key = _mask_string(
+            provider_view.api_key_ref or provider_view.api_key or ""
+        )
 
     # Mask sensitive values in custom_config
     if provider_view.custom_config:
@@ -640,12 +654,15 @@ def test_llm_configuration(
                 api_key_changed=False,
             )
             test_api_key = (
-                existing_provider.api_key.get_value(apply_mask=False)
+                existing_provider.api_key.get_stored_value()
                 if existing_provider.api_key
                 else None
             )
         if existing_provider and not test_llm_request.custom_config_changed:
             test_custom_config = existing_provider.custom_config
+    if not existing_provider or test_llm_request.api_key_changed:
+        assert_can_store_secret_refs(user, test_api_key)
+    test_api_key = _usable_api_key(test_api_key)
 
     zoom_voice_provider_id = test_llm_request.zoom_voice_provider_id
     if (
@@ -905,10 +922,12 @@ def _resolve_decision_connection(
         )
         if not request.api_key_changed:
             request.api_key = (
-                existing.api_key.get_value(apply_mask=False)
-                if existing.api_key
-                else None
+                existing.api_key.get_stored_value() if existing.api_key else None
             )
+    # A key sent again may go to a new api_base, so only a kept key may hold
+    # a reference that a non-admin did not add.
+    if not existing or request.api_key_changed:
+        assert_can_store_secret_refs(user, request.api_key)
     if request.provider == LlmProviderNames.TYPESAFE and (
         request.api_base or request.custom_config
     ):
@@ -937,10 +956,11 @@ def _resolve_decision_connection(
 def _decision_provider_catalog(
     request: DecisionProviderConnection,
 ) -> dict[str, bool] | None:
+    api_key = _usable_api_key(request.api_key)
     if request.provider == LlmProviderNames.VERCEL_AI_GATEWAY:
         payload = _get_openai_compatible_server_response(
             request.api_base or VERCEL_AI_GATEWAY_DEFAULT_API_BASE,
-            request.api_key,
+            api_key,
         )
         items = payload.get("data")
         if not isinstance(items, list):
@@ -957,16 +977,14 @@ def _decision_provider_catalog(
             and item["id"]
         }
     if request.provider == LlmProviderNames.TYPESAFE:
-        return {
-            model.name: False for model in fetch_typesafe_models(request.api_key or "")
-        }
+        return {model.name: False for model in fetch_typesafe_models(api_key or "")}
     if request.provider == LlmProviderNames.OPENROUTER:
         return {
             model.id: model.supports_chat
             for model in _openrouter_decision_details(
                 _get_openrouter_models_response(
                     request.api_base or "https://openrouter.ai/api/v1",
-                    request.api_key,
+                    api_key,
                     decisions_only=True,
                 )
             )
@@ -1026,7 +1044,7 @@ def test_decision_provider(
         build_decision_client(
             provider=request.provider,
             model=request.model,
-            api_key=request.api_key or "",
+            api_key=_usable_api_key(request.api_key) or "",
             api_base=request.api_base,
             zoom_voice_provider_id=request.zoom_voice_provider_id,
         ).decide(
@@ -1157,10 +1175,14 @@ def put_llm_provider(
     # should get a real key is when it is explicitly changed
     if existing_provider and not llm_provider_upsert_request.api_key_changed:
         llm_provider_upsert_request.api_key = (
-            existing_provider.api_key.get_value(apply_mask=False)
+            existing_provider.api_key.get_stored_value()
             if existing_provider.api_key
             else None
         )
+    # A key sent again may go to a new api_base, so only a kept key may hold
+    # a reference that a non-admin did not add.
+    if not existing_provider or llm_provider_upsert_request.api_key_changed:
+        assert_can_store_secret_refs(user, llm_provider_upsert_request.api_key)
     if existing_provider and not llm_provider_upsert_request.custom_config_changed:
         llm_provider_upsert_request.custom_config = existing_provider.custom_config
 
@@ -2327,9 +2349,9 @@ def get_typesafe_available_models(
                 "Model discovery requires a TypeSafe AI provider",
             )
         if provider.api_key:
-            stored_key = provider.api_key.get_value(apply_mask=False)
+            stored_key = provider.api_key.get_stored_value()
             if not api_key or api_key == _mask_string(stored_key):
-                api_key = stored_key
+                api_key = _usable_api_key(stored_key)
     if not api_key or not api_key.strip():
         raise OnyxError(
             OnyxErrorCode.VALIDATION_ERROR, "TypeSafe AI requires an API key"

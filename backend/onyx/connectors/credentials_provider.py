@@ -15,7 +15,11 @@ from onyx.db.engine.sql_engine import get_session_with_tenant
 from onyx.db.models import Credential
 from onyx.redis.redis_pool import get_redis_client
 from onyx.utils.credential_audit import emit_credential_access
+from onyx.utils.logger import setup_logger
+from onyx.utils.secret_refs import contains_secret_ref
 from shared_configs.contextvars import get_current_tenant_id
+
+logger = setup_logger()
 
 
 class OnyxDBCredentialsProvider(
@@ -104,10 +108,18 @@ class OnyxDBCredentialsProvider(
                     )
 
                 current_stored_json = (
-                    credential.credential_json.get_value(apply_mask=False)
+                    credential.credential_json.get_stored_value()
                     if credential.credential_json
                     else {}
                 )
+                if contains_secret_ref(current_stored_json):
+                    # Writing back would replace the references with the secrets.
+                    logger.warning(
+                        "Not writing refreshed values back to credential %s: it "
+                        "holds secret references.",
+                        self._credential_id,
+                    )
+                    return
                 credential.credential_json = (  # ty: ignore[invalid-assignment]
                     to_stored_credential_json(
                         self._source, credential_json, current_stored_json

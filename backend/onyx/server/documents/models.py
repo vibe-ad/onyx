@@ -216,8 +216,9 @@ class CredentialSnapshot(CredentialBase):
         credential endpoints pass them, nested snapshots leave ``groups``
         empty."""
         source = credential.source or DocumentSource.NOT_APPLICABLE
+        # Stored values, so a secret reference is shown, not its secret.
         stored_json = (
-            credential.credential_json.get_value(apply_mask=False)
+            credential.credential_json.get_stored_value()
             if credential.credential_json
             else {}
         )

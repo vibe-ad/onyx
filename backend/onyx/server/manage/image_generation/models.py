@@ -144,7 +144,7 @@ class ImageGenerationCredentials(BaseModel):
         llm_provider = config.model_configuration.llm_provider
         return cls(
             api_key=_mask_api_key(
-                llm_provider.api_key.get_value(apply_mask=False)
+                llm_provider.api_key.get_stored_value()
                 if llm_provider.api_key
                 else None
             ),

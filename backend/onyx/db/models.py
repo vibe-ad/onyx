@@ -190,6 +190,21 @@ class _EncryptedBase(TypeDecorator):
     cache_ok = True
     _is_json: bool = False
 
+    def __init__(self, *args: Any, resolve_secret_refs: bool = False, **kwargs: Any):
+        """``resolve_secret_refs`` makes the column's unmasked value resolve
+        secret references (see onyx/utils/secret_refs.py). Enable it only on
+        columns whose write paths gate references to admins."""
+        super().__init__(*args, **kwargs)
+        self.resolve_secret_refs = resolve_secret_refs
+
+    def _wrap(self, encrypted_bytes: bytes) -> SensitiveValue:
+        return SensitiveValue(
+            encrypted_bytes=encrypted_bytes,
+            decrypt_fn=decrypt_bytes_to_string,
+            is_json=self._is_json,
+            resolve_secret_refs=self.resolve_secret_refs,
+        )
+
     def wrap_raw(self, value: Any) -> SensitiveValue:
         """Encrypt a raw value and wrap it in SensitiveValue.
 
@@ -209,19 +224,15 @@ class _EncryptedBase(TypeDecorator):
                     f"EncryptedString column expected str, got {type(value).__name__}"
                 )
             raw_str = value
-        return SensitiveValue(
-            encrypted_bytes=encrypt_string_to_bytes(raw_str),
-            decrypt_fn=decrypt_bytes_to_string,
-            is_json=self._is_json,
-        )
+        return self._wrap(encrypt_string_to_bytes(raw_str))
 
     def compare_values(self, x: Any, y: Any) -> bool:
         if x is None or y is None:
             return x == y
         if isinstance(x, SensitiveValue):
-            x = x.get_value(apply_mask=False)
+            x = x.get_stored_value()
         if isinstance(y, SensitiveValue):
-            y = y.get_value(apply_mask=False)
+            y = y.get_stored_value()
         return x == y
 
 
@@ -238,10 +249,8 @@ class EncryptedString(_EncryptedBase):
         if value is not None:
             # Handle both raw strings and SensitiveValue wrappers
             if isinstance(value, SensitiveValue):
-                # Get raw value for storage
-                value = value.get_value(  # ty: ignore[invalid-assignment]
-                    apply_mask=False
-                )
+                # Store secret references as references, never resolved.
+                value = value.get_stored_value()  # ty: ignore[invalid-assignment]
             return encrypt_string_to_bytes(value)  # ty: ignore[invalid-argument-type]
         return value
 
@@ -251,11 +260,7 @@ class EncryptedString(_EncryptedBase):
         dialect: Dialect,  # noqa: ARG002
     ) -> SensitiveValue[str] | None:
         if value is not None:
-            return SensitiveValue(
-                encrypted_bytes=value,
-                decrypt_fn=decrypt_bytes_to_string,
-                is_json=False,
-            )
+            return self._wrap(value)
         return None
 
 
@@ -270,9 +275,8 @@ class EncryptedJson(_EncryptedBase):
     ) -> bytes | None:
         if value is not None:
             if isinstance(value, SensitiveValue):
-                value = value.get_value(  # ty: ignore[invalid-assignment]
-                    apply_mask=False
-                )
+                # Store secret references as references, never resolved.
+                value = value.get_stored_value()  # ty: ignore[invalid-assignment]
             json_str = json.dumps(value)
             return encrypt_string_to_bytes(json_str)
         return value
@@ -283,11 +287,7 @@ class EncryptedJson(_EncryptedBase):
         dialect: Dialect,  # noqa: ARG002
     ) -> SensitiveValue[dict[str, Any]] | None:
         if value is not None:
-            return SensitiveValue(
-                encrypted_bytes=value,
-                decrypt_fn=decrypt_bytes_to_string,
-                is_json=True,
-            )
+            return self._wrap(value)
         return None
 
 
@@ -2149,7 +2149,7 @@ class Credential(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     credential_json: Mapped[SensitiveValue[dict[str, Any]] | None] = mapped_column(
-        EncryptedJson()
+        EncryptedJson(resolve_secret_refs=True)
     )
     user_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("user.id", ondelete="CASCADE"), nullable=True
@@ -4034,7 +4034,7 @@ class LLMProvider(Base):
     name: Mapped[str | None] = mapped_column(String, nullable=True)
     provider: Mapped[str] = mapped_column(String)
     api_key: Mapped[SensitiveValue[str] | None] = mapped_column(
-        EncryptedString(), nullable=True
+        EncryptedString(resolve_secret_refs=True), nullable=True
     )
     api_base: Mapped[str | None] = mapped_column(String, nullable=True)
     api_version: Mapped[str | None] = mapped_column(String, nullable=True)

@@ -19,7 +19,9 @@ _BASE = "https://api.tokenfactory.nebius.com/v1"
 def _provider() -> SimpleNamespace:
     return SimpleNamespace(
         api_base=_BASE,
-        api_key=SimpleNamespace(get_value=lambda **_: _STORED),
+        api_key=SimpleNamespace(
+            get_value=lambda **_: _STORED, get_stored_value=lambda: _STORED
+        ),
     )
 
 

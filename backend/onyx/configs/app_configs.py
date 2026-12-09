@@ -166,6 +166,13 @@ PASSWORD_REQUIRE_SPECIAL_CHAR = (
 # and is available in Onyx EE
 ENCRYPTION_KEY_SECRET = os.environ.get("ENCRYPTION_KEY_SECRET") or ""
 
+# Lets admins store `secretref:env:ONYX_SECRET_REF_<NAME>` or
+# `secretref:file:<path under SECRET_REF_FILE_DIR>` in a connector credential
+# or an LLM provider API key instead of the secret, which is then read from the
+# process environment or a mounted file at use time. See onyx/utils/secret_refs.py.
+ENABLE_SECRET_REFS = os.environ.get("ENABLE_SECRET_REFS", "").lower() == "true"
+SECRET_REF_FILE_DIR = os.environ.get("SECRET_REF_FILE_DIR") or "/etc/onyx/secret-refs"
+
 # Turn off mask if admin users should see full credentials for data connectors.
 MASK_CREDENTIAL_PREFIX = (
     os.environ.get("MASK_CREDENTIAL_PREFIX", "True").lower() != "false"
