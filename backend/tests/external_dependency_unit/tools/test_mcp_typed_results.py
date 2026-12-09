@@ -127,7 +127,9 @@ SCHEMAS: dict[str, dict[str, JsonValue]] = {
 
 @pytest.fixture(scope="module")
 def server_url() -> Generator[str, None, None]:
-    with serve_asgi(raw_results_app(RESULTS)) as base:
+    # The server declares the catalog that _persona saves, so the chat's
+    # background refresh of the tools changes nothing.
+    with serve_asgi(raw_results_app(RESULTS, output_schemas=SCHEMAS)) as base:
         yield f"{base}/mcp"
 
 
@@ -146,7 +148,11 @@ def _persona(
     db_session: Session, user: User, server_url: str, tools: Sequence[str]
 ) -> tuple[Persona, str]:
     integration, _ = make_mcp_integration(
-        db_session, server_url=server_url, name="raw", tools=tools
+        db_session,
+        server_url=server_url,
+        name="raw",
+        tools=tools,
+        input_schema={"type": "object"},
     )
     _created.append(integration.id)
     for name, schema in SCHEMAS.items():
@@ -202,7 +208,7 @@ def _call(
             tool_step(
                 normalize_external_tool_name(f"{namespace}__{tool}"),
                 "c",
-                {"name": "q2"},
+                {},
             ),
             Delta(content="Done."),
         ]
@@ -334,13 +340,13 @@ def test_a_program_gets_structured_content_of_any_json_type(
         db_session=db_session,
     )
     program = (
-        f"rows = await tools.{namespace}__rows(name='q2')\n"
-        f"nothing = await tools.{namespace}__nothing(name='q2')\n"
+        f"rows = await tools.{namespace}__rows()\n"
+        f"nothing = await tools.{namespace}__nothing()\n"
         "print(type(rows['structuredContent']).__name__, len(rows['structuredContent']))\n"
         "print('structuredContent' in nothing, nothing['structuredContent'])\n"
-        f"bad = await tools.{namespace}__bad_forecast(name='q2')\n"
+        f"bad = await tools.{namespace}__bad_forecast()\n"
         "print(bad['isError'], bad['content'][0]['text'])\n"
-        f"media = await tools.{namespace}__media(name='q2')\n"
+        f"media = await tools.{namespace}__media()\n"
         "print('meta seen:', 'secret-trace-id' in str(media))\n"
     )
     llm = ChatLLM([code_step(OPENAI_CODE_MODE, "code", program), Delta(content="Ok.")])
@@ -374,7 +380,7 @@ def test_a_hard_deleted_chat_deletes_its_mcp_files(
             tool_step(
                 normalize_external_tool_name(f"{namespace}__media"),
                 "c",
-                {"name": "q2"},
+                {},
             ),
             Delta(content="Done."),
         ]
@@ -385,7 +391,7 @@ def test_a_hard_deleted_chat_deletes_its_mcp_files(
             code_step(
                 OPENAI_CODE_MODE,
                 "code",
-                f"media = await tools.{namespace}__media(name='q2')\n"
+                f"media = await tools.{namespace}__media()\n"
                 "print(len(media['content']))\n",
             ),
             Delta(content="Ok."),
