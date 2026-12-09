@@ -6,8 +6,9 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
-from github import GithubException, RateLimitExceededException
+from github import Auth, GithubException, RateLimitExceededException
 from github.GithubException import BadCredentialsException, UnknownObjectException
+from github.GithubIntegration import GithubIntegration
 
 from onyx.connectors.credentials_provider import OnyxStaticCredentialsProvider
 from onyx.connectors.exceptions import ConnectorValidationError
@@ -18,6 +19,7 @@ from onyx.connectors.github.models import (
 )
 from onyx.connectors.github.source_operations import (
     GitHubApiError,
+    GitHubCredentialError,
     GitHubRateLimitError,
     GitHubSourceOperations,
 )
@@ -458,3 +460,137 @@ def test_an_unsafe_credential_url_fails_on_the_first_call() -> None:
         settings.return_value.ssrf_protection_level = SSRFProtectionLevel.VALIDATE_ALL
         with pytest.raises(ConnectorValidationError):
             gateway.get_token_info()
+
+
+# --- GitHub App credential ---
+
+_APP_CREDENTIALS: dict[str, Any] = {
+    "github_app_id": "123",
+    "github_app_installation_id": "456",
+    "github_app_private_key": "-----BEGIN RSA PRIVATE KEY-----\\nkey\\n-----END",
+}
+
+
+def _app_gateway(**credentials: Any) -> GitHubSourceOperations:
+    return GitHubSourceOperations(
+        credentials_provider=OnyxStaticCredentialsProvider(
+            None, "github", {**_APP_CREDENTIALS, **credentials}
+        )
+    )
+
+
+def test_an_app_credential_builds_installation_auth() -> None:
+    gateway = _app_gateway(github_base_url="https://ghes.example.com")
+    with (
+        patch.object(github_ops, "Github") as github_cls,
+        patch("onyx.connectors.github.utils.get_security_settings") as settings,
+    ):
+        settings.return_value.ssrf_protection_level = SSRFProtectionLevel.DISABLED
+        gateway._client()
+
+    kwargs = github_cls.call_args.kwargs
+    auth = kwargs["auth"]
+    assert isinstance(auth, Auth.AppInstallationAuth)
+    assert (auth.app_id, auth.installation_id) == ("123", 456)
+    # Escaped newlines from a single-line field become real ones.
+    assert auth.private_key == "-----BEGIN RSA PRIVATE KEY-----\nkey\n-----END"
+    assert kwargs["base_url"] == "https://ghes.example.com/api/v3"
+    assert isinstance(kwargs["retry"], github_ops.BoundedGithubRetry)
+
+
+def test_a_token_credential_builds_token_auth() -> None:
+    gateway, _request = _gateway()
+    with (
+        patch.object(github_ops, "Github") as github_cls,
+        patch("onyx.connectors.github.utils.GITHUB_CONNECTOR_BASE_URL", None),
+    ):
+        vars(gateway._thread_clients()).pop("client")
+        gateway._client()
+
+    auth = github_cls.call_args.kwargs["auth"]
+    assert isinstance(auth, Auth.Token)
+    assert auth.token == _CLASSIC_TOKEN
+
+
+def test_app_token_info_lists_the_installation_repositories() -> None:
+    """An installation token cannot call GET /user."""
+    gateway = _app_gateway()
+    client = MagicMock()
+    gateway._thread_clients().client = client
+    request = client.requester.requestJsonAndCheck
+    request.return_value = ({}, {"total_count": 1, "repositories": []})
+
+    info = gateway.get_token_info()
+
+    request.assert_called_once_with(
+        "GET", "/installation/repositories", parameters={"per_page": 1}
+    )
+    assert (info.login, info.kind, info.scopes) == ("456", GitHubTokenKind.APP, None)
+
+
+@pytest.mark.parametrize(
+    "missing",
+    [
+        ["github_app_private_key"],
+        ["github_app_installation_id", "github_app_private_key"],
+        ["github_app_id"],
+    ],
+)
+def test_a_partial_app_credential_is_rejected(missing: list[str]) -> None:
+    gateway = _app_gateway(**dict.fromkeys(missing, ""))
+
+    with pytest.raises(GitHubCredentialError) as excinfo:
+        gateway.get_token_info()
+
+    assert all(key in str(excinfo.value) for key in missing)
+
+
+def test_a_non_numeric_installation_id_is_rejected() -> None:
+    gateway = _app_gateway(github_app_installation_id="acme")
+
+    with pytest.raises(GitHubCredentialError, match="must be a number"):
+        gateway.get_token_info()
+
+
+def test_an_invalid_private_key_is_a_credential_error() -> None:
+    gateway = _app_gateway()
+    with patch("onyx.connectors.github.utils.GITHUB_CONNECTOR_BASE_URL", None):
+        with pytest.raises(GitHubCredentialError, match="not a valid PEM"):
+            gateway.get_token_info()
+
+
+@pytest.mark.parametrize(
+    "error,raised",
+    [
+        (
+            UnknownObjectException(404, {"message": "Not Found"}, {}),
+            GitHubCredentialError,
+        ),
+        (
+            BadCredentialsException(401, {"message": "Bad JWT"}, {}),
+            GitHubCredentialError,
+        ),
+        (GithubException(500, {"message": "Server Error"}, {}), GitHubApiError),
+        (
+            RateLimitExceededException(429, {"message": "Too many"}, {}),
+            GitHubRateLimitError,
+        ),
+    ],
+    ids=["404", "401", "500", "rate-limit"],
+)
+def test_a_refused_installation_token(
+    error: GithubException, raised: type[Exception]
+) -> None:
+    """A rejected App or installation fails as a credential error, not as the
+    API call it came before; other errors keep their gateway type."""
+    gateway = _app_gateway()
+    with (
+        patch("onyx.connectors.github.utils.GITHUB_CONNECTOR_BASE_URL", None),
+        patch.object(GithubIntegration, "get_access_token", side_effect=error),
+    ):
+        with pytest.raises(raised) as excinfo:
+            gateway.get_token_info()
+
+    assert type(excinfo.value) is raised
+    if raised is GitHubCredentialError:
+        assert "GitHub App 123, installation 456" in str(excinfo.value)

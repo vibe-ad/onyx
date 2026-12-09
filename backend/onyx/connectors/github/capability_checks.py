@@ -6,8 +6,9 @@ group-sync checks register in the EE registry
 (one page, one pull request, one file, a few users) with the gateway
 operations that its sync calls.
 
-The credential is a personal access token: classic (OAuth scopes) or
-fine-grained (repository permissions). GitHub answers 404, not 403, for a
+The credential is a personal access token, classic (OAuth scopes) or
+fine-grained (repository permissions), or a GitHub App installation (App
+permissions). GitHub answers 404, not 403, for a
 private repository that the token cannot see, so a missing repository and a
 missing grant look the same. The messages name both causes and, when GitHub
 sends them, the scopes or permissions the endpoint accepts.
@@ -57,6 +58,7 @@ from onyx.connectors.github.models import (
 )
 from onyx.connectors.github.source_operations import (
     GitHubApiError,
+    GitHubCredentialError,
     GitHubRateLimitError,
     GitHubSourceOperations,
 )
@@ -96,7 +98,8 @@ _COUNT_LIMIT = 100
 _TOKEN_ACCESS_HINT = (
     "Classic token: the `repo` scope reads private repositories. Fine-grained "
     "token: its resource owner must be the repository owner, and its repository "
-    "access must include the repositories."
+    "access must include the repositories. GitHub App: its installation must "
+    "include the repositories."
 )
 
 _AUTH_CHECK_ID = "github_auth"
@@ -185,6 +188,11 @@ def _need(
         )
     if kind == GitHubTokenKind.FINE_GRAINED:
         return f"Give the token read access to {permission}."
+    if kind == GitHubTokenKind.APP:
+        return (
+            f"Give the GitHub App read access to {permission}, and install it "
+            "on the repositories."
+        )
     if scope is None:
         return f"Fine-grained token: give it read access to {permission}."
     return (
@@ -317,7 +325,9 @@ def _lacks_private_scope(token: GitHubTokenInfo | None) -> bool:
 
 
 class _AuthCheck(_GitHubCheck):
-    """Signs in with ``GET /user``, which every valid token can call."""
+    """Signs in with ``GET /user``, which every valid personal access token
+    can call. A GitHub App signs in by listing its installation's
+    repositories."""
 
     def __init__(self) -> None:
         super().__init__(
@@ -325,8 +335,9 @@ class _AuthCheck(_GitHubCheck):
             config_fields=frozenset(),
             display_name="Sign in to GitHub",
             remediation=(
-                "Create a new personal access token (classic or fine-grained) and "
-                "check the Enterprise Server URL, if one is set."
+                "Create a new personal access token (classic or fine-grained), or "
+                "check the GitHub App ID, installation ID and private key. Check "
+                "the Enterprise Server URL, if one is set."
             ),
             requires_fields=frozenset(),
             validates_binding=True,
@@ -337,9 +348,15 @@ class _AuthCheck(_GitHubCheck):
     def run(self, context: CapabilityCheckContext) -> CheckOutput:
         try:
             token: GitHubTokenInfo = _gateway(context).get_token_info()
+        except GitHubCredentialError as e:
+            raise CredentialInvalidError(
+                str(e),
+                summary="GitHub App credential is invalid",
+                description=f"{e}\nEdit the credential.",
+            ) from e
         except ConnectorMissingCredentialError as e:
             raise CredentialInvalidError(
-                "The credential has no GitHub access token.",
+                "The credential has no GitHub access token or GitHub App.",
                 summary="No token saved in the account",
                 description=(
                     "The account has no API Token.\nEdit the account and paste a "
@@ -388,6 +405,10 @@ class _AuthCheck(_GitHubCheck):
                     ),
                 ),
             )
+        if token.kind == GitHubTokenKind.APP:
+            return CheckOutput(
+                summary=f"Signed in as GitHub App installation {token.login}"
+            )
         return CheckOutput(summary=f"Signed in as @{token.login}")
 
 
@@ -414,6 +435,16 @@ class _TokenScopesCheck(_GitHubCheck):
             token: GitHubTokenInfo = _gateway(context).get_token_info()
         except GitHubApiError as e:
             _raise_for_api_error(e, denied="GitHub refused to read the token")
+        if token.kind == GitHubTokenKind.APP:
+            raise NothingToCheckError(
+                "A GitHub App has permissions, not scopes. The other checks test "
+                "its permissions.",
+                summary="GitHub App has no scopes to read",
+                description=(
+                    "Only a classic token has scopes. The other checks test the "
+                    "GitHub App's permissions."
+                ),
+            )
         if token.kind != GitHubTokenKind.CLASSIC or token.scopes is None:
             raise NothingToCheckError(
                 "The token is not a classic token, so it has no scopes to read. "
@@ -646,6 +677,8 @@ def _repository_problem(
         if _lacks_private_scope(token)
         else "the token's repository access does not include it"
         if token is not None and token.kind == GitHubTokenKind.FINE_GRAINED
+        else "the GitHub App installation does not include it"
+        if token is not None and token.kind == GitHubTokenKind.APP
         else "the token cannot see it"
     )
     return (

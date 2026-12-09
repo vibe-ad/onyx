@@ -19,12 +19,14 @@ import threading
 import urllib.parse
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, ParamSpec, TypeVar, cast
 
 from github import Auth, Github, GithubException, RateLimitExceededException
 from github.GithubRetry import GithubRetry
 from github.Requester import Requester
+from jwt import PyJWTError
 from urllib3.response import BaseHTTPResponse
 from urllib3.util.retry import Retry
 
@@ -61,6 +63,16 @@ _P = ParamSpec("_P")
 _R = TypeVar("_R")
 
 GITHUB_ACCESS_TOKEN_KEY = "github_access_token"
+# A GitHub App installation authenticates with these three keys instead of a
+# personal access token. The App ID may also be the App's client ID.
+GITHUB_APP_ID_KEY = "github_app_id"
+GITHUB_APP_INSTALLATION_ID_KEY = "github_app_installation_id"
+GITHUB_APP_PRIVATE_KEY_KEY = "github_app_private_key"
+_GITHUB_APP_KEYS = (
+    GITHUB_APP_ID_KEY,
+    GITHUB_APP_INSTALLATION_ID_KEY,
+    GITHUB_APP_PRIVATE_KEY_KEY,
+)
 
 # The largest page GitHub allows.
 _PER_PAGE = 100
@@ -129,6 +141,59 @@ class GitHubApiError(SourceApiError):
         self.accepted_scopes = accepted_scopes
         self.accepted_permissions = accepted_permissions
         self.sso_required = sso_required
+
+
+class GitHubCredentialError(ConnectorMissingCredentialError):
+    """The credential is incomplete or GitHub rejects it before any API call:
+    a partial GitHub App credential, a private key that is not valid, or an
+    installation that GitHub does not issue a token for."""
+
+    def __init__(self, message: str) -> None:
+        # Skip ConnectorMissingCredentialError's fixed message.
+        PermissionError.__init__(self, message)
+
+
+@dataclass(frozen=True)
+class _GitHubAppCredential:
+    app_id: str
+    installation_id: int
+    private_key: str
+
+
+def _credential_text(value: Any) -> str | None:
+    """A credential value as text, or None when it is absent or blank."""
+    if value is None:
+        return None
+    text: str = str(value).strip()
+    return text or None
+
+
+def _app_credential(credentials: dict[str, Any]) -> _GitHubAppCredential | None:
+    """The GitHub App credential, or None when the credential has none of its
+    keys. Raises ``GitHubCredentialError`` when only some keys are set."""
+    values: dict[str, str | None] = {
+        key: _credential_text(credentials.get(key)) for key in _GITHUB_APP_KEYS
+    }
+    missing: list[str] = [key for key, value in values.items() if value is None]
+    if len(missing) == len(_GITHUB_APP_KEYS):
+        return None
+    if missing:
+        raise GitHubCredentialError(
+            "The GitHub App credential is incomplete: it needs "
+            f"{', '.join(_GITHUB_APP_KEYS)}, and {', '.join(missing)} "
+            f"{'is' if len(missing) == 1 else 'are'} missing."
+        )
+    installation_id: str = cast(str, values[GITHUB_APP_INSTALLATION_ID_KEY])
+    if not installation_id.isdigit():
+        raise GitHubCredentialError(
+            f"The GitHub App installation ID must be a number, not '{installation_id}'."
+        )
+    return _GitHubAppCredential(
+        app_id=cast(str, values[GITHUB_APP_ID_KEY]),
+        installation_id=int(installation_id),
+        # A key pasted into a single-line field can carry escaped newlines.
+        private_key=cast(str, values[GITHUB_APP_PRIVATE_KEY_KEY]).replace("\\n", "\n"),
+    )
 
 
 class GitHubRateLimitError(GitHubApiError):
@@ -283,6 +348,44 @@ def _logins(
     return logins
 
 
+def _ensure_installation_token(requester: Requester) -> None:
+    """Fetches the installation token of a GitHub App now, so a credential
+    that GitHub rejects raises ``GitHubCredentialError`` and does not look
+    like a failure of the API call. A no-op for a personal access token and
+    while the cached installation token is valid."""
+    auth: Any = requester.auth
+    if not isinstance(auth, Auth.AppInstallationAuth):
+        return
+    app: str = f"GitHub App {auth.app_id}, installation {auth.installation_id}"
+    try:
+        _token: str = auth.token
+    except PyJWTError as e:
+        raise GitHubCredentialError(
+            f"Onyx cannot sign in as {app}: the private key is not a valid PEM "
+            f"private key ({e})."
+        ) from e
+    except GithubException as e:
+        error: GitHubApiError = _translate(
+            e,
+            method="POST",
+            url=(
+                f"{requester.base_url}/app/installations/"
+                f"{auth.installation_id}/access_tokens"
+            ),
+        )
+        if isinstance(error, GitHubRateLimitError) or e.status not in (
+            401,
+            403,
+            404,
+        ):
+            raise error from e
+        raise GitHubCredentialError(
+            f"GitHub refused to issue a token for {app} (HTTP {e.status}: "
+            f"{error.github_message}). Check the App ID, the installation ID "
+            "and the private key, and that the App is still installed."
+        ) from e
+
+
 def _listing_params(state: str) -> dict[str, Any]:
     """The query of a pull request or issue listing: newest update first."""
     return {"state": state, "sort": "updated", "direction": "desc"}
@@ -304,8 +407,26 @@ class GitHubSourceOperations(SourceOperations):
             GITHUB_ACCESS_TOKEN_KEY
         )
         if not isinstance(token, str) or not token:
-            raise ConnectorMissingCredentialError("GitHub (no access token)")
+            raise ConnectorMissingCredentialError(
+                "GitHub (no access token or GitHub App credential)"
+            )
         return token
+
+    def _app_credential(self) -> _GitHubAppCredential | None:
+        return _app_credential(self.credentials_provider.get_credentials())
+
+    def _auth(self) -> Auth.Auth:
+        """GitHub App installation auth when the credential has an App, else
+        the personal access token. The installation auth refreshes its
+        one-hour token itself."""
+        app: _GitHubAppCredential | None = self._app_credential()
+        if app is None:
+            return Auth.Token(self._token())
+        # The App ID goes in the JWT issuer claim, which PyJWT requires to be
+        # a string.
+        return Auth.AppAuth(app.app_id, app.private_key).get_installation_auth(
+            app.installation_id
+        )
 
     def _client(self) -> Github:
         """This thread's client. Threads must not share one: PyGithub keeps
@@ -319,7 +440,7 @@ class GitHubSourceOperations(SourceOperations):
         base_url: str | None = resolve_github_base_url(credentials)
         kwargs: dict[str, Any] = {"base_url": base_url} if base_url else {}
         client = Github(
-            auth=Auth.Token(self._token()),
+            auth=self._auth(),
             per_page=_PER_PAGE,
             retry=BoundedGithubRetry(),
             **kwargs,
@@ -333,6 +454,7 @@ class GitHubSourceOperations(SourceOperations):
         """One GET through PyGithub's requester. Returns the response headers
         (lowercase names) and the decoded JSON."""
         requester: Requester = self._client().requester
+        _ensure_installation_token(requester)
         try:
             return requester.requestJsonAndCheck("GET", url, parameters=params)
         except GithubException as e:
@@ -397,7 +519,15 @@ class GitHubSourceOperations(SourceOperations):
     @_translated
     def get_token_info(self) -> GitHubTokenInfo:
         """The account the token acts as (``GET /user``), the token kind and,
-        for a classic token, its OAuth scopes."""
+        for a classic token, its OAuth scopes. An installation token cannot
+        call ``GET /user``, so a GitHub App lists one repository of its
+        installation instead."""
+        app: _GitHubAppCredential | None = self._app_credential()
+        if app is not None:
+            self._get("/installation/repositories", {"per_page": 1})
+            return GitHubTokenInfo(
+                login=str(app.installation_id), kind=GitHubTokenKind.APP
+            )
         headers, data = self._get("/user")
         scopes_header: str | None = _header(headers, _SCOPES_HEADER)
         scopes: list[str] | None = (

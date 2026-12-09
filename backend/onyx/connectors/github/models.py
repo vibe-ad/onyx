@@ -238,9 +238,12 @@ class GitHubTokenKind(str, Enum):
     FINE_GRAINED = "fine_grained"
     # GitHub sent no scopes and the token has no known prefix.
     OTHER = "other"
+    # A GitHub App installation token. It has permissions, not scopes.
+    APP = "app"
 
 
 class GitHubTokenInfo(BaseModel):
+    # The user login, or the installation ID for a GitHub App.
     login: str
     kind: GitHubTokenKind
     # The OAuth scopes of a classic token. None when GitHub sends none (a

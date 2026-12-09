@@ -25,6 +25,7 @@ CLASSIC_PUBLIC_ONLY_TOKEN = GitHubTokenInfo(
     login="octocat", kind=GitHubTokenKind.CLASSIC, scopes=["read:org"]
 )
 FINE_GRAINED_TOKEN = GitHubTokenInfo(login="octocat", kind=GitHubTokenKind.FINE_GRAINED)
+APP_TOKEN = GitHubTokenInfo(login="456", kind=GitHubTokenKind.APP)
 
 
 def make_repo(name: str = "docs") -> GitHubRepository:

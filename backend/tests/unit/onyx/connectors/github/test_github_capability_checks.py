@@ -18,8 +18,12 @@ from onyx.connectors.github.capability_checks import build_github_indexing_check
 from onyx.connectors.github.config import REPOSITORY_OWNER_ERROR, GithubConnectorConfig
 from onyx.connectors.github.connector import GithubConnector
 from onyx.connectors.github.models import GitHubBranch
-from onyx.connectors.github.source_operations import GitHubRateLimitError
+from onyx.connectors.github.source_operations import (
+    GitHubCredentialError,
+    GitHubRateLimitError,
+)
 from tests.unit.onyx.connectors.github.github_check_helpers import (
+    APP_TOKEN,
     CLASSIC_PUBLIC_ONLY_TOKEN,
     FINE_GRAINED_TOKEN,
     api_error,
@@ -75,6 +79,24 @@ def test_every_check_passes_on_a_readable_organization() -> None:
             assert result.status == CapabilityCheckStatus.PASSED or (
                 not result.applicable
             ), (check.check_id, result.message)
+
+
+def test_every_check_passes_or_skips_for_a_github_app() -> None:
+    """No check branches on the token kind in a way that blocks an App."""
+    gateway = healthy_gateway()
+    gateway.get_token_info.return_value = APP_TOKEN
+
+    for repositories in ("", "docs"):
+        for check in build_github_indexing_checks():
+            result = _run(
+                check.check_id,
+                gateway,
+                form_config(branch="main", repositories=repositories),
+            )
+            assert result.status in (
+                CapabilityCheckStatus.PASSED,
+                CapabilityCheckStatus.SKIPPED,
+            ) or (not result.applicable), (check.check_id, result.message)
 
 
 # --- github_auth / github_token_scopes ---
@@ -139,6 +161,30 @@ def test_auth_runs_without_a_config() -> None:
     assert result.status == CapabilityCheckStatus.PASSED
 
 
+def test_auth_names_the_github_app_installation() -> None:
+    gateway = healthy_gateway()
+    gateway.get_token_info.return_value = APP_TOKEN
+
+    result = _run("github_auth", gateway)
+
+    assert result.status == CapabilityCheckStatus.PASSED
+    assert result.summary == "Signed in as GitHub App installation 456"
+
+
+def test_auth_fails_for_an_invalid_github_app_credential() -> None:
+    gateway = healthy_gateway()
+    gateway.get_token_info.side_effect = GitHubCredentialError(
+        "The GitHub App credential is incomplete."
+    )
+
+    result = _run("github_auth", gateway)
+
+    assert result.status == CapabilityCheckStatus.FAILED
+    assert result.error_type == "CredentialInvalidError"
+    assert result.summary == "GitHub App credential is invalid"
+    assert "incomplete" in result.message
+
+
 def test_scopes_warn_for_a_classic_token_without_repo() -> None:
     gateway = healthy_gateway()
     gateway.get_token_info.return_value = CLASSIC_PUBLIC_ONLY_TOKEN
@@ -159,6 +205,16 @@ def test_scopes_skip_a_fine_grained_token() -> None:
 
     assert result.status == CapabilityCheckStatus.SKIPPED
     assert result.summary == "Token has no scopes to read"
+
+
+def test_scopes_skip_a_github_app() -> None:
+    gateway = healthy_gateway()
+    gateway.get_token_info.return_value = APP_TOKEN
+
+    result = _run("github_token_scopes", gateway)
+
+    assert result.status == CapabilityCheckStatus.SKIPPED
+    assert result.summary == "GitHub App has no scopes to read"
 
 
 # --- github_document_types ---
@@ -291,6 +347,19 @@ def test_configured_repositories_name_fine_grained_repository_access() -> None:
 
     assert result.status == CapabilityCheckStatus.FAILED
     assert "repository access does not include it" in result.message
+
+
+def test_configured_repositories_name_the_github_app_installation() -> None:
+    gateway = healthy_gateway()
+    gateway.get_token_info.return_value = APP_TOKEN
+    gateway.get_repository.side_effect = api_error(404, "Not Found")
+
+    result = _run(
+        "github_configured_repositories", gateway, form_config(repositories="secret")
+    )
+
+    assert result.status == CapabilityCheckStatus.FAILED
+    assert "GitHub App installation does not include it" in result.message
 
 
 def test_configured_repositories_with_an_owner_fail_as_a_setting() -> None:
