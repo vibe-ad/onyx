@@ -9,9 +9,12 @@ import {
 } from "@/lib/customize/paths";
 import type { SettingsTrailItem } from "@opal/layouts";
 
-/** The query of each list view as the user last left it (`filter`,
- * `expanded`, `q`), by the list's path, which the list sets and a subpage's
- * list crumb returns to. Empty after a page load. */
+/** The URL params that make a list view as the user left it. */
+export const CUSTOMIZE_LIST_PARAMS = ["filter", "expanded", "q"];
+
+/** The query of each list view as the user last left it, by the list's path,
+ * which the list sets and a subpage's list crumb returns to. Empty after a
+ * page load. */
 export const customizeListQueries = new Map<string, string>();
 
 /** The path of a tab's list in a panel. */

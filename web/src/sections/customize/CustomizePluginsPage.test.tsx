@@ -731,3 +731,23 @@ test("a search finds a plugin by its skills' descriptions", async () => {
   expect(await screen.findByText("finance-kit")).toBeInTheDocument();
   expect(screen.queryByText("notes-kit")).not.toBeInTheDocument();
 });
+
+test("the marketplaces page's Plugins crumb returns to the search", async () => {
+  window.history.replaceState(null, "", "/app/customize/plugins");
+  mockFetch({
+    "/api/plugins": { builtins: [], customs: [plugin("kit", "finance-kit")] },
+    "/api/marketplaces": {
+      marketplaces: [summaryFixture({ scope: "company" })],
+    },
+  });
+  render(<CustomizePluginsPage />);
+  const user = setupUser();
+  await user.type(await screen.findByRole("searchbox"), "finance");
+
+  await user.click(screen.getByRole("button", { name: "Manage marketplaces" }));
+
+  expect(await screen.findByRole("link", { name: "Plugins" })).toHaveAttribute(
+    "href",
+    "/app/customize/plugins?q=finance"
+  );
+});

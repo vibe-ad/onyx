@@ -30,6 +30,7 @@ import {
 } from "@opal/navigation";
 import { customizeTabHref, type CustomizeTab } from "@/lib/customize/paths";
 import {
+  CUSTOMIZE_LIST_PARAMS,
   customizeListPath,
   customizeListQueries,
 } from "@/sections/customize/useListCrumb";
@@ -45,11 +46,9 @@ import type { IconFunctionComponent, RichNodes, RichStr } from "@opal/types";
 import CustomizeLayout from "@/sections/customize/CustomizeLayout";
 import MoreMenu from "@/sections/customize/MoreMenu";
 
-/** The URL params that make a list view as the user left it. */
-const LIST_PARAMS = ["filter", "expanded", "q"];
-
 /** The search of a tab's list, kept in `?q=` so a link opens it and the
- * list crumb returns to it. The input shows local text that the URL
+ * list crumb returns to it. It also records the list's query for the crumb
+ * (`customizeListQueries`). The input shows local text that the URL
  * follows; a navigation on the list's path (a link, Back, the crumb) loads
  * the search from the URL, so a link without `q` opens the list fresh. */
 export function useCatalogQuery(
@@ -66,15 +65,16 @@ export function useCatalogQuery(
   // from outside.
   const written = useRef(urlQuery);
   useEffect(() => {
-    if (window.location.pathname !== listPath) return;
     const params = new URLSearchParams(window.location.search);
+    // Only the list's own URL; a view on the same path, such as
+    // `?marketplaces=`, has params of its own.
+    if (
+      window.location.pathname !== listPath ||
+      [...params.keys()].some((name) => !CUSTOMIZE_LIST_PARAMS.includes(name))
+    )
+      return;
     // How the user left the list, for its crumb.
-    customizeListQueries.set(
-      listPath,
-      new URLSearchParams(
-        [...params].filter(([name]) => LIST_PARAMS.includes(name))
-      ).toString()
-    );
+    customizeListQueries.set(listPath, params.toString());
     const live = params.get("q") ?? "";
     if (live === written.current) return;
     written.current = live;
@@ -511,7 +511,8 @@ export function CustomizeCatalog({
     const next = new Set(expanded);
     if (open) next.add(id);
     else next.delete(id);
-    const params = new URLSearchParams(searchParams);
+    // The live URL: the rendered one can lag behind a search just typed.
+    const params = new URLSearchParams(window.location.search);
     if (next.size > 0) params.set("expanded", [...next].join(","));
     else params.delete("expanded");
     const query = params.toString();
