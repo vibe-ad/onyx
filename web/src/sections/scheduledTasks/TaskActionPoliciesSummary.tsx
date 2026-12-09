@@ -9,6 +9,7 @@ import { useMemberIntegrations } from "@/lib/integrations/hooks";
 import type { TaskIntegrationView } from "@/lib/scheduledTasks/taskTypes";
 import ActionPoliciesLoadError from "@/sections/scheduledTasks/ActionPoliciesLoadError";
 import { taskIntegrationLogo } from "@/sections/scheduledTasks/taskIntegrationLogo";
+import { useIntegrationViewProblem } from "@/sections/scheduledTasks/useIntegrationProblems";
 
 interface TaskActionPoliciesSummaryProps {
   /** The task's integrations. */
@@ -24,6 +25,7 @@ export default function TaskActionPoliciesSummary({
     errorHandlingFetcher
   );
   const members = useMemberIntegrations().data;
+  const problemOf = useIntegrationViewProblem();
   const enabledIntegrations = data?.filter(
     (integration) => integration.enabled
   );
@@ -44,13 +46,7 @@ export default function TaskActionPoliciesSummary({
         </Text>
       ) : (
         enabledIntegrations.map((integration) => {
-          const problem =
-            integration.status.state !== "connected"
-              ? (integration.status.reason ??
-                t("needsSignIn", { name: integration.name }))
-              : !integration.runnable
-                ? t("notRunnable", { name: integration.name })
-                : null;
+          const problem = problemOf(integration);
           return (
             <Section
               key={integration.id}

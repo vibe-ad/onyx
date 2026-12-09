@@ -11,7 +11,7 @@ import {
   Text,
   TextButton,
 } from "@opal/components";
-import { Section, toast } from "@opal/layouts";
+import { toast } from "@opal/layouts";
 import { SvgPlug } from "@opal/icons";
 import { customizeTabHref } from "@/lib/customize/paths";
 import { needsAdmin } from "@/lib/integrations/connect";
@@ -23,6 +23,7 @@ import { integrationLogo } from "@/sections/integrations/integrationLogo";
 import IntegrationConnectButton from "@/sections/plugins/IntegrationConnectButton";
 import PluginModalContent from "@/sections/plugins/PluginModalContent";
 import ActionPoliciesLoadError from "@/sections/scheduledTasks/ActionPoliciesLoadError";
+import { IntegrationLine } from "@/sections/scheduledTasks/TaskIntegrationRow";
 import { useReturnPath } from "@/sections/scheduledTasks/useReturnPath";
 
 interface TaskConnectIntegrationsModalProps {
@@ -121,7 +122,6 @@ function CandidateRow({ integration, onReady, onRedirect }: CandidateRowProps) {
   const { mutate } = useSWRConfig();
   const returnPath = useReturnPath();
   const [busy, setBusy] = useState(false);
-  const Logo = integrationLogo(integration);
   const connected = integration.status.state === "connected";
 
   async function turnOn() {
@@ -142,63 +142,37 @@ function CandidateRow({ integration, onReady, onRedirect }: CandidateRowProps) {
   }
 
   return (
-    <Section
-      flexDirection="row"
-      justifyContent="between"
-      alignItems="center"
-      height="auto"
-      gap={3}
-      padding={2}
-      role="group"
-      aria-label={integration.name}
+    <IntegrationLine
+      icon={integrationLogo(integration)}
+      name={integration.name}
+      status={
+        integration.access.state === "turn_on"
+          ? t("state.off")
+          : t("state.signIn")
+      }
     >
-      <Section
-        flexDirection="row"
-        alignItems="center"
-        height="auto"
-        gap={0.75}
-        grow={1}
-        basis={0}
-        className="min-w-0"
-      >
-        <div className="shrink-0">
-          <Logo size={20} />
-        </div>
-        <Section alignItems="start" height="auto" gap={0} className="min-w-0">
-          <Text font="main-ui-action" color="text-04" maxLines={1}>
-            {integration.name}
-          </Text>
-          <Text font="secondary-body" color="text-03" maxLines={1}>
-            {integration.access.state === "turn_on"
-              ? t("state.off")
-              : t("state.signIn")}
-          </Text>
-        </Section>
-      </Section>
-      <div className="shrink-0">
-        {integration.access.state === "turn_on" ? (
-          <Button
-            size="md"
-            prominence="secondary"
-            disabled={busy}
-            aria-label={t("turnOnLabel", { name: integration.name })}
-            onClick={() => void turnOn()}
-          >
-            {t("turnOn")}
-          </Button>
-        ) : needsAdmin(integration) ? (
-          <Text as="p" font="secondary-body" color="text-03">
-            {t("askAdmin")}
-          </Text>
-        ) : connected ? null : (
-          <IntegrationConnectButton
-            integration={integration}
-            returnPath={returnPath}
-            onConnected={() => onReady(integration.id)}
-            onRedirect={onRedirect && (() => onRedirect(integration.id))}
-          />
-        )}
-      </div>
-    </Section>
+      {integration.access.state === "turn_on" ? (
+        <Button
+          size="md"
+          prominence="secondary"
+          disabled={busy}
+          aria-label={t("turnOnLabel", { name: integration.name })}
+          onClick={() => void turnOn()}
+        >
+          {t("turnOn")}
+        </Button>
+      ) : needsAdmin(integration) ? (
+        <Text as="p" font="secondary-body" color="text-03">
+          {t("askAdmin")}
+        </Text>
+      ) : connected ? null : (
+        <IntegrationConnectButton
+          integration={integration}
+          returnPath={returnPath}
+          onConnected={() => onReady(integration.id)}
+          onRedirect={onRedirect && (() => onRedirect(integration.id))}
+        />
+      )}
+    </IntegrationLine>
   );
 }

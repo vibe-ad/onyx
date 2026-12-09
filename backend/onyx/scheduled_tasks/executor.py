@@ -8,8 +8,6 @@ an API server, and the dispatcher brings the run status up to date.
 from datetime import datetime, timezone
 from uuid import UUID
 
-from sqlalchemy.orm import Session
-
 from onyx.auth.permissions import has_global_permission
 from onyx.chat.process_message import run_chat_turn
 from onyx.configs.constants import DEFAULT_PERSONA_ID, NotificationType
@@ -21,11 +19,11 @@ from onyx.db.enums import (
     ScheduledTaskRunStatus,
     ScheduledTaskSkipReason,
 )
-from onyx.db.models import ScheduledTaskRun, User
+from onyx.db.models import User
 from onyx.db.scheduled_task import (
     ERROR_DETAIL_MAX_CHARS,
     get_run,
-    last_sign_in_check,
+    last_check_needed_sign_in,
     mark_run_status,
     notify_run_owner__no_commit,
     pause_scheduled_task__no_commit,
@@ -35,10 +33,7 @@ from onyx.error_handling.error_codes import OnyxErrorCode
 from onyx.error_handling.exceptions import OnyxError
 from onyx.integrations.craft import task_integration_problems
 from onyx.integrations.models import ApprovalMode
-from onyx.server.features.scheduled_tasks.models import (
-    TaskIntegrationProblem,
-    TaskIntegrationProblemKind,
-)
+from onyx.server.features.scheduled_tasks.models import TaskIntegrationProblemKind
 from onyx.server.query_and_chat.models import SendMessageRequest
 from onyx.server.query_and_chat.token_limit import check_token_rate_limits
 from onyx.utils.logger import setup_logger
@@ -117,13 +112,28 @@ def _start_run(run_id: UUID) -> tuple[User, UUID, str, str] | None:
             )
             db_session.commit()
             return None
-        blocking = [
-            problem
-            for problem in task_integration_problems(db_session, user, [task])[task.id]
-            if problem.blocks_runs
-        ]
-        if blocking:
-            _skip_for_sign_in(db_session, run, blocking)
+        problems = task_integration_problems(db_session, user, [task.id])[task.id]
+        detail = " ".join(
+            f"{fix} {', '.join(names)}."
+            for fix, kind in (
+                ("Sign in to", TaskIntegrationProblemKind.NEEDS_SIGN_IN),
+                ("Ask an admin to reconnect", TaskIntegrationProblemKind.NEEDS_ADMIN),
+            )
+            if (names := [problem.name for problem in problems if problem.kind is kind])
+        )
+        if detail:
+            mark_run_status(
+                db_session=db_session,
+                run_id=run_id,
+                status=ScheduledTaskRunStatus.SKIPPED,
+                skip_reason=ScheduledTaskSkipReason.NEEDS_SIGN_IN,
+                error_detail=detail[:ERROR_DETAIL_MAX_CHARS],
+            )
+            # One notification per outage.
+            if not last_check_needed_sign_in(db_session, run):
+                notify_run_owner__no_commit(
+                    db_session, run, NotificationType.SCHEDULED_TASK_NEEDS_SIGN_IN
+                )
             db_session.commit()
             return None
         check_token_rate_limits(user)
@@ -142,47 +152,6 @@ def _start_run(run_id: UUID) -> tuple[User, UUID, str, str] | None:
         )
         db_session.commit()
         return user, chat_session.id, task.prompt, task.timezone
-
-
-def _skip_for_sign_in(
-    db_session: Session,
-    run: ScheduledTaskRun,
-    problems: list[TaskIntegrationProblem],
-) -> None:
-    """Skip a run whose integrations need a sign-in, and tell the owner once:
-    no notification while the last integration check was also this skip."""
-    owner_fixes = [
-        problem.name
-        for problem in problems
-        if problem.kind is TaskIntegrationProblemKind.NEEDS_SIGN_IN
-    ]
-    admin_fixes = [
-        problem.name
-        for problem in problems
-        if problem.kind is TaskIntegrationProblemKind.NEEDS_ADMIN
-    ]
-    detail = " ".join(
-        part
-        for part in (
-            f"Sign in to {', '.join(owner_fixes)}." if owner_fixes else "",
-            f"Ask an admin to reconnect {', '.join(admin_fixes)}."
-            if admin_fixes
-            else "",
-        )
-        if part
-    )
-    before = last_sign_in_check(db_session, run)
-    mark_run_status(
-        db_session=db_session,
-        run_id=run.id,
-        status=ScheduledTaskRunStatus.SKIPPED,
-        skip_reason=ScheduledTaskSkipReason.NEEDS_SIGN_IN,
-        error_detail=detail[:ERROR_DETAIL_MAX_CHARS],
-    )
-    if before is None or before.skip_reason != ScheduledTaskSkipReason.NEEDS_SIGN_IN:
-        notify_run_owner__no_commit(
-            db_session, run, NotificationType.SCHEDULED_TASK_NEEDS_SIGN_IN
-        )
 
 
 _ERROR_CLASS_BY_CODE = {

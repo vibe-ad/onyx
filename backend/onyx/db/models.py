@@ -6815,10 +6815,8 @@ class Persona__Integration(Base):
 
 
 class ScheduledTask__RemovedIntegration(Base):
-    """An integration that an admin deleted while the task used it. It stays
-    until the owner removes it from the task. No foreign key: a write from
-    the integration delete must not lock the task row, or it can deadlock
-    with a task save."""
+    """No foreign key: the integration delete must not lock the task row, or
+    it can deadlock with a task save."""
 
     __tablename__ = "scheduled_task__removed_integration"
 

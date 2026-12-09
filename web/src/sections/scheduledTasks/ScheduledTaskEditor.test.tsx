@@ -334,16 +334,25 @@ it("shows the schedule of a completed task without an editor", async () => {
   );
 });
 
-it("restores the form that a sign-in redirect saved, once", async () => {
+const DRAFT_KEY = draftKey("scheduledTask", "new");
+const DRAFT = {
+  name: "",
+  prompt: "",
+  mode: "interval",
+  payload: { unit: "minutes", every: 15 },
+  integrations: { links: [], connectingId: 9 },
+};
+
+function leaveIsBlocked() {
+  const unload = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(unload);
+  return unload.defaultPrevented;
+}
+
+it("restores the form that a sign-in redirect saved, once", () => {
   sessionStorage.setItem(
-    draftKey("scheduledTask", "new"),
-    JSON.stringify({
-      name: "Kept name",
-      prompt: "Kept prompt",
-      mode: "interval",
-      payload: { unit: "minutes", every: 15 },
-      integrations: { links: [], connectingId: 9 },
-    })
+    DRAFT_KEY,
+    JSON.stringify({ ...DRAFT, name: "Kept name", prompt: "Kept prompt" })
   );
   render(<ScheduledTaskEditor />);
 
@@ -352,9 +361,9 @@ it("restores the form that a sign-in redirect saved, once", async () => {
     "Kept prompt"
   );
   expect(screen.getByTestId("schedule-payload")).toHaveTextContent(
-    JSON.stringify({ unit: "minutes", every: 15 })
+    JSON.stringify(DRAFT.payload)
   );
-  expect(sessionStorage.getItem(draftKey("scheduledTask", "new"))).toBeNull();
+  expect(sessionStorage.getItem(DRAFT_KEY)).toBeNull();
 });
 
 it("saves the form before a sign-in leaves the page, without a leave warning", async () => {
@@ -364,35 +373,19 @@ it("saves the form before a sign-in leaves the page, without a leave warning", a
   await user.click(screen.getByRole("button", { name: "every 15 minutes" }));
   await user.click(screen.getByRole("button", { name: "sign in in this tab" }));
 
-  expect(
-    JSON.parse(sessionStorage.getItem(draftKey("scheduledTask", "new")) ?? "")
-  ).toEqual({
+  expect(JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "")).toEqual({
+    ...DRAFT,
     name: "Digest",
-    prompt: "",
-    mode: "interval",
-    payload: { unit: "minutes", every: 15 },
-    integrations: { links: [], connectingId: 9 },
   });
-  const unload = new Event("beforeunload", { cancelable: true });
-  window.dispatchEvent(unload);
-  expect(unload.defaultPrevented).toBe(false);
+  expect(leaveIsBlocked()).toBe(false);
   sessionStorage.clear();
 });
 
 it("warns before leaving a restored draft even when only its integrations changed", () => {
   sessionStorage.setItem(
-    draftKey("scheduledTask", "new"),
-    JSON.stringify({
-      name: "",
-      prompt: "",
-      mode: "interval",
-      payload: { unit: "hours", every: 1 },
-      integrations: { links: [], connectingId: 9 },
-    })
+    DRAFT_KEY,
+    JSON.stringify({ ...DRAFT, payload: { unit: "hours", every: 1 } })
   );
   render(<ScheduledTaskEditor />);
-
-  const unload = new Event("beforeunload", { cancelable: true });
-  window.dispatchEvent(unload);
-  expect(unload.defaultPrevented).toBe(true);
+  expect(leaveIsBlocked()).toBe(true);
 });

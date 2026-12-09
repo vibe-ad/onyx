@@ -20,13 +20,7 @@ from onyx.db.integration_policy import (
     list_task_integration_links,
     replace_task_integration_links__no_commit,
 )
-from onyx.db.models import (
-    ExternalApp,
-    Integration,
-    IntegrationAction,
-    ScheduledTask,
-    User,
-)
+from onyx.db.models import ExternalApp, Integration, IntegrationAction, User
 from onyx.error_handling.error_codes import OnyxErrorCode
 from onyx.error_handling.exceptions import OnyxError
 from onyx.integrations.actions import integration_actions
@@ -208,54 +202,48 @@ def list_task_integration_views(
 
 
 def task_integration_problems(
-    db_session: Session, user: User, tasks: Sequence[ScheduledTask]
+    db_session: Session, user: User, task_ids: Sequence[UUID]
 ) -> dict[UUID, list[TaskIntegrationProblem]]:
-    """The integrations of each task of ``user`` that a run cannot use now,
-    in one pass for all tasks. A sign-in problem blocks the runs; the
-    others let a run go on without the integration."""
-    ids_by_task = list_task_integration_ids(db_session, [task.id for task in tasks])
-    linked = {iid for ids in ids_by_task.values() for iid in ids}
-    integrations = {
-        integration.id: integration
-        for integration in list_integrations_by_ids(linked, db_session)
-    }
+    """The integrations of each task of ``user`` that a run cannot use now."""
+    links = list_task_integration_ids(db_session, task_ids)
+    linked = {integration_id for _, integration_id in links}
+    integrations = {i.id: i for i in list_integrations_by_ids(linked, db_session)}
     accessible = {
         state.integration_id
         for state in load_user_integration_states([user.id], db_session, linked)
     }
     statuses = integration_statuses(
-        [
-            integration
-            for integration in integrations.values()
-            if integration.id in accessible and integration.enabled
-        ],
+        [i for i in integrations.values() if i.id in accessible and i.enabled],
         user,
         db_session,
     )
-
-    def problem(integration: Integration) -> TaskIntegrationProblemKind | None:
-        if integration.id not in accessible:
-            return TaskIntegrationProblemKind.NO_ACCESS
-        if not integration.enabled:
-            return TaskIntegrationProblemKind.DISABLED
-        state = statuses[integration.id].state
-        if state is ConnectionState.CONNECTED:
-            return None
-        owner_can_connect = (
+    problems: dict[UUID, list[TaskIntegrationProblem]] = {
+        task_id: [] for task_id in task_ids
+    }
+    for task_id, integration_id in links:
+        integration = integrations[integration_id]
+        if integration_id not in accessible:
+            kind = TaskIntegrationProblemKind.NO_ACCESS
+        elif not integration.enabled:
+            kind = TaskIntegrationProblemKind.DISABLED
+        elif (state := statuses[integration_id].state) is ConnectionState.CONNECTED:
+            continue
+        elif (
             state is not ConnectionState.NOT_SET_UP
             and integration.auth_mode is not IntegrationAuthMode.SHARED
             and card_can_connect(integration.auth_method)
+        ):
+            kind = TaskIntegrationProblemKind.NEEDS_SIGN_IN
+        else:
+            kind = TaskIntegrationProblemKind.NEEDS_ADMIN
+        problems[task_id].append(
+            TaskIntegrationProblem(
+                integration_id=integration_id, name=integration.name, kind=kind
+            )
         )
-        return (
-            TaskIntegrationProblemKind.NEEDS_SIGN_IN
-            if owner_can_connect
-            else TaskIntegrationProblemKind.NEEDS_ADMIN
-        )
-
     # A deleted integration has no link row left; its record stands for it.
-    removed: dict[UUID, list[TaskIntegrationProblem]] = {}
-    for record in list_removed_integrations(db_session, [task.id for task in tasks]):
-        removed.setdefault(record.scheduled_task_id, []).append(
+    for record in list_removed_integrations(db_session, task_ids):
+        problems[record.scheduled_task_id].append(
             TaskIntegrationProblem(
                 integration_id=None,
                 name=record.integration_name,
@@ -263,21 +251,6 @@ def task_integration_problems(
                 removed_id=record.id,
             )
         )
-    problems: dict[UUID, list[TaskIntegrationProblem]] = {}
-    for task in tasks:
-        found = [
-            TaskIntegrationProblem(
-                integration_id=integration.id, name=integration.name, kind=kind
-            )
-            for integration in (
-                integrations[iid]
-                for iid in ids_by_task.get(task.id, [])
-                if iid in integrations
-            )
-            if (kind := problem(integration)) is not None
-        ]
-        found.extend(removed.get(task.id, []))
-        problems[task.id] = found
     return problems
 
 

@@ -34,32 +34,24 @@ test("a member reconnects an own connection but not the organization one", () =>
   ).toBeNull();
 });
 
-describe("connectWithOAuth", () => {
-  const launch =
+test("a blocked tab moves the sign-in to this page if it kept its state", async () => {
+  const { launchOAuth, OAuthLaunchError } =
     jest.requireMock<typeof import("@/lib/oauth/launch")>("@/lib/oauth/launch");
-  const navigation =
+  const { loadPage } =
     jest.requireMock<typeof import("@opal/navigation")>("@opal/navigation");
+  jest
+    .mocked(launchOAuth)
+    .mockRejectedValue(new OAuthLaunchError("popup_blocked"));
+  const start = jest.fn().mockResolvedValue("https://provider/auth");
 
-  beforeEach(() => {
-    (launch.launchOAuth as jest.Mock).mockRejectedValue(
-      new launch.OAuthLaunchError("popup_blocked")
-    );
-    (navigation.loadPage as jest.Mock).mockClear();
-  });
+  await expect(connectWithOAuth(start, "/back", () => true)).resolves.toBe(
+    "redirected"
+  );
+  expect(loadPage).toHaveBeenCalledWith("https://provider/auth");
 
-  test("a blocked tab moves the sign-in to this page", async () => {
-    const start = jest.fn().mockResolvedValue("https://provider/auth");
-    await expect(connectWithOAuth(start, "/back", () => true)).resolves.toBe(
-      "redirected"
-    );
-    expect(navigation.loadPage).toHaveBeenCalledWith("https://provider/auth");
-  });
-
-  test("stays on the page when it could not keep its state", async () => {
-    const start = jest.fn().mockResolvedValue("https://provider/auth");
-    await expect(
-      connectWithOAuth(start, "/back", () => false)
-    ).rejects.toBeInstanceOf(RedirectRefusedError);
-    expect(navigation.loadPage).not.toHaveBeenCalled();
-  });
+  jest.mocked(loadPage).mockClear();
+  await expect(
+    connectWithOAuth(start, "/back", () => false)
+  ).rejects.toBeInstanceOf(RedirectRefusedError);
+  expect(loadPage).not.toHaveBeenCalled();
 });

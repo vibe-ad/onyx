@@ -35,32 +35,18 @@ class TaskIntegrationView(BaseModel):
 
 
 class TaskIntegrationProblemKind(str, Enum):
-    # The owner can sign in; runs are skipped until they do.
+    # Runs are skipped until the owner, or for NEEDS_ADMIN an admin, signs in.
     NEEDS_SIGN_IN = "needs_sign_in"
-    # Only an admin can fix the sign-in; runs are skipped until then.
     NEEDS_ADMIN = "needs_admin"
-    # An admin turned the integration off; runs go on without it.
+    # Runs go on without the integration.
     DISABLED = "disabled"
-    # The owner lost access; runs go on without it, and the link is kept.
     NO_ACCESS = "no_access"
-    # An admin deleted the integration; runs go on without it.
     REMOVED = "removed"
 
 
 class TaskIntegrationProblem(BaseModel):
-    """An integration of a task that a run cannot use now."""
-
-    # None for an integration that was deleted.
     integration_id: int | None
     name: str
     kind: TaskIntegrationProblemKind
-    # The record of a deleted integration, which the owner removes from the
-    # task; None for the other kinds.
+    # The record of a deleted integration, which the owner removes from the task.
     removed_id: int | None = None
-
-    @property
-    def blocks_runs(self) -> bool:
-        return self.kind in (
-            TaskIntegrationProblemKind.NEEDS_SIGN_IN,
-            TaskIntegrationProblemKind.NEEDS_ADMIN,
-        )

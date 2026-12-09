@@ -630,7 +630,6 @@ class ScheduledTaskSkipReason(str, PyEnum):
     """Well-known values for ``ScheduledTaskRun.skip_reason``."""
 
     PRIOR_IN_FLIGHT = "prior_in_flight"
-    # An integration of the task needs a sign-in that the run cannot do.
     NEEDS_SIGN_IN = "needs_sign_in"
 
 

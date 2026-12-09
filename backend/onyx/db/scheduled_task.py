@@ -17,18 +17,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import (
-    and_,
-    case,
-    delete,
-    desc,
-    exists,
-    func,
-    literal,
-    or_,
-    select,
-    update,
-)
+from sqlalchemy import and_, case, desc, exists, func, literal, or_, select, update
 from sqlalchemy.orm import Session, selectinload
 
 from onyx.agents.models import RunFailureKind, RunStatus
@@ -596,17 +585,12 @@ def latest_runs_for_tasks(
     return {run.task_id: run for run in db_session.execute(stmt).scalars()}
 
 
-def last_sign_in_check(
-    db_session: Session, run: ScheduledTaskRun
-) -> ScheduledTaskRun | None:
-    """The run of the same task, before ``run``, that last checked its
-    integrations: one skipped for a sign-in, or one that started its chat.
-
-    Rows that never got that far (a fire skipped while a run was in flight,
-    a dispatch that failed) say nothing about the sign-in, so they are
-    passed over."""
-    return db_session.scalars(
-        select(ScheduledTaskRun)
+def last_check_needed_sign_in(db_session: Session, run: ScheduledTaskRun) -> bool:
+    """Whether the run of the task before ``run`` that checked its
+    integrations (skipped for a sign-in, or started its chat) was skipped for
+    a sign-in. Other skips and failed dispatches did not check them."""
+    last = db_session.scalars(
+        select(ScheduledTaskRun.skip_reason)
         .where(
             ScheduledTaskRun.task_id == run.task_id,
             ScheduledTaskRun.id != run.id,
@@ -620,6 +604,7 @@ def last_sign_in_check(
         .order_by(desc(ScheduledTaskRun.started_at), desc(ScheduledTaskRun.id))
         .limit(1)
     ).first()
+    return last == ScheduledTaskSkipReason.NEEDS_SIGN_IN
 
 
 def unread_run_counts_for_user(
@@ -802,22 +787,17 @@ def clip_summary(text: str) -> str:
 def record_removed_task_integration__no_commit(
     db_session: Session, integration_id: int, name: str
 ) -> None:
-    """Before an integration is deleted, record it on each live task that
-    uses it and tell each owner; the link rows go with the integration. The
-    record has no foreign key and no task row is locked, so a delete cannot
-    deadlock with a task save."""
-    tasks = db_session.scalars(
+    """Record a deleted integration on each live task that uses it, and tell
+    each owner. The record has no foreign key, so a delete locks no task row
+    and cannot deadlock with a task save."""
+    for task in db_session.scalars(
         select(ScheduledTask)
-        .join(
-            ScheduledTask__Integration,
-            ScheduledTask__Integration.scheduled_task_id == ScheduledTask.id,
-        )
+        .join(ScheduledTask__Integration)
         .where(
             ScheduledTask__Integration.integration_id == integration_id,
             ScheduledTask.deleted.is_(False),
         )
-    ).all()
-    for task in tasks:
+    ):
         db_session.add(
             ScheduledTask__RemovedIntegration(
                 scheduled_task_id=task.id, integration_name=name
@@ -846,28 +826,15 @@ def record_removed_task_integration__no_commit(
             )
 
 
-def delete_removed_integration__no_commit(
-    db_session: Session, task_id: UUID, removed_id: int
-) -> None:
-    db_session.execute(
-        delete(ScheduledTask__RemovedIntegration).where(
-            ScheduledTask__RemovedIntegration.id == removed_id,
-            ScheduledTask__RemovedIntegration.scheduled_task_id == task_id,
-        )
-    )
-
-
 def notify_run_owner__no_commit(
     db_session: Session, run: ScheduledTaskRun, notif_type: NotificationType
 ) -> None:
     """Best effort: a notification error must not undo the status change."""
     task = run.task
-    title = {
-        NotificationType.SCHEDULED_TASK_FAILED: f'Scheduled task "{task.name}" failed',
-        NotificationType.SCHEDULED_TASK_NEEDS_SIGN_IN: (
-            f'Scheduled task "{task.name}" skipped a run: an integration needs sign-in'
-        ),
-    }.get(notif_type, f'Scheduled task "{task.name}" needs approval')
+    title = f'Scheduled task "{task.name}" ' + {
+        NotificationType.SCHEDULED_TASK_FAILED: "failed",
+        NotificationType.SCHEDULED_TASK_NEEDS_SIGN_IN: "skipped a run: an integration needs sign-in",
+    }.get(notif_type, "needs approval")
     try:
         with db_session.begin_nested():
             notification = create_notification(

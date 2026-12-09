@@ -24,7 +24,9 @@ import type {
 import { INHERIT_ALL } from "@/lib/scheduledTasks/utils";
 import { removeDeletedIntegration } from "@/lib/scheduledTasks/svc";
 import { SWR_KEYS } from "@/lib/swr-keys";
-import TaskIntegrationRow from "@/sections/scheduledTasks/TaskIntegrationRow";
+import TaskIntegrationRow, {
+  IntegrationLine,
+} from "@/sections/scheduledTasks/TaskIntegrationRow";
 import TaskAppActionsModal from "@/sections/scheduledTasks/TaskAppActionsModal";
 import ActionPoliciesLoadError from "@/sections/scheduledTasks/ActionPoliciesLoadError";
 import TaskConnectIntegrationsModal from "@/sections/scheduledTasks/TaskConnectIntegrationsModal";
@@ -371,48 +373,12 @@ function UnavailableRow({ problem, taskId }: UnavailableRowProps) {
   }
 
   return (
-    <Section
-      flexDirection="row"
-      justifyContent="between"
-      alignItems="center"
-      height="auto"
-      gap={3}
-      padding={2}
-      role="group"
-      aria-label={problem.name}
+    <IntegrationLine
+      icon={SvgPlug}
+      name={problem.name}
+      status={problemText(problem)}
+      warning
     >
-      <Section
-        flexDirection="row"
-        justifyContent="start"
-        alignItems="center"
-        height="auto"
-        gap={0.75}
-        grow={1}
-        basis={0}
-        className="min-w-0"
-      >
-        <div className="shrink-0">
-          <SvgPlug size={20} className="text-text-02" />
-        </div>
-        <Section alignItems="start" height="auto" gap={0} className="min-w-0">
-          <Text
-            font="main-ui-action"
-            color="text-02"
-            maxLines={1}
-            overflowTooltip
-          >
-            {problem.name}
-          </Text>
-          <Text
-            font="secondary-body"
-            color="status-warning-05"
-            maxLines={2}
-            overflowTooltip
-          >
-            {problemText(problem)}
-          </Text>
-        </Section>
-      </Section>
       {removable && (
         <Button
           size="md"
@@ -424,6 +390,6 @@ function UnavailableRow({ problem, taskId }: UnavailableRowProps) {
           {t("removeFromTask")}
         </Button>
       )}
-    </Section>
+    </IntegrationLine>
   );
 }

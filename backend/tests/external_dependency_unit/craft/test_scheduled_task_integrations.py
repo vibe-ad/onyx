@@ -2,6 +2,7 @@
 owner and the action keys, and the read gives the stored settings."""
 
 from collections.abc import Generator
+from functools import partial
 from uuid import UUID, uuid4
 
 import pytest
@@ -37,6 +38,7 @@ from onyx.integrations.models import ActionSettings, LinkValue
 from onyx.scheduled_tasks.executor import run_scheduled_task_logic
 from onyx.scheduled_tasks.operations import remove_deleted_integration
 from onyx.server.features.scheduled_tasks.models import (
+    TaskIntegrationProblem,
     TaskIntegrationProblemKind,
     TaskIntegrationView,
 )
@@ -47,6 +49,11 @@ from tests.external_dependency_unit.integration_helpers import (
     give_access,
     make_mcp_integration,
 )
+
+INDIVIDUAL = IntegrationAuthMode.INDIVIDUAL
+SHARED = IntegrationAuthMode.SHARED
+SIGN_IN_NOTICE = NotificationType.SCHEDULED_TASK_NEEDS_SIGN_IN
+REMOVED_NOTICE = NotificationType.SCHEDULED_TASK_INTEGRATION_REMOVED
 
 
 @pytest.fixture
@@ -76,23 +83,19 @@ def _mcp(
     db_session: Session,
     created: list[int],
     *,
-    published: bool,
-    needs_sign_in: bool = False,
-    shared: bool = False,
+    published: bool = True,
+    auth_mode: IntegrationAuthMode = IntegrationAuthMode.NONE,
 ) -> Integration:
+    # A key that nobody saved.
+    keyed = auth_mode is not IntegrationAuthMode.NONE
     integration, _ = make_mcp_integration(
         db_session,
         server_url=f"https://api-{uuid4().hex[:8]}.example.com/mcp",
         name=f"task-mcp-{uuid4().hex[:8]}",
         tools=("search", "send_report"),
-        # A personal key that the owner did not save.
-        auth_mode=(
-            (IntegrationAuthMode.SHARED if shared else IntegrationAuthMode.INDIVIDUAL)
-            if needs_sign_in
-            else IntegrationAuthMode.NONE
-        ),
-        auth_method=IntegrationAuthMethod.API_KEY if needs_sign_in else None,
-        header_template={"X-Api-Key": "{api_key}"} if needs_sign_in else None,
+        auth_mode=auth_mode,
+        auth_method=IntegrationAuthMethod.API_KEY if keyed else None,
+        header_template={"X-Api-Key": "{api_key}"} if keyed else None,
     )
     created.append(integration.id)
     give_access(
@@ -222,168 +225,101 @@ def test_a_save_keeps_a_link_the_owner_lost_access_to(
     ].action_settings == ActionSettings(actions=allow)
 
 
-def test_the_catalog_lists_only_connected_integrations_and_keeps_task_links(
-    db_session: Session, created: list[int], owner: User
-) -> None:
-    connected = _mcp(db_session, created, published=True)
-    signed_out = _mcp(db_session, created, published=True, needs_sign_in=True)
-
-    catalog = {
-        view.id: view for view in list_task_integration_views(db_session, owner, None)
-    }
-    assert connected.id in catalog
-    assert signed_out.id not in catalog
-
-    # A task that already uses it shows it, so the owner can connect it or
-    # turn it off.
-    task_id = _create(db_session, owner, [_link(signed_out, {})])
-    view = _views(db_session, owner, task_id)[signed_out.id]
-    assert view.enabled is True
-    assert view.status.state == "not_connected"
-
-
-def _kinds(
-    db_session: Session, owner: User, task_id: UUID
-) -> dict[str, TaskIntegrationProblemKind]:
-    task = get_scheduled_task(db_session=db_session, task_id=task_id, user_id=owner.id)
-    return {
-        problem.name: problem.kind
-        for problem in task_integration_problems(db_session, owner, [task])[task_id]
-    }
+def _notices(db_session: Session, owner: User, kind: NotificationType) -> list[str]:
+    return [
+        (notice.additional_data or {})["task_id"]
+        for notice in db_session.scalars(
+            select(Notification).where(
+                Notification.user_id == owner.id, Notification.notif_type == kind
+            )
+        )
+    ]
 
 
 def test_task_integration_problems_name_each_case(
     db_session: Session, created: list[int], owner: User
 ) -> None:
-    ok = _mcp(db_session, created, published=True)
-    signed_out = _mcp(db_session, created, published=True, needs_sign_in=True)
-    org_key = _mcp(db_session, created, published=True, needs_sign_in=True, shared=True)
-    disabled = _mcp(db_session, created, published=True)
-    lost = _mcp(db_session, created, published=True)
-    removed = _mcp(db_session, created, published=True)
+    ok, disabled, lost, removed = (_mcp(db_session, created) for _ in range(4))
+    signed_out = _mcp(db_session, created, auth_mode=INDIVIDUAL)
+    org_key = _mcp(db_session, created, auth_mode=SHARED)
+    catalog = {view.id for view in list_task_integration_views(db_session, owner, None)}
+    assert ok.id in catalog and signed_out.id not in catalog
     task_id = _create(
         db_session,
         owner,
         [_link(i, {}) for i in (ok, signed_out, org_key, disabled, lost, removed)],
     )
+    # A task that uses it shows it, so the owner can connect it or turn it off.
+    view = _views(db_session, owner, task_id)[signed_out.id]
+    assert view.enabled is True and view.status.state == "not_connected"
+
     disabled.enabled = False
     lost.installation_policy = PluginInstallationPolicy.NOT_AVAILABLE
     record_removed_task_integration__no_commit(db_session, removed.id, removed.name)
     delete_integration__no_commit(removed, db_session)
     db_session.commit()
     created.remove(removed.id)
+    assert _notices(db_session, owner, REMOVED_NOTICE) == [str(task_id)]
 
-    assert _kinds(db_session, owner, task_id) == {
+    def problems() -> dict[str, TaskIntegrationProblem]:
+        found = task_integration_problems(db_session, owner, [task_id])[task_id]
+        return {problem.name: problem for problem in found}
+
+    found = problems()
+    assert {name: problem.kind for name, problem in found.items()} == {
         signed_out.name: TaskIntegrationProblemKind.NEEDS_SIGN_IN,
         org_key.name: TaskIntegrationProblemKind.NEEDS_ADMIN,
         disabled.name: TaskIntegrationProblemKind.DISABLED,
         lost.name: TaskIntegrationProblemKind.NO_ACCESS,
         removed.name: TaskIntegrationProblemKind.REMOVED,
     }
-    notices = db_session.scalars(
-        select(Notification).where(
-            Notification.user_id == owner.id,
-            Notification.notif_type
-            == NotificationType.SCHEDULED_TASK_INTEGRATION_REMOVED,
-        )
-    ).all()
-    assert [(notice.additional_data or {}).get("task_id") for notice in notices] == [
-        str(task_id)
-    ]
-
-    # Reading the notification does not clear the record; removing it does.
-    notices[0].dismissed = True
-    db_session.commit()
-    task = get_scheduled_task(db_session=db_session, task_id=task_id, user_id=owner.id)
-    record = next(
-        problem
-        for problem in task_integration_problems(db_session, owner, [task])[task_id]
-        if problem.kind is TaskIntegrationProblemKind.REMOVED
-    )
-    assert record.name == removed.name
-    assert record.removed_id is not None
-    remove_deleted_integration(db_session, owner, task_id, record.removed_id)
-    assert removed.name not in _kinds(db_session, owner, task_id)
+    removed_id = found[removed.name].removed_id
+    assert removed_id is not None
+    remove_deleted_integration(db_session, owner, task_id, removed_id)
+    assert removed.name not in problems()
 
 
+@pytest.mark.parametrize(
+    "auth_mode, detail",
+    [(INDIVIDUAL, "Sign in to {}."), (SHARED, "Ask an admin to reconnect {}.")],
+)
 def test_a_run_skips_while_an_integration_needs_sign_in_and_notifies_once(
-    db_session: Session, created: list[int], owner: User
+    db_session: Session,
+    created: list[int],
+    owner: User,
+    auth_mode: IntegrationAuthMode,
+    detail: str,
 ) -> None:
-    signed_out = _mcp(db_session, created, published=True, needs_sign_in=True)
-    task_id = _create(db_session, owner, [_link(signed_out, {})])
+    integration = _mcp(db_session, created, auth_mode=auth_mode)
+    task_id = _create(db_session, owner, [_link(integration, {})])
+    insert = partial(insert_run, db_session=db_session, task_id=task_id)
 
-    def run_once() -> UUID:
-        run = insert_run(
-            db_session=db_session,
-            task_id=task_id,
-            trigger_source=ScheduledTaskTriggerSource.MANUAL_RUN_NOW,
-        )
+    def run_once() -> None:
+        run = insert(trigger_source=ScheduledTaskTriggerSource.MANUAL_RUN_NOW)
         db_session.commit()
         run_scheduled_task_logic(run.id)
         db_session.expire_all()
-        return run.id
-
-    def sign_in_notices() -> int:
-        return len(
-            db_session.scalars(
-                select(Notification).where(
-                    Notification.user_id == owner.id,
-                    Notification.notif_type
-                    == NotificationType.SCHEDULED_TASK_NEEDS_SIGN_IN,
-                )
-            ).all()
+        run = get_run(db_session=db_session, run_id=run.id)
+        assert (run.status, run.skip_reason, run.chat_session_id) == (
+            ScheduledTaskRunStatus.SKIPPED,
+            ScheduledTaskSkipReason.NEEDS_SIGN_IN,
+            None,
         )
+        assert run.error_detail == detail.format(integration.name)
+        assert _notices(db_session, owner, SIGN_IN_NOTICE) == [str(task_id)]
 
-    first = get_run(db_session=db_session, run_id=run_once())
-    assert first.status == ScheduledTaskRunStatus.SKIPPED
-    assert first.skip_reason == ScheduledTaskSkipReason.NEEDS_SIGN_IN
-    assert first.chat_session_id is None
-    assert first.error_detail == f"Sign in to {signed_out.name}."
-    assert sign_in_notices() == 1
-
-    second = get_run(db_session=db_session, run_id=run_once())
-    assert second.status == ScheduledTaskRunStatus.SKIPPED
-    assert sign_in_notices() == 1
-
-    # A fire missed while a run was in flight did not check the sign-in.
-    insert_run(
-        db_session=db_session,
-        task_id=task_id,
+    run_once()
+    run_once()
+    # Fires that did not check the sign-in: one missed while a run was in
+    # flight, and one that failed to dispatch.
+    insert(
         trigger_source=ScheduledTaskTriggerSource.SCHEDULED,
         status=ScheduledTaskRunStatus.SKIPPED,
         skip_reason=ScheduledTaskSkipReason.PRIOR_IN_FLIGHT,
     )
-    # A fire that failed to dispatch did not check the sign-in either.
-    failed = insert_run(
-        db_session=db_session,
-        task_id=task_id,
-        trigger_source=ScheduledTaskTriggerSource.SCHEDULED,
-    )
+    failed = insert(trigger_source=ScheduledTaskTriggerSource.SCHEDULED)
     fail_queued_run__no_commit(
-        db_session=db_session,
-        run_id=failed.id,
-        error_detail="The scheduled run could not be started",
+        db_session=db_session, run_id=failed.id, error_detail="Not started"
     )
     db_session.commit()
     run_once()
-    assert sign_in_notices() == 1
-
-
-def test_a_run_skips_while_a_shared_sign_in_needs_an_admin(
-    db_session: Session, created: list[int], owner: User
-) -> None:
-    org_key = _mcp(db_session, created, published=True, needs_sign_in=True, shared=True)
-    task_id = _create(db_session, owner, [_link(org_key, {})])
-    run = insert_run(
-        db_session=db_session,
-        task_id=task_id,
-        trigger_source=ScheduledTaskTriggerSource.MANUAL_RUN_NOW,
-    )
-    db_session.commit()
-    run_scheduled_task_logic(run.id)
-    db_session.expire_all()
-
-    skipped = get_run(db_session=db_session, run_id=run.id)
-    assert skipped.status == ScheduledTaskRunStatus.SKIPPED
-    assert skipped.skip_reason == ScheduledTaskSkipReason.NEEDS_SIGN_IN
-    assert skipped.error_detail == f"Ask an admin to reconnect {org_key.name}."

@@ -141,7 +141,6 @@ class _ScheduledTaskBase(BaseModel):
     status: ScheduledTaskStatus
     next_run_at: datetime | None
     last_run: RunSummary | None
-    # The integrations that a run cannot use now.
     integration_problems: list[TaskIntegrationProblem]
     created_at: datetime
     updated_at: datetime

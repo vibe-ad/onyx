@@ -25,37 +25,27 @@ function task(problems: TaskIntegrationProblem[]): ScheduledTaskDetail {
   };
 }
 
-it("says runs are skipped and links to the editor for a sign-in problem", () => {
-  render(
-    <TaskIntegrationAlert
-      task={task([
-        { integration_id: 4, name: "Linear", kind: "needs_sign_in" },
-      ])}
-    />
-  );
-  expect(
-    screen.getByText("Runs are skipped until these integrations work")
-  ).toBeVisible();
-  expect(screen.getByText("Linear needs sign-in.")).toBeVisible();
+it.each<[string, TaskIntegrationProblem, string, string]>([
+  [
+    "sign-in",
+    { integration_id: 4, name: "Linear", kind: "needs_sign_in" },
+    "Runs are skipped until these integrations work",
+    "Linear needs sign-in.",
+  ],
+  [
+    "removed",
+    { integration_id: null, name: "Asana", kind: "removed", removed_id: 3 },
+    "Runs go on without these integrations",
+    "Asana was removed by an admin.",
+  ],
+])("names a %s problem and links to the editor", (_, problem, title, line) => {
+  render(<TaskIntegrationAlert task={task([problem])} />);
+  expect(screen.getByText(title)).toBeVisible();
+  expect(screen.getByText(line)).toBeVisible();
   expect(screen.getByRole("link", { name: "Fix in editor" })).toHaveAttribute(
     "href",
     "/app/scheduled-tasks/task-1/edit"
   );
-});
-
-it("sends a removed integration to the editor too", () => {
-  render(
-    <TaskIntegrationAlert
-      task={task([
-        { integration_id: null, name: "Asana", kind: "removed", removed_id: 3 },
-      ])}
-    />
-  );
-  expect(
-    screen.getByText("Runs go on without these integrations")
-  ).toBeVisible();
-  expect(screen.getByText("Asana was removed by an admin.")).toBeVisible();
-  expect(screen.getByRole("link", { name: "Fix in editor" })).toBeVisible();
 });
 
 it("shows nothing for a task whose integrations work", () => {

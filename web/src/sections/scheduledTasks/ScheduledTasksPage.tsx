@@ -1,9 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button, InputTypeIn, LineItemButton } from "@opal/components";
-import { Hoverable } from "@opal/core";
 import { Section, SettingsLayouts } from "@opal/layouts";
 import { SvgClock, SvgPlus } from "@opal/icons";
 import { useNavigation } from "@opal/navigation";
@@ -21,56 +20,9 @@ import {
   SCHEDULED_TASK_TEMPLATE_IDS,
   SCHEDULED_TASK_TEMPLATES,
 } from "@/lib/scheduledTasks/templates";
-import type { ScheduledTaskListItem } from "@/lib/scheduledTasks/types";
 import CustomizeGroup from "@/sections/customize/CustomizeGroup";
 import ScheduledTaskMenu from "@/sections/scheduledTasks/ScheduledTaskMenu";
 import { TaskStatusBadge } from "@/sections/scheduledTasks/StatusBadges";
-
-interface TaskRowProps {
-  task: ScheduledTaskListItem;
-}
-
-function TaskRow({ task }: TaskRowProps) {
-  const t = useTranslations("scheduledTasks.home");
-  const navigation = useNavigation();
-  const fmt = useScheduledTaskFormat();
-  return (
-    <Hoverable.Root
-      group="ScheduledTaskListRow"
-      data-testid="ScheduledTaskListRow"
-    >
-      <LineItemButton
-        icon={SvgClock}
-        title={task.name}
-        titleMaxLines={1}
-        description={
-          task.status === "ACTIVE" && task.next_run_at
-            ? t("row.nextRun", {
-                schedule: fmt.schedule(task),
-                time: fmt.relative(task.next_run_at),
-              })
-            : fmt.schedule(task)
-        }
-        descriptionMaxLines={1}
-        onClick={() => navigation.go(scheduledTaskHref(task.id))}
-        rightChildren={
-          <Section
-            flexDirection="row"
-            alignItems="center"
-            width="auto"
-            height="auto"
-            gap={0.5}
-          >
-            {task.status !== "ACTIVE" && (
-              <TaskStatusBadge status={task.status} />
-            )}
-            <ScheduledTaskMenu task={task} />
-          </Section>
-        }
-      />
-    </Hoverable.Root>
-  );
-}
 
 /** The Scheduled window's page: the user's tasks, then suggestions that
  * open the new-task form filled in. */
@@ -82,12 +34,8 @@ export default function ScheduledTasksPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const query = searchQuery.trim().toLowerCase();
 
-  const tasks = useMemo(
-    () =>
-      (data?.items ?? []).filter((task) =>
-        task.name.toLowerCase().includes(query)
-      ),
-    [data, query]
+  const tasks = (data?.items ?? []).filter((task) =>
+    task.name.toLowerCase().includes(query)
   );
   const suggestions = SCHEDULED_TASK_TEMPLATE_IDS.filter((id) =>
     [t(`templates.${id}.title`), t(`templates.${id}.description`)].some(
@@ -135,7 +83,35 @@ export default function ScheduledTasksPage() {
         >
           <CustomizeGroup title={t("home.sections.mine")}>
             {tasks.map((task) => (
-              <TaskRow key={task.id} task={task} />
+              <LineItemButton
+                key={task.id}
+                icon={SvgClock}
+                title={task.name}
+                titleMaxLines={1}
+                description={
+                  task.status === "ACTIVE" && task.next_run_at
+                    ? t("home.row.nextRun", {
+                        schedule: fmt.schedule(task),
+                        time: fmt.relative(task.next_run_at),
+                      })
+                    : fmt.schedule(task)
+                }
+                descriptionMaxLines={1}
+                onClick={() => navigation.go(scheduledTaskHref(task.id))}
+                rightChildren={
+                  <Section
+                    flexDirection="row"
+                    width="auto"
+                    height="auto"
+                    gap={0.5}
+                  >
+                    {task.status !== "ACTIVE" && (
+                      <TaskStatusBadge status={task.status} />
+                    )}
+                    <ScheduledTaskMenu task={task} />
+                  </Section>
+                }
+              />
             ))}
           </CustomizeGroup>
           <CustomizeGroup title={t("home.sections.suggested")}>

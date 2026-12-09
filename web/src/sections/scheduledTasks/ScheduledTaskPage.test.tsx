@@ -50,25 +50,21 @@ function task(status: ScheduledTaskDetail["status"]): ScheduledTaskDetail {
   };
 }
 
-it("offers Pause in the menu of an active task, with no status badge", async () => {
-  const user = setupUser();
-  mockTask = task("ACTIVE");
-  render(<ScheduledTaskPage taskId="task" />);
+it.each([
+  ["ACTIVE", "Pause"],
+  ["PAUSED", "Resume"],
+] as const)(
+  "offers the right menu item for a %s task",
+  async (status, item) => {
+    const user = setupUser();
+    mockTask = task(status);
+    render(<ScheduledTaskPage taskId="task" />);
 
-  expect(screen.queryByText("Paused")).not.toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "More actions" }));
-  expect(await screen.findByRole("menuitem", { name: "Pause" })).toBeVisible();
-});
-
-it("shows Paused and offers Resume for a paused task", async () => {
-  const user = setupUser();
-  mockTask = task("PAUSED");
-  render(<ScheduledTaskPage taskId="task" />);
-
-  expect(screen.getByText("Paused")).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "More actions" }));
-  expect(await screen.findByRole("menuitem", { name: "Resume" })).toBeVisible();
-});
+    expect(screen.queryByText("Paused") !== null).toBe(status === "PAUSED");
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    expect(await screen.findByRole("menuitem", { name: item })).toBeVisible();
+  }
+);
 
 it("shows the next run in the time zone of the task and names the zone", () => {
   mockSearchParams = new URLSearchParams("tab=overview");

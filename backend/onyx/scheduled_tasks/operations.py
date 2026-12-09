@@ -18,12 +18,14 @@ from onyx.db.enums import (
     ScheduledTaskStatus,
     ScheduledTaskTriggerSource,
 )
-from onyx.db.integration_policy import list_task_integration_links
+from onyx.db.integration_policy import (
+    delete_removed_integration__no_commit,
+    list_task_integration_links,
+)
 from onyx.db.models import ScheduledTask, ScheduledTaskRun, User
 from onyx.db.scheduled_task import (
     clip_summary,
     create_scheduled_task,
-    delete_removed_integration__no_commit,
     get_scheduled_task,
     has_in_flight_run_for_task,
     insert_run,
@@ -72,10 +74,7 @@ from onyx.scheduled_tasks.schedule import (
     rrule_to_cron,
     validate_rrule,
 )
-from onyx.server.features.scheduled_tasks.models import (
-    TaskIntegrationProblem,
-    TaskIntegrationView,
-)
+from onyx.server.features.scheduled_tasks.models import TaskIntegrationView
 from onyx.tools.models import IntegrationLinkConfiguration
 from onyx.utils.logger import setup_logger
 from shared_configs.contextvars import get_current_tenant_id
@@ -86,9 +85,7 @@ NEXT_RUNS_PREVIEW_COUNT = 3
 
 
 def _base_fields(
-    task: ScheduledTask,
-    last_run: ScheduledTaskRun | None,
-    problems: list[TaskIntegrationProblem],
+    task: ScheduledTask, last_run: ScheduledTaskRun | None
 ) -> dict[str, Any]:
     # Users see the fire of the next run: the fire that the stored dispatch
     # time stands for, or for a paused task the next fire after now.
@@ -112,7 +109,6 @@ def _base_fields(
         "status": task.status,
         "next_run_at": next_run,
         "last_run": RunSummary.from_model(last_run) if last_run is not None else None,
-        "integration_problems": problems,
         "created_at": task.created_at,
         "updated_at": task.updated_at,
     }
@@ -120,13 +116,14 @@ def _base_fields(
 
 def _detail(db_session: Session, task: ScheduledTask) -> ScheduledTaskDetail:
     fields = _base_fields(
-        task,
-        latest_runs_for_tasks(db_session, [task.id]).get(task.id),
-        task_integration_problems(db_session, task.user, [task])[task.id],
+        task, latest_runs_for_tasks(db_session, [task.id]).get(task.id)
     )
     next_run: datetime | None = fields["next_run_at"]
     return ScheduledTaskDetail(
         **fields,
+        integration_problems=task_integration_problems(
+            db_session, task.user, [task.id]
+        )[task.id],
         next_runs=[
             next_run,
             *next_fires(
@@ -202,11 +199,13 @@ def list_tasks(db_session: Session, user: User) -> list[ScheduledTaskListItem]:
     """The tasks of `user`, newest first, each with its latest run."""
     tasks = list_scheduled_tasks_for_user(db_session=db_session, user_id=user.id)
     unviewed = unread_run_counts_for_user(db_session=db_session, user_id=user.id)
-    last_runs = latest_runs_for_tasks(db_session, [task.id for task in tasks])
-    problems = task_integration_problems(db_session, user, tasks)
+    task_ids = [task.id for task in tasks]
+    last_runs = latest_runs_for_tasks(db_session, task_ids)
+    problems = task_integration_problems(db_session, user, task_ids)
     return [
         ScheduledTaskListItem(
-            **_base_fields(task, last_runs.get(task.id), problems[task.id]),
+            **_base_fields(task, last_runs.get(task.id)),
+            integration_problems=problems[task.id],
             unviewed_run_count=unviewed.get(task.id, 0),
         )
         for task in tasks
@@ -291,8 +290,6 @@ def update_task(
 def remove_deleted_integration(
     db_session: Session, user: User, task_id: UUID, removed_id: int
 ) -> ScheduledTaskDetail:
-    """Remove the record of an integration that an admin deleted from a task
-    of ``user``."""
     task = get_scheduled_task(db_session=db_session, task_id=task_id, user_id=user.id)
     delete_removed_integration__no_commit(db_session, task.id, removed_id)
     db_session.commit()
