@@ -18,6 +18,7 @@ import {
 } from "@/lib/skills/api";
 import type { PreparedSkillFilesUpload } from "@/lib/skills/bundleUpload";
 import { useSkillLimitCopy } from "@/lib/skills/hooks";
+import { SWR_KEYS } from "@/lib/swr-keys";
 import type {
   SkillBundleFile,
   SkillEditableDetail,
@@ -146,6 +147,13 @@ export default function SkillContentsTab({
     (version) => version.id === (shownVersionId ?? detail?.current_version_id)
   );
   const viewingOlder = shownVersionId !== null;
+  // Only an editor may read the files of a version.
+  const filesVersionId = shownVersionId ?? detail?.current_version_id;
+  const savedFileUrl =
+    detail && filesVersionId
+      ? (path: string) =>
+          SWR_KEYS.pluginVersionFile(detail.id, filesVersionId, path)
+      : undefined;
 
   function versionName(version: SkillVersion): string {
     return version.id === detail?.current_version_id
@@ -420,6 +428,7 @@ export default function SkillContentsTab({
         onRemove={remove}
         onPreparingChange={setPreparing}
         addedFileNote={t("addedFile")}
+        savedFileUrl={savedFileUrl}
       />
     </Section>
   );
