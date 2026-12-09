@@ -31,6 +31,18 @@ class RedisConnectorPrunePayload(BaseModel):
     # The pair's prune_requested_at when this prune was dispatched. Its
     # success clears that request only.
     prune_requested_at: datetime | None = None
+    # Set when an admin confirmed a held prune: the delete count they saw.
+    # The prune skips the delete limits unless it would delete more.
+    confirmed_delete_count: int | None = None
+
+
+class RedisConnectorPruneHold(BaseModel):
+    """A prune held because it would delete a large share of the index."""
+
+    delete_count: int
+    indexed_count: int
+    sample_document_ids: list[str]
+    held_at: datetime
 
 
 class RedisConnectorPrune:
@@ -81,6 +93,12 @@ class RedisConnectorPrune:
     # Checked once per this many documents while the fan-out enqueues them.
     STOP_CHECK_INTERVAL = 100
 
+    # A prune held for admin confirmation. The beat does not dispatch a prune
+    # for the pair while it is set. It survives reset() and restarts; on
+    # expiry the next prune runs, and holds again if it is still too large.
+    HOLD_PREFIX = PREFIX + "_hold"
+    HOLD_TTL = FENCE_TTL
+
     def __init__(self, tenant_id: str, id: int, redis: TenantRedisClient) -> None:
         self.tenant_id: str = tenant_id
         self.id = id
@@ -99,6 +117,7 @@ class RedisConnectorPrune:
         self.generator_failed_key = f"{self.GENERATOR_FAILED_PREFIX}_{id}"
         self.failed_docs_key = f"{self.FAILED_DOCS_PREFIX}_{id}"
         self.stop_key = f"{self.STOP_PREFIX}_{id}"
+        self.hold_key = f"{self.HOLD_PREFIX}_{id}"
 
     def taskset_clear(self) -> None:
         self.redis.delete(self.taskset_key)
@@ -193,6 +212,23 @@ class RedisConnectorPrune:
     @property
     def stop_requested(self) -> bool:
         return bool(self.redis.exists(self.stop_key))
+
+    def set_hold(self, hold: RedisConnectorPruneHold) -> None:
+        self.redis.set(self.hold_key, hold.model_dump_json(), ex=self.HOLD_TTL)
+
+    @property
+    def hold(self) -> RedisConnectorPruneHold | None:
+        raw = self.redis.get(self.hold_key)
+        if raw is None:
+            return None
+        return RedisConnectorPruneHold.model_validate_json(raw.decode("utf-8"))
+
+    @property
+    def held(self) -> bool:
+        return bool(self.redis.exists(self.hold_key))
+
+    def clear_hold(self) -> None:
+        self.redis.delete(self.hold_key)
 
     def increment_failed_docs(self) -> None:
         self.redis.incr(self.failed_docs_key)

@@ -4,6 +4,7 @@ Tracks three pruning pipeline phases for connector_pruning_generator_task:
   1. Document ID enumeration duration (extract_ids_from_runnable_connector)
   2. Diff + dispatch duration (DB lookup, set diff, generate_tasks)
   3. Rate limit errors during enumeration
+  4. Prunes held for admin confirmation
 
 All metrics are labeled by connector_type to identify which connector sources
 are the most expensive to prune. cc_pair_id is intentionally excluded to avoid
@@ -14,6 +15,7 @@ Usage:
         observe_pruning_enumeration_duration,
         observe_pruning_diff_duration,
         inc_pruning_rate_limit_error,
+        inc_pruning_held,
     )
 """
 
@@ -35,6 +37,12 @@ PRUNING_DIFF_DURATION = Histogram(
     "Duration of diff computation and subtask dispatch during pruning",
     ["connector_type"],
     buckets=[0.1, 0.25, 0.5, 1, 2, 5, 15, 30, 60],
+)
+
+PRUNING_HELD = Counter(
+    "onyx_pruning_held_total",
+    "Total prunes held for admin confirmation because they would delete too many documents",
+    ["connector_type"],
 )
 
 PRUNING_RATE_LIMIT_ERRORS = Counter(
@@ -69,3 +77,10 @@ def inc_pruning_rate_limit_error(connector_type: str) -> None:
         PRUNING_RATE_LIMIT_ERRORS.labels(connector_type=connector_type).inc()
     except Exception:
         logger.debug("Failed to record pruning rate limit error", exc_info=True)
+
+
+def inc_pruning_held(connector_type: str) -> None:
+    try:
+        PRUNING_HELD.labels(connector_type=connector_type).inc()
+    except Exception:
+        logger.debug("Failed to record a held prune", exc_info=True)

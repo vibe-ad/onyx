@@ -95,7 +95,9 @@ changed.
 **The checker, generator and monitor pattern.** Pruning is the example.
 
 ```
-check_for_pruning (beat, primary)          takes lock_beat; finds due pairs
+check_for_pruning (beat, primary)          takes lock_beat; finds due pairs;
+                                           skips one in failure backoff or with
+                                           a held prune
   try_creating_prune_generator_task        dispatch lock; skip if prune or delete
                                            fenced, doc perm sync open, or pair
                                            PAUSED/DELETING; insert SyncRecord;
@@ -104,7 +106,10 @@ connector_pruning_generator_task (heavy)   slim listing of live IDs, diff agains
                                            Postgres, send one cleanup task per
                                            missing ID, record progress; a pause
                                            or cancel stops it before and during
-                                           the fan-out
+                                           the fan-out; a delete set over the
+                                           PRUNE_MAX_DELETE_* limits is held for
+                                           admin confirmation (prune/held routes)
+                                           before any delete
 monitor_ccpair_pruning_taskset             called by check_for_pruning per fence
                                            in ACTIVE_FENCES; clears the fence and
                                            SyncRecord when the taskset drains

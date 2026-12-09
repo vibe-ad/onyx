@@ -150,6 +150,7 @@ from onyx.server.documents.models import (
     ConnectorCredentialPairIdentifier,
     ConnectorCredentialPairMetadata,
     DocumentSyncStatus,
+    HeldPruneInfo,
     IndexAttemptErrorsResolveRequest,
     IndexAttemptErrorsResolveResponse,
     IndexAttemptSnapshot,
@@ -1293,6 +1294,136 @@ def cancel_cc_pair_prune(
         extra={"prune": "canceled"},
     )
     return StatusResponse(success=True, message="Prune canceled.", data=cc_pair_id)
+
+
+def _get_operable_cc_pair_or_raise(
+    cc_pair_id: int, db_session: Session, user: User
+) -> ConnectorCredentialPair:
+    cc_pair = get_connector_credential_pair_from_id_for_user(
+        cc_pair_id=cc_pair_id,
+        db_session=db_session,
+        user=user,
+        access_level=CCPairAccessLevel.OPERATE,
+    )
+    if not cc_pair:
+        raise OnyxError(
+            OnyxErrorCode.INSUFFICIENT_PERMISSIONS,
+            "Connection not found for current user's permissions",
+        )
+    return cc_pair
+
+
+@router.get("/admin/cc-pair/{cc_pair_id}/prune/held")
+def get_held_cc_pair_prune(
+    cc_pair_id: int,
+    user: User = Depends(
+        require_permission(Permission.READ_CONNECTORS, allow_scope=True)
+    ),
+    db_session: Session = Depends(get_session),
+) -> HeldPruneInfo | None:
+    """The pair's prune held for confirmation, if any."""
+    _get_readable_cc_pair_or_raise(cc_pair_id, db_session, user)
+    hold = RedisConnector(get_current_tenant_id(), cc_pair_id).prune.hold
+    if hold is None:
+        return None
+    return HeldPruneInfo(**hold.model_dump())
+
+
+@router.post("/admin/cc-pair/{cc_pair_id}/prune/held/confirm")
+def confirm_held_cc_pair_prune(
+    cc_pair_id: int,
+    user: User = Depends(
+        require_permission(Permission.MANAGE_CONNECTORS, allow_scope=True)
+    ),
+    db_session: Session = Depends(get_session),
+) -> StatusResponse[int]:
+    """Runs the held prune once without the delete limits. It lists the
+    source again, and holds again when it would delete more than 10% over the
+    count the admin confirmed."""
+    tenant_id = get_current_tenant_id()
+    cc_pair = _get_operable_cc_pair_or_raise(cc_pair_id, db_session, user)
+    if cc_pair.status == ConnectorCredentialPairStatus.PAUSED:
+        raise OnyxError(
+            OnyxErrorCode.CONFLICT,
+            "The connector is paused. Resume it to prune.",
+        )
+
+    redis_connector = RedisConnector(tenant_id, cc_pair_id)
+    hold = redis_connector.prune.hold
+    if hold is None:
+        raise OnyxError(OnyxErrorCode.INVALID_INPUT, "No prune is held.")
+    if redis_connector.prune.fenced:
+        raise OnyxError(OnyxErrorCode.CONFLICT, "Pruning task already in progress.")
+
+    # Cleared first so the confirmed prune can hold again. Restored when the
+    # prune is not queued, so the beat does not run it with the limits off.
+    redis_connector.prune.clear_hold()
+    payload_id = try_creating_prune_generator_task(
+        client_app,
+        cc_pair,
+        db_session,
+        get_redis_client(),
+        tenant_id,
+        confirmed_delete_count=hold.delete_count,
+    )
+    if not payload_id:
+        redis_connector.prune.set_hold(hold)
+        raise OnyxError(OnyxErrorCode.INTERNAL_ERROR, "Pruning task creation failed.")
+
+    logger.info(
+        "Held prune confirmed: cc_pair=%s id=%s delete_count=%s indexed_count=%s",
+        cc_pair_id,
+        payload_id,
+        hold.delete_count,
+        hold.indexed_count,
+    )
+    emit_audit_event(
+        AuditAction.CC_PAIR_UPDATE,
+        AuditOutcome.SUCCESS,
+        actor=actor_from_user(user),
+        resource_type="cc_pair",
+        resource_id=cc_pair_id,
+        extra={"prune": "hold_confirmed", "delete_count": hold.delete_count},
+    )
+    return StatusResponse(
+        success=True, message="Held prune confirmed.", data=cc_pair_id
+    )
+
+
+@router.post("/admin/cc-pair/{cc_pair_id}/prune/held/dismiss")
+def dismiss_held_cc_pair_prune(
+    cc_pair_id: int,
+    user: User = Depends(
+        require_permission(Permission.MANAGE_CONNECTORS, allow_scope=True)
+    ),
+    db_session: Session = Depends(get_session),
+) -> StatusResponse[int]:
+    """Drops the held prune without running it. The next scheduled prune
+    lists the source again, with the delete limits on."""
+    _get_operable_cc_pair_or_raise(cc_pair_id, db_session, user)
+    redis_connector = RedisConnector(get_current_tenant_id(), cc_pair_id)
+    hold = redis_connector.prune.hold
+    if hold is None:
+        raise OnyxError(OnyxErrorCode.INVALID_INPUT, "No prune is held.")
+    redis_connector.prune.clear_hold()
+
+    logger.info(
+        "Held prune dismissed: cc_pair=%s delete_count=%s indexed_count=%s",
+        cc_pair_id,
+        hold.delete_count,
+        hold.indexed_count,
+    )
+    emit_audit_event(
+        AuditAction.CC_PAIR_UPDATE,
+        AuditOutcome.SUCCESS,
+        actor=actor_from_user(user),
+        resource_type="cc_pair",
+        resource_id=cc_pair_id,
+        extra={"prune": "hold_dismissed", "delete_count": hold.delete_count},
+    )
+    return StatusResponse(
+        success=True, message="Held prune dismissed.", data=cc_pair_id
+    )
 
 
 @router.get("/admin/cc-pair/{cc_pair_id}/get-docs-sync-status")

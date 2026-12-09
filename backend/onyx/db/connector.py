@@ -404,6 +404,14 @@ def mark_ccpair_as_pruned(
         raise ValueError(f"No cc_pair with ID: {cc_pair_id}")
 
     cc_pair.last_pruned = datetime.now(timezone.utc)
+    clear_served_prune_request(db_session, cc_pair_id, served_prune_request_at)
+
+
+def clear_served_prune_request(
+    db_session: Session, cc_pair_id: int, served_prune_request_at: datetime | None
+) -> None:
+    """Clears the pair's prune request only when it is the one a prune was
+    dispatched for, so a newer request stays."""
     if served_prune_request_at is not None:
         db_session.execute(
             update(ConnectorCredentialPair)

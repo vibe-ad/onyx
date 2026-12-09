@@ -720,6 +720,12 @@ Read [Deploying Craft](/deployment/local/craft) before enabling Craft in self-ho
     `ALLOW_SIMULTANEOUS_PRUNING`: Allow simultaneous pruning operations
 
     `MAX_PRUNING_DOCUMENT_RETRIEVAL_PER_MINUTE`: Maximum document retrieval rate during pruning
+
+    `PRUNE_MAX_DELETE_COUNT`: Hold a prune that would delete more documents than this, until an admin confirms it. Unset turns the limit off
+
+    `PRUNE_MAX_DELETE_RATIO`: Hold a prune that would delete more than this share (0 to 1) of a connector's indexed documents, until an admin confirms it. Unset turns the limit off
+
+    `PRUNE_HOLD_MIN_COUNT`: The share limit holds only a prune that would delete at least this many documents
   </Accordion>
 
   <Accordion title="Logging Configuration">

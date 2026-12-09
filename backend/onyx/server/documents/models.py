@@ -993,6 +993,16 @@ def _source_requires_doc_sync(source: DocumentSource) -> bool:
     )(source)
 
 
+class HeldPruneInfo(BaseModel):
+    """A prune held for admin confirmation because it would delete more than
+    the configured delete limits allow."""
+
+    delete_count: int
+    indexed_count: int
+    sample_document_ids: list[str]
+    held_at: datetime
+
+
 class CCPairFullInfo(BaseModel):
     id: int
     name: str

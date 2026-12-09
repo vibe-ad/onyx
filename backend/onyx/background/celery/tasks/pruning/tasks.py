@@ -24,7 +24,13 @@ from onyx.background.celery.celery_utils import (
 )
 from onyx.background.celery.tasks.beat_schedule import CLOUD_BEAT_MULTIPLIER_DEFAULT
 from onyx.background.celery.tasks.docprocessing.utils import IndexingCallbackBase
-from onyx.configs.app_configs import ALLOW_SIMULTANEOUS_PRUNING, JOB_TIMEOUT
+from onyx.configs.app_configs import (
+    ALLOW_SIMULTANEOUS_PRUNING,
+    JOB_TIMEOUT,
+    PRUNE_HOLD_MIN_COUNT,
+    PRUNE_MAX_DELETE_COUNT,
+    PRUNE_MAX_DELETE_RATIO,
+)
 from onyx.configs.constants import (
     CELERY_GENERIC_BEAT_LOCK_TIMEOUT,
     CELERY_PRUNING_LOCK_TIMEOUT,
@@ -41,7 +47,7 @@ from onyx.configs.constants import (
 from onyx.connectors.factory import instantiate_connector
 from onyx.connectors.interfaces import BaseConnector
 from onyx.connectors.models import InputType
-from onyx.db.connector import mark_ccpair_as_pruned
+from onyx.db.connector import clear_served_prune_request, mark_ccpair_as_pruned
 from onyx.db.connector_credential_pair import (
     get_connector_credential_pair_from_id,
     get_connector_credential_pairs,
@@ -80,6 +86,7 @@ from onyx.db.tag import delete_orphan_tags_batched
 from onyx.redis.redis_connector import RedisConnector
 from onyx.redis.redis_connector_prune import (
     RedisConnectorPrune,
+    RedisConnectorPruneHold,
     RedisConnectorPrunePayload,
 )
 from onyx.redis.redis_hierarchy import (
@@ -93,7 +100,10 @@ from onyx.redis.redis_hierarchy import (
 from onyx.redis.redis_pool import get_redis_client, get_redis_replica_client
 from onyx.redis.redis_tenant_work_gating import maybe_mark_tenant_active
 from onyx.redis.tenant_redis_client import TenantRedisClient
-from onyx.server.metrics.pruning_metrics import observe_pruning_diff_duration
+from onyx.server.metrics.pruning_metrics import (
+    inc_pruning_held,
+    observe_pruning_diff_duration,
+)
 from onyx.server.runtime.onyx_runtime import OnyxRuntime
 from onyx.server.utils import make_short_id
 from onyx.utils.logger import (
@@ -321,6 +331,117 @@ def reset_prune_and_cancel_sync_record(
     redis_connector.prune.reset()
 
 
+# A confirmed prune runs while its delete set grows by at most this factor
+# over the count the admin confirmed.
+PRUNE_CONFIRMED_GROWTH_ALLOWANCE = 1.1
+PRUNE_HOLD_SAMPLE_SIZE = 10
+
+
+def prune_delete_limit_exceeded(delete_count: int, indexed_count: int) -> str | None:
+    """The delete limit (PRUNE_MAX_DELETE_COUNT, PRUNE_MAX_DELETE_RATIO) that a
+    prune deleting ``delete_count`` of ``indexed_count`` documents exceeds, or
+    None. Unset limits never hold."""
+    if PRUNE_MAX_DELETE_COUNT is not None and delete_count > PRUNE_MAX_DELETE_COUNT:
+        return f"more than PRUNE_MAX_DELETE_COUNT={PRUNE_MAX_DELETE_COUNT}"
+    if (
+        PRUNE_MAX_DELETE_RATIO is not None
+        and indexed_count > 0
+        and delete_count / indexed_count > PRUNE_MAX_DELETE_RATIO
+        and (PRUNE_HOLD_MIN_COUNT is None or delete_count >= PRUNE_HOLD_MIN_COUNT)
+    ):
+        return f"more than PRUNE_MAX_DELETE_RATIO={PRUNE_MAX_DELETE_RATIO} of the index"
+    return None
+
+
+def _prune_hold_reason(
+    delete_count: int, indexed_count: int, confirmed_delete_count: int | None
+) -> str | None:
+    if (
+        confirmed_delete_count is not None
+        and delete_count <= confirmed_delete_count * PRUNE_CONFIRMED_GROWTH_ALLOWANCE
+    ):
+        return None
+    reason = prune_delete_limit_exceeded(delete_count, indexed_count)
+    if reason is not None and confirmed_delete_count is not None:
+        reason += f", and more than the {confirmed_delete_count} an admin confirmed"
+    return reason
+
+
+def _hold_prune(
+    redis_connector: RedisConnector,
+    db_session: Session,
+    *,
+    reason: str,
+    doc_ids_to_remove: list[str],
+    indexed_count: int,
+    served_prune_request_at: datetime | None,
+    connector_type: str,
+) -> None:
+    """Ends the prune before it deletes anything and holds it for an admin.
+    The hold is set first, so a failure later leaves the beat skipping the
+    pair rather than re-running the prune."""
+    sample = sorted(doc_ids_to_remove)[:PRUNE_HOLD_SAMPLE_SIZE]
+    redis_connector.prune.set_hold(
+        RedisConnectorPruneHold(
+            delete_count=len(doc_ids_to_remove),
+            indexed_count=indexed_count,
+            sample_document_ids=sample,
+            held_at=datetime.now(timezone.utc),
+        )
+    )
+    message = (
+        f"Prune held for confirmation: it would delete {len(doc_ids_to_remove)} "
+        f"of {indexed_count} indexed documents ({reason}). Sample: {', '.join(sample)}"
+    )
+    task_logger.warning(f"{message} cc_pair={redis_connector.cc_pair_id}")
+    # The hold replaces the request, so the request does not crawl again.
+    clear_served_prune_request(
+        db_session, redis_connector.cc_pair_id, served_prune_request_at
+    )
+    record_sync_record_error(
+        db_session,
+        entity_id=redis_connector.cc_pair_id,
+        sync_type=SyncType.PRUNING,
+        error_message=message,
+        finish=True,
+    )
+    redis_connector.prune.reset()
+    inc_pruning_held(connector_type)
+
+
+def _cancel_or_hold_prune(
+    redis_connector: RedisConnector,
+    db_session: Session,
+    *,
+    payload: RedisConnectorPrunePayload | None,
+    doc_ids_to_remove: list[str],
+    indexed_count: int,
+    connector_type: str,
+) -> bool:
+    """The last checks before a prune deletes anything. Returns True when the
+    prune ended here: canceled (see ``_cancel_prune_if_stopping``) or held
+    because it would delete too much."""
+    if payload is None:
+        raise RuntimeError("The started prune has no payload")
+    if _cancel_prune_if_stopping(redis_connector, db_session, payload.id):
+        return True
+    reason = _prune_hold_reason(
+        len(doc_ids_to_remove), indexed_count, payload.confirmed_delete_count
+    )
+    if reason is None:
+        return False
+    _hold_prune(
+        redis_connector,
+        db_session,
+        reason=reason,
+        doc_ids_to_remove=doc_ids_to_remove,
+        indexed_count=indexed_count,
+        served_prune_request_at=payload.prune_requested_at,
+        connector_type=connector_type,
+    )
+    return True
+
+
 def _cancel_prune_if_stopping(
     redis_connector: RedisConnector, db_session: Session, payload_id: str | None
 ) -> bool:
@@ -433,10 +554,16 @@ def check_for_pruning(self: Task, *, tenant_id: str) -> bool | None:
 
                     # Skip auto-scheduling during a prune failure backoff; a manual
                     # prune (API) bypasses this path and can still force a run.
-                    if RedisConnector(tenant_id, cc_pair_id).prune.in_failure_backoff:
+                    redis_prune = RedisConnector(tenant_id, cc_pair_id).prune
+                    if redis_prune.in_failure_backoff:
                         logger.info(
                             "CC pair in pruning failure backoff: %s", cc_pair_id
                         )
+                        continue
+
+                    # A held prune waits for an admin to confirm or dismiss it.
+                    if redis_prune.held:
+                        logger.info("CC pair has a held prune: %s", cc_pair_id)
                         continue
 
                     payload_id = try_creating_prune_generator_task(
@@ -514,12 +641,15 @@ def try_creating_prune_generator_task(
     db_session: Session,
     r: TenantRedisClient,
     tenant_id: str,
+    *,
+    confirmed_delete_count: int | None = None,
 ) -> str | None:
     """Checks for any conditions that should block the pruning generator task from being
     created, then creates the task.
 
     Does not check for scheduling related conditions as this function
     is used to trigger prunes immediately, e.g. via the web ui.
+    ``confirmed_delete_count`` runs a held prune an admin confirmed.
     """
 
     logger.info("try_creating_prune_generator_task: cc_pair=%s", cc_pair.id)
@@ -612,6 +742,7 @@ def try_creating_prune_generator_task(
             # read after the refresh above, so a prune serves only requests
             # committed before it was dispatched
             prune_requested_at=cc_pair.prune_requested_at,
+            confirmed_delete_count=confirmed_delete_count,
         )
         redis_connector.prune.set_fence(payload)
 
@@ -756,6 +887,7 @@ def connector_pruning_generator_task(
         indexing_start: float | None = None
         runnable_connector: BaseConnector | None = None
         all_indexed_document_ids: set[str] = set()
+        started_payload: RedisConnectorPrunePayload | None = None
 
         with get_session_with_current_tenant() as db_session:
             # Held until the start is marked. A pause drops a queued prune under
@@ -779,14 +911,10 @@ def connector_pruning_generator_task(
                 reset_prune_and_cancel_sync_record(redis_connector, db_session)
                 return
 
-            new_payload = RedisConnectorPrunePayload(
-                id=payload.id,
-                submitted=payload.submitted,
-                started=datetime.now(timezone.utc),
-                celery_task_id=payload.celery_task_id,
-                prune_requested_at=payload.prune_requested_at,
+            started_payload = payload.model_copy(
+                update={"started": datetime.now(timezone.utc)}
             )
-            redis_connector.prune.set_fence(new_payload)
+            redis_connector.prune.set_fence(started_payload)
             db_session.commit()
 
             connector_source = cc_pair.connector.source
@@ -896,9 +1024,6 @@ def connector_pruning_generator_task(
             )
             db_session.commit()
 
-            if _cancel_prune_if_stopping(redis_connector, db_session, payload_id):
-                return None
-
             diff_start = time.monotonic()
             try:
                 # generate list of docs to remove (no longer in the source)
@@ -912,6 +1037,16 @@ def connector_pruning_generator_task(
                     f"connector_source={connector_source} "
                     f"docs_to_remove={len(doc_ids_to_remove)}"
                 )
+
+                if _cancel_or_hold_prune(
+                    redis_connector,
+                    db_session,
+                    payload=started_payload,
+                    doc_ids_to_remove=doc_ids_to_remove,
+                    indexed_count=len(all_indexed_document_ids),
+                    connector_type=connector_type,
+                ):
+                    return None
 
                 task_logger.info(
                     f"RedisConnector.prune.generate_tasks starting. cc_pair={cc_pair_id}"

@@ -29,6 +29,33 @@ def _non_negative_int_env(name: str, default: int) -> int:
     return value
 
 
+def _optional_positive_float_env(name: str) -> float | None:
+    """Parse an optional positive number env var. Unset, invalid or non-positive
+    values return None (logged when set), which turns the setting off."""
+    raw = os.environ.get(name)
+    if not raw:
+        return None
+    try:
+        value = float(raw)
+    except ValueError:
+        logger.warning("%s=%r is not a number; ignoring it", name, raw)
+        return None
+    if not value > 0:
+        logger.warning("%s=%r is not positive; ignoring it", name, raw)
+        return None
+    return value
+
+
+def _optional_positive_int_env(name: str) -> int | None:
+    value = _optional_positive_float_env(name)
+    if value is None:
+        return None
+    if not value.is_integer():
+        logger.warning("%s=%r is not a whole number; ignoring it", name, value)
+        return None
+    return int(value)
+
+
 #####
 # App Configs
 #####
@@ -1031,6 +1058,16 @@ CELERY_RESULT_EXPIRES = int(os.environ.get("CELERY_RESULT_EXPIRES", 86400))  # s
 PRUNE_FAILURE_BACKOFF_SECONDS = int(
     os.environ.get("PRUNE_FAILURE_BACKOFF_SECONDS") or 30 * 60
 )
+
+# A prune that would delete more documents than this waits for an admin to
+# confirm it. Unset turns the count limit off.
+PRUNE_MAX_DELETE_COUNT = _optional_positive_int_env("PRUNE_MAX_DELETE_COUNT")
+# A prune that would delete more than this share (0-1) of the pair's indexed
+# documents waits for confirmation. Unset turns the share limit off.
+PRUNE_MAX_DELETE_RATIO = _optional_positive_float_env("PRUNE_MAX_DELETE_RATIO")
+# The share limit holds only a prune that deletes at least this many documents,
+# so a small connector can lose most of a few documents.
+PRUNE_HOLD_MIN_COUNT = _optional_positive_int_env("PRUNE_HOLD_MIN_COUNT")
 
 # https://docs.celeryq.dev/en/stable/userguide/configuration.html#broker-pool-limit
 # Setting to None may help when there is a proxy in the way closing idle connections
