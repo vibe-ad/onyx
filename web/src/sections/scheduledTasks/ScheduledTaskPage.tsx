@@ -2,10 +2,16 @@
 
 import useSWR from "swr";
 import { useTranslations } from "next-intl";
-import { Button, Dropdown, InputSwitch, Text } from "@opal/components";
-import { Section } from "@opal/layouts";
+import { Button, Dropdown } from "@opal/components";
 import { useScreenSize } from "@opal/hooks";
-import { SvgEdit, SvgMoreHorizontal, SvgTrash, SvgZap } from "@opal/icons";
+import {
+  SvgEdit,
+  SvgMoreHorizontal,
+  SvgPauseCircle,
+  SvgPlayCircle,
+  SvgTrash,
+  SvgZap,
+} from "@opal/icons";
 import { useNavigation, useSearchParams } from "@opal/navigation";
 import TaskActionPoliciesSummary from "@/sections/scheduledTasks/TaskActionPoliciesSummary";
 import TaskIntegrationAlert from "@/sections/scheduledTasks/TaskIntegrationAlert";
@@ -27,7 +33,6 @@ import CustomizePanel, {
   type DetailTab,
 } from "@/sections/customize/CustomizePanel";
 import ScheduledRunHistory from "@/sections/scheduledTasks/ScheduledRunHistory";
-import { TaskStatusBadge } from "@/sections/scheduledTasks/StatusBadges";
 import { useScheduledTaskActions } from "@/sections/scheduledTasks/ScheduledTaskMenu";
 import { useTasksCrumb } from "@/sections/scheduledTasks/useTasksCrumb";
 
@@ -42,6 +47,7 @@ interface ScheduledTaskPageProps {
 export default function ScheduledTaskPage({ taskId }: ScheduledTaskPageProps) {
   const t = useTranslations("scheduledTasks.detail");
   const tActions = useTranslations("scheduledTasks.actions");
+  const tStatus = useTranslations("scheduledTasks");
   const navigation = useNavigation();
   const { isMobile } = useScreenSize();
   const searchParams = useSearchParams();
@@ -116,6 +122,14 @@ export default function ScheduledTaskPage({ taskId }: ScheduledTaskPageProps) {
     <CustomizePanel
       trail={[tasksCrumb]}
       title={task?.name ?? t("title")}
+      badge={
+        task && task.status !== "ACTIVE"
+          ? {
+              title: tStatus("taskStatus", { status: task.status }),
+              color: task.status === "COMPLETED" ? "success" : "default",
+            }
+          : undefined
+      }
       description={schedule}
       status={task && <TaskIntegrationAlert task={task} />}
       loading={isLoading}
@@ -166,6 +180,23 @@ export default function ScheduledTaskPage({ taskId }: ScheduledTaskPageProps) {
                 <Dropdown.Data
                   label={t("menu")}
                   items={[
+                    ...(task.status === "COMPLETED"
+                      ? []
+                      : [
+                          {
+                            kind: "action" as const,
+                            id: "status",
+                            icon:
+                              task.status === "ACTIVE"
+                                ? SvgPauseCircle
+                                : SvgPlayCircle,
+                            title: tActions(
+                              task.status === "ACTIVE" ? "pause" : "resume"
+                            ),
+                            disabled: actions.busy,
+                            onSelect: actions.toggleStatus,
+                          },
+                        ]),
                     {
                       kind: "action",
                       id: "delete",
@@ -178,30 +209,6 @@ export default function ScheduledTaskPage({ taskId }: ScheduledTaskPageProps) {
                   ]}
                 />
               </Dropdown>,
-              task.status === "COMPLETED" ? (
-                <TaskStatusBadge key="status" status={task.status} />
-              ) : (
-                <Section
-                  key="switch"
-                  flexDirection="row"
-                  width="auto"
-                  height="auto"
-                  gap={1}
-                  padding={1}
-                >
-                  {!isMobile && (
-                    <Text font="main-ui-body" color="text-03">
-                      {t("switch.title")}
-                    </Text>
-                  )}
-                  <InputSwitch
-                    aria-label={t("switch.label", { name: task.name })}
-                    checked={task.status === "ACTIVE"}
-                    disabled={actions.busy}
-                    onCheckedChange={actions.toggleStatus}
-                  />
-                </Section>
-              ),
             ]
           : undefined
       }

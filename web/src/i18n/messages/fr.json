@@ -17168,10 +17168,6 @@
         "lastRun": "Dernière exécution",
         "never": "Jamais"
       },
-      "switch": {
-        "title": "Exécuter selon la planification",
-        "label": "Exécuter {name} selon la planification"
-      },
       "menu": "Plus d’actions",
       "notFound": "Cette tâche planifiée a été supprimée ou appartient à un autre utilisateur."
     },

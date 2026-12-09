@@ -17168,10 +17168,6 @@
         "lastRun": "Letzte Ausführung",
         "never": "Nie"
       },
-      "switch": {
-        "title": "Nach Zeitplan ausführen",
-        "label": "{name} nach Zeitplan ausführen"
-      },
       "menu": "Weitere Aktionen",
       "notFound": "Diese geplante Aufgabe wurde gelöscht oder gehört einem anderen Benutzer."
     },

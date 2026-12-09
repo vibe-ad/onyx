@@ -1,4 +1,4 @@
-import { render, screen } from "@tests/setup/test-utils";
+import { render, screen, setupUser } from "@tests/setup/test-utils";
 import ScheduledTaskPage from "@/sections/scheduledTasks/ScheduledTaskPage";
 import type { ScheduledTaskDetail } from "@/lib/scheduledTasks/types";
 
@@ -50,13 +50,24 @@ function task(status: ScheduledTaskDetail["status"]): ScheduledTaskDetail {
   };
 }
 
-it("offers Run on schedule for an active task", () => {
+it("offers Pause in the menu of an active task, with no status badge", async () => {
+  const user = setupUser();
   mockTask = task("ACTIVE");
   render(<ScheduledTaskPage taskId="task" />);
 
-  expect(
-    screen.getByRole("switch", { name: "Run Digest on schedule" })
-  ).toBeInTheDocument();
+  expect(screen.queryByText("Paused")).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "More actions" }));
+  expect(await screen.findByRole("menuitem", { name: "Pause" })).toBeVisible();
+});
+
+it("shows Paused and offers Resume for a paused task", async () => {
+  const user = setupUser();
+  mockTask = task("PAUSED");
+  render(<ScheduledTaskPage taskId="task" />);
+
+  expect(screen.getByText("Paused")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "More actions" }));
+  expect(await screen.findByRole("menuitem", { name: "Resume" })).toBeVisible();
 });
 
 it("shows the next run in the time zone of the task and names the zone", () => {
@@ -73,12 +84,15 @@ it("shows the next run in the time zone of the task and names the zone", () => {
   ).toBeInTheDocument();
 });
 
-it("shows Completed in place of Run on schedule for a completed task", () => {
+it("shows Completed and offers no Pause or Resume for a completed task", async () => {
+  const user = setupUser();
   mockTask = task("COMPLETED");
   render(<ScheduledTaskPage taskId="task" />);
 
-  expect(
-    screen.queryByRole("switch", { name: "Run Digest on schedule" })
-  ).not.toBeInTheDocument();
   expect(screen.getByText("Completed")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "More actions" }));
+  await screen.findByRole("menuitem", { name: "Delete" });
+  expect(
+    screen.queryByRole("menuitem", { name: /Pause|Resume/ })
+  ).not.toBeInTheDocument();
 });

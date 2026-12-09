@@ -17168,10 +17168,6 @@
         "lastRun": "Última execução",
         "never": "Nunca"
       },
-      "switch": {
-        "title": "Executar conforme o agendamento",
-        "label": "Executar {name} conforme o agendamento"
-      },
       "menu": "Mais ações",
       "notFound": "Esta tarefa agendada foi excluída ou pertence a outro usuário."
     },

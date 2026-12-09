@@ -17168,10 +17168,6 @@
         "lastRun": "Última ejecución",
         "never": "Nunca"
       },
-      "switch": {
-        "title": "Ejecutar según la programación",
-        "label": "Ejecutar {name} según la programación"
-      },
       "menu": "Más acciones",
       "notFound": "Esta tarea programada se eliminó o pertenece a otro usuario."
     },

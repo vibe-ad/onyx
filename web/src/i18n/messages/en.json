@@ -17168,10 +17168,6 @@
         "lastRun": "Last Run",
         "never": "Never"
       },
-      "switch": {
-        "title": "Run on schedule",
-        "label": "Run {name} on schedule"
-      },
       "menu": "More actions",
       "notFound": "This scheduled task was deleted, or it belongs to another user."
     },
