@@ -38,6 +38,9 @@ Interactive.Stateless              <- always variant="default" / prominence="ter
   on hover/active (that's normally shown by `Interactive.Container`). `TextButton`
   force-clears it in `styles.css` (`background-color: transparent !important`) since it
   never renders a `Container` — only the foreground color transition survives.
+- **Keyboard focus underlines the label.** Other Opal buttons show focus with their hover
+  fill. `TextButton` has no fill, so `:focus-visible` adds an underline, and a focused
+  item stays distinct from a hovered one.
 
 ## Props
 

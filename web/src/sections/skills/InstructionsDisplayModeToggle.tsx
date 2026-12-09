@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Button, Card } from "@opal/components";
+import { Card, SelectButton } from "@opal/components";
 import { Section } from "@opal/layouts";
 import { SvgCode, SvgEye } from "@opal/icons";
 import type { IconFunctionComponent } from "@opal/types";
@@ -30,7 +30,7 @@ interface InstructionsDisplayModeToggleProps {
   onChange: (value: InstructionsDisplayMode) => void;
 }
 
-/** Rendered or raw markdown, as the pressed one of two icon buttons. */
+/** Rendered or raw markdown, as the selected one of two icon buttons. */
 export default function InstructionsDisplayModeToggle({
   value,
   onChange,
@@ -50,14 +50,13 @@ export default function InstructionsDisplayModeToggle({
             const isSelected = option.value === value;
             const label = t(option.labelKey);
             return (
-              <Button
+              <SelectButton
                 key={option.value}
                 size="sm"
-                prominence="tertiary"
                 icon={option.icon}
+                state={isSelected ? "selected" : "empty"}
                 aria-label={label}
                 aria-pressed={isSelected}
-                interaction={isSelected ? "hover" : undefined}
                 tooltip={label}
                 onClick={() => onChange(option.value)}
               />

@@ -10,6 +10,7 @@ import {
   CompactMarkdown,
   CopyButton,
   MessageCard,
+  SelectButton,
   Text,
   Modal,
 } from "@opal/components";
@@ -105,12 +106,11 @@ export function SkillInstructionsPanel({
                 gap={0.25}
               >
                 <CopyButton size="sm" getCopyText={() => fullText} />
-                <Button
+                <SelectButton
                   size="sm"
-                  prominence="tertiary"
                   icon={SvgCode}
+                  state={source ? "selected" : "empty"}
                   aria-pressed={source}
-                  interaction={source ? "hover" : undefined}
                   tooltip={source ? t("rendered") : t("source")}
                   aria-label={source ? t("rendered") : t("source")}
                   onClick={() => setSource(!source)}

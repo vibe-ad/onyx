@@ -6,3 +6,9 @@
 .opal-text-label {
   @apply bg-transparent!;
 }
+
+/* Without the fill, keyboard focus needs its own mark: hover only changes
+   the color. */
+.opal-text-label:focus-visible:not([data-opal-nav-mode="pointer"] *) {
+  @apply underline underline-offset-2;
+}
