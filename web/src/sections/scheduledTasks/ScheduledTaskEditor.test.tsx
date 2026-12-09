@@ -35,8 +35,12 @@ function savedTask(fields: Partial<ScheduledTaskDetail>): ScheduledTaskDetail {
   };
 }
 
+let mockUserResolution = "resolved";
 jest.mock("@/providers/UserProvider", () => ({
-  useUser: () => ({ user: { id: "user-1", tenant_id: null } }),
+  useUser: () =>
+    mockUserResolution === "loading"
+      ? { user: null, userResolution: "loading" }
+      : { user: { id: "user-1", tenant_id: null }, userResolution: "resolved" },
 }));
 
 // The task that the editor loads; undefined for a new task.
@@ -368,6 +372,17 @@ it("restores the form that a sign-in redirect saved, once", () => {
     JSON.stringify(DRAFT.payload)
   );
   expect(sessionStorage.getItem(DRAFT_KEY)).toBeNull();
+});
+
+it("restores the sign-in draft once the user loads after the return", () => {
+  sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...DRAFT, name: "Kept" }));
+  mockUserResolution = "loading";
+  const { rerender } = render(<ScheduledTaskEditor />);
+  expect(screen.queryByTestId("scheduled-task-name")).not.toBeInTheDocument();
+
+  mockUserResolution = "resolved";
+  rerender(<ScheduledTaskEditor />);
+  expect(screen.getByTestId("scheduled-task-name")).toHaveValue("Kept");
 });
 
 it("saves the form before a sign-in leaves the page, without a leave warning", async () => {

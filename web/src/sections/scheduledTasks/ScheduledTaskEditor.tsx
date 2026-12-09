@@ -103,13 +103,19 @@ export default function ScheduledTaskEditor({
     errorHandlingFetcher,
     { revalidateOnFocus: false }
   );
-  if (taskId && !data)
+  // The form reads its sign-in draft once, under the user's key, so it waits
+  // for the user that a full-page sign-in return loads again.
+  const userLoading = useUser().userResolution === "loading";
+  if ((taskId && !data) || userLoading)
     return (
       <SettingsLayouts.Root
-        loading={isLoading}
+        loading={isLoading || userLoading}
         error={error ? t("loadFailed") : false}
       >
-        <SettingsLayouts.Header trail={[tasksCrumb]} title={t("editTitle")} />
+        <SettingsLayouts.Header
+          trail={[tasksCrumb]}
+          title={taskId ? t("editTitle") : t("newTitle")}
+        />
         <SettingsLayouts.Body />
       </SettingsLayouts.Root>
     );
