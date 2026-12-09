@@ -10,6 +10,7 @@ from typing import Any, TypeVar
 from urllib.parse import unquote
 
 from pydantic import BaseModel
+from requests.exceptions import RetryError
 from typing_extensions import override
 
 from onyx.access.models import ExternalAccess
@@ -127,6 +128,8 @@ FILE_BATCH_SIZE = 100
 
 _GITHUB_EMPTY_REPOSITORY_TREE_STATUS = 409
 _GITHUB_EMPTY_REPOSITORY_TREE_MESSAGE = "Git Repository is empty."
+# urllib3's reason once BoundedGithubRetry gives up on 5xx answers.
+_SERVER_ERROR_RETRIES_EXHAUSTED = re.compile(r"too many 5\d\d error responses")
 
 
 def is_indexable_path(path: str, size: int | None) -> bool:
@@ -236,6 +239,22 @@ def _fails_the_whole_run(error: Exception) -> bool:
         return True
     return isinstance(error, GitHubApiError) and (
         error.status_code == 401 or error.sso_required
+    )
+
+
+def _keeps_listing_data(error: Exception) -> bool:
+    """Errors on reading one pull request or issue that keep the listing's
+    fields for it: GitHub refuses to compute it (422, e.g. "too many files
+    changed" on a large diff), or a server error outlasted the retries."""
+    if isinstance(error, GitHubRateLimitError):
+        return False
+    if isinstance(error, GitHubApiError):
+        status_code = error.status_code or 0
+        return status_code == 422 or 500 <= status_code < 600
+    # requests raises RetryError, not a GitHub error, when the retries end.
+    return (
+        isinstance(error, RetryError)
+        and _SERVER_ERROR_RETRIES_EXHAUSTED.search(str(error)) is not None
     )
 
 
@@ -351,12 +370,10 @@ def _get_batch_rate_limited(
     prev_num_objs: int,
     cursor_url_callback: Callable[[str | None, int], None],
     source_operations: GitHubSourceOperations,
-    detail: Callable[[_ItemT], _ItemT] | None = None,
     attempt_num: int = 0,
 ) -> Generator[_ItemT, None, None]:
-    """Yields one page of pull requests or issues. ``detail`` reads each item
-    of an offset page on its own, inside the rate-limit retry, for the fields
-    a listing leaves out."""
+    """Yields one page of pull requests or issues, with the listing's fields
+    only. The caller reads each item it indexes for the rest."""
     if attempt_num > _MAX_NUM_RATE_LIMIT_RETRIES:
         raise RuntimeError(
             "Re-tried fetching batch too many times. Something is going wrong with fetching objects from Github"
@@ -369,10 +386,7 @@ def _get_batch_rate_limited(
                 iter_by_cursor, cursor_url, prev_num_objs, cursor_url_callback
             )
             return
-        objs = fetch_page(page_num)
-        if detail is not None:
-            objs = [detail(obj) for obj in objs]
-        yield from objs
+        yield from fetch_page(page_num)
     except GitHubRateLimitError:
         sleep_after_rate_limit_exception(source_operations)
         yield from _get_batch_rate_limited(
@@ -383,7 +397,6 @@ def _get_batch_rate_limited(
             prev_num_objs,
             cursor_url_callback,
             source_operations,
-            detail,
             attempt_num + 1,
         )
     except GitHubApiError as e:
@@ -473,7 +486,12 @@ def _convert_pr_to_document(
             for k, v in {
                 "object_type": "PullRequest",
                 "id": pull_request.number,
-                "merged": pull_request.merged,
+                # A listing has no "merged"; merged_at tells it.
+                "merged": (
+                    pull_request.merged
+                    if pull_request.merged is not None
+                    else pull_request.merged_at is not None
+                ),
                 "state": pull_request.state,
                 "user": (
                     _get_userinfo(pull_request.user_login, lookup_user)
@@ -485,8 +503,8 @@ def _convert_pr_to_document(
                     for assignee in pull_request.assignee_logins
                 ],
                 "repo": pull_request.base_repo_full_name,
-                "num_commits": str(pull_request.commits),
-                "num_files_changed": str(pull_request.changed_files),
+                "num_commits": pull_request.commits,
+                "num_files_changed": pull_request.changed_files,
                 "labels": pull_request.label_names,
                 "created_at": _utc(pull_request.created_at),
                 "updated_at": _utc(pull_request.updated_at),
@@ -878,17 +896,41 @@ class GithubConnector(
     ) -> GitHubPullRequest:
         if pull_request.detailed or pull_request.base_repo_full_name is None:
             return pull_request
-        return self.source_operations.get_pull_request(
-            repo_full_name=pull_request.base_repo_full_name,
-            number=pull_request.number,
-        )
+        try:
+            return self.source_operations.get_pull_request(
+                repo_full_name=pull_request.base_repo_full_name,
+                number=pull_request.number,
+            )
+        except Exception as e:
+            if not _keeps_listing_data(e):
+                raise
+            logger.warning(
+                "Could not read pull request %s#%s on its own, indexing it "
+                "from the listing: %s",
+                pull_request.base_repo_full_name,
+                pull_request.number,
+                e,
+            )
+            return pull_request
 
     def _detailed_issue(self, issue: GitHubIssue) -> GitHubIssue:
         if issue.detailed:
             return issue
-        return self.source_operations.get_issue(
-            repo_full_name=issue.repo_full_name, number=issue.number
-        )
+        try:
+            return self.source_operations.get_issue(
+                repo_full_name=issue.repo_full_name, number=issue.number
+            )
+        except Exception as e:
+            if not _keeps_listing_data(e):
+                raise
+            logger.warning(
+                "Could not read issue %s#%s on its own, indexing it from the "
+                "listing: %s",
+                issue.repo_full_name,
+                issue.number,
+                e,
+            )
+            return issue
 
     def _resolve_branch(self, repo: GitHubRepository) -> str:
         return self.branch or repo.default_branch or ""
@@ -1170,8 +1212,6 @@ class GithubConnector(
                 checkpoint.num_retrieved,
                 cursor_url_callback,
                 source_operations,
-                # Slim documents need no detail.
-                detail=None if is_slim else self._detailed_pull_request,
             )
             checkpoint.curr_page += 1  # NOTE: not used for cursor-based fallback
             done_with_prs = False
@@ -1207,12 +1247,17 @@ class GithubConnector(
                     ):
                         continue
                     try:
+                        detailed_pr = self._call_rate_limited(
+                            partial(self._detailed_pull_request, pr)
+                        )
                         yield _convert_pr_to_document(
-                            self._detailed_pull_request(pr),
+                            detailed_pr,
                             repo_external_access,
                             self._lookup_user,
                         )
                     except Exception as e:
+                        if _fails_the_whole_run(e):
+                            raise
                         error_msg = f"Error converting PR to document: {e}"
                         logger.exception(error_msg)
                         yield ConnectorFailure(
@@ -1264,17 +1309,6 @@ class GithubConnector(
                     checkpoint.num_retrieved,
                     cursor_url_callback,
                     source_operations,
-                    # Slim documents need no detail, and pull requests are
-                    # handled separately.
-                    detail=(
-                        None
-                        if is_slim
-                        else lambda issue: (
-                            issue
-                            if issue.is_pull_request
-                            else self._detailed_issue(issue)
-                        )
-                    ),
                 )
             )
             logger.info("Fetched %s issues for repo: %s", len(issue_batch), repo.name)
@@ -1312,12 +1346,17 @@ class GithubConnector(
                     ):
                         continue
                     try:
+                        detailed_issue = self._call_rate_limited(
+                            partial(self._detailed_issue, issue)
+                        )
                         yield _convert_issue_to_document(
-                            self._detailed_issue(issue),
+                            detailed_issue,
                             repo_external_access,
                             self._lookup_user,
                         )
                     except Exception as e:
+                        if _fails_the_whole_run(e):
+                            raise
                         error_msg = f"Error converting issue to document: {e}"
                         logger.exception(error_msg)
                         yield ConnectorFailure(

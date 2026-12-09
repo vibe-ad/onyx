@@ -104,8 +104,8 @@ def test_detail_failure_of_a_cursor_item_is_a_document_failure(
     create_repo: Callable[..., GitHubRepository],
     create_pr: Callable[..., GitHubPullRequest],
 ) -> None:
-    """A pull request read by cursor gets its details during conversion, so a
-    failed read fails only that document."""
+    """A pull request gets its details during conversion, so a failed read
+    fails only that document."""
     github_connector = build_github_connector(include_issues=False)
     mock_source_operations.get_repository.return_value = create_repo()
     pr = create_pr(number=5)
@@ -116,7 +116,7 @@ def test_detail_failure_of_a_cursor_item_is_a_document_failure(
         iter([GitHubCursorItem(item=pr, next_url="https://api.github.com/next")])
     ]
     mock_source_operations.get_pull_request.side_effect = GitHubApiError(
-        "502", status_code=502
+        "403", status_code=403, github_message="Resource not accessible"
     )
 
     outputs = load_everything_from_checkpoint_connector(
