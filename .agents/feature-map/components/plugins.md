@@ -64,8 +64,9 @@ Group or user restriction needs EE.
   `sections/plugins/ShareIntegrationModal.tsx` with `organization`: the people
   shares of a private integration, and for a global action manager the
   install setting and Group Access (`SkillGroupAccess`, through
-  `PUT /admin/integrations/{id}/group-settings`). Save stores them in that
-  order; Overview shows them as facts. The member list shows an integration with a group setting as No
+  `PUT /admin/integrations/{id}/group-settings`). Save stores the shares, then the
+  install setting and the group settings in one `group-settings` request (its `installation_policy`), so the
+  server checks both against the stored settings; Overview shows them as facts. The member list shows an integration with a group setting as No
   access to a user outside those groups, below the usable ones; a private
   integration stays hidden. The detail page
   `/admin/integrations/[id]` has Overview (name, description, owner, install

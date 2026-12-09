@@ -189,7 +189,12 @@ def set_integration_group_settings(
         setting.group_id: setting.installation_policy
         for setting in request.group_settings
     }
-    check_group_setting_changes(integration, changes, db_session)
+    company = request.installation_policy
+    if company is not None:
+        check_company_setting_change(integration, company, db_session)
+    check_group_setting_changes(integration, changes, db_session, company)
+    if company is not None:
+        set_company_policy__no_commit(integration, company, db_session)
     set_group_settings__no_commit(user, integration, changes, db_session)
     db_session.commit()
     return admin_detail(user, integration, db_session)

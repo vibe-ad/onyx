@@ -947,3 +947,41 @@ def test_a_private_one_that_needs_setup_takes_no_group_setting(
     assert status == 400
     # A removal of a setting that the group does not have raises nothing.
     _set_group_setting(admin, integration_id, group.id, None, db_session)
+
+
+def test_lower_company_and_group_settings_save_in_one_request(
+    db_session: Session, admin: User, group: UserGroup, created: list[int]
+) -> None:
+    """Installed by default for the group is lower than the stored Required,
+    and higher than the new Available of the company."""
+    integration_id = _create(
+        admin, db_session, created, for_organization=True, sign_in=True
+    )
+    admin_api.save_organization_connection(
+        integration_id,
+        ConnectionFieldsRequest(fields={"api_key": "k"}),
+        admin,
+        db_session,
+    )
+    _set_policy(admin, integration_id, PluginInstallationPolicy.REQUIRED, db_session)
+    admin_api.delete_organization_connection(integration_id, admin, db_session)
+
+    detail = admin_api.set_integration_group_settings(
+        integration_id,
+        IntegrationGroupSettingsUpdate(
+            installation_policy=PluginInstallationPolicy.AVAILABLE,
+            group_settings=[
+                IntegrationGroupSettingChange(
+                    group_id=group.id,
+                    installation_policy=PluginInstallationPolicy.DEFAULT,
+                )
+            ],
+        ),
+        admin,
+        db_session,
+    )
+
+    assert detail.installation_policy is PluginInstallationPolicy.AVAILABLE
+    assert [setting.installation_policy for setting in detail.group_settings] == [
+        PluginInstallationPolicy.DEFAULT
+    ]

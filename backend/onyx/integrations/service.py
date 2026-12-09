@@ -1685,16 +1685,19 @@ def check_group_setting_changes(
     integration: Integration,
     changes: Mapping[int, PluginInstallationPolicy | None],
     db_session: Session,
+    company_after: PluginInstallationPolicy | None = None,
 ) -> None:
     """As ``check_company_setting_change``, for each group. A group with no
-    own setting uses the company setting."""
+    own setting uses the company setting. ``company_after``: the company
+    setting that the same request saves."""
     company = integration.installation_policy
     current = {
         setting.group_id: setting.installation_policy
         for setting in load_integration_group_settings(integration.id, db_session)
     }
     if any(
-        policy_rank(policy or company) > policy_rank(current.get(group_id) or company)
+        policy_rank(policy or company_after or company)
+        > policy_rank(current.get(group_id) or company)
         for group_id, policy in changes.items()
     ):
         refuse_wider_access_while_needs_setup(integration, db_session)

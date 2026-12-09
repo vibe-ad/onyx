@@ -164,11 +164,13 @@ export default function ShareIntegrationModal({
       }
       if (managesOrganization) {
         // Shares go first: only a private integration takes them.
-        if (policy !== storedPolicy && policy !== null)
-          await setIntegrationInstallationPolicy(integration.id, policy);
+        const newPolicy =
+          policy !== storedPolicy && policy !== null ? policy : undefined;
         const changes = groupSettingChanges(storedGroups, groupRows);
         if (changes.length > 0)
-          await setIntegrationGroupSettings(integration.id, changes);
+          await setIntegrationGroupSettings(integration.id, changes, newPolicy);
+        else if (newPolicy)
+          await setIntegrationInstallationPolicy(integration.id, newPolicy);
       }
       toast.success(t("saved", { name: integration.name }));
       onSaved();

@@ -124,7 +124,7 @@ test("shows the overview with no on/off switch", async () => {
   expect(screen.queryByRole("switch", { name: "Enabled" })).toBeNull();
 });
 
-test("Share holds the install setting and the group settings, and Save stores both", async () => {
+test("Share holds the install setting and the group settings, and Save stores both in one request", async () => {
   mockGlobalHolder = true;
   const fetchMock = mockFetch({
     [URL_DETAIL]: makeDetail({
@@ -174,11 +174,18 @@ test("Share holds the install setting and the group settings, and Save stores bo
   await waitFor(() =>
     expect(
       requestBody(fetchMock, "PUT", `${URL_DETAIL}/group-settings`)
-    ).toEqual({ group_settings: [{ group_id: 3, installation_policy: null }] })
+    ).toEqual({
+      group_settings: [{ group_id: 3, installation_policy: null }],
+      installation_policy: "REQUIRED",
+    })
   );
+  // Two requests would check the group change against the new company
+  // setting, not the stored one.
   expect(
-    requestBody(fetchMock, "PUT", `${URL_DETAIL}/installation-policy`)
-  ).toEqual({ installation_policy: "REQUIRED" });
+    fetchMock.mock.calls.some(([input]) =>
+      String(input).endsWith("/installation-policy")
+    )
+  ).toBe(false);
 });
 
 test("an integration that is off shows Off and Turn on", async () => {
