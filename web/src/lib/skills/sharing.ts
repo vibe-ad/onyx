@@ -84,6 +84,34 @@ export function hiddenFromOrganization(
   return (policy ?? defaultPolicy) === "NOT_AVAILABLE";
 }
 
+/** How many of the `skills` a bulk publish leaves hidden from the
+ * organization, or null while that depends on a default that is not known.
+ * `policy` is the setting the save sends; undefined keeps each skill's own.
+ * A publish moves a private skill to the Organization library, so a private
+ * skill with no own setting follows `libraryDefault`: undefined while it
+ * loads, and null when the caller cannot read it (such a skill counts as
+ * found). */
+export function hiddenAfterBulkPublish(
+  skills: readonly Pick<
+    CustomSkill,
+    "public_permission" | "installation_policy" | "default_installation_policy"
+  >[],
+  policy: SkillInstallationPolicy | null | undefined,
+  libraryDefault: SkillInstallationPolicy | null | undefined
+): number | null {
+  let hidden = 0;
+  for (const skill of skills) {
+    const own = policy === undefined ? skill.installation_policy : policy;
+    const isPrivate = skill.public_permission === null;
+    if (isPrivate && own === null && libraryDefault === undefined) return null;
+    const defaultPolicy = isPrivate
+      ? (libraryDefault ?? null)
+      : skill.default_installation_policy;
+    if (hiddenFromOrganization(own, defaultPolicy)) hidden += 1;
+  }
+  return hidden;
+}
+
 /** A published skill whose current version the organization does not run. */
 export function hasUnpublishedChanges(
   skill: Pick<

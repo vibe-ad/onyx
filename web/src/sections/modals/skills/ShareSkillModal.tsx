@@ -137,6 +137,9 @@ export default function ShareSkillModal(props: ShareSkillModalProps) {
       ? ("share.plugin" as const)
       : ("share" as const);
   const skillCopy = useTranslations("skills");
+  const defaultAccessCopy = useTranslations(
+    "admin.skillPublishing.defaultAccess"
+  );
   const permissionOptions = useSharePermissionOptions();
   const scopeOptions = useShareScopeOptions();
   const { data: shareableUsersData } = useShareableUsers({
@@ -271,9 +274,14 @@ export default function ShareSkillModal(props: ShareSkillModalProps) {
   const isPublic = !!effectiveState?.isPublic;
   const isPublishing = isPublic && !isPublished;
   // A publish moves a private skill to the Organization library, so after
-  // the save it follows that library's Default Access.
-  const { data: libraryDefault } = useSWR<OrganizationLibraryDefaultAccess>(
-    open && isOrganizationManager && isPublishing
+  // the save it follows that library's Default Access. It loads before the
+  // publish, so the outcome shows at once.
+  const {
+    data: libraryDefault,
+    error: libraryDefaultError,
+    mutate: refreshLibraryDefault,
+  } = useSWR<OrganizationLibraryDefaultAccess>(
+    open && hydrated && isOrganizationManager && !isPublished
       ? SWR_KEYS.organizationLibraryDefaultAccess
       : null,
     errorHandlingFetcher
@@ -281,6 +289,13 @@ export default function ShareSkillModal(props: ShareSkillModalProps) {
   const defaultPolicy = isPublishing
     ? (libraryDefault?.installation_policy ?? null)
     : (loadedSkill?.default_installation_policy ?? null);
+  // A manager's publish with no own setting has a known outcome only when
+  // Default Access is loaded. Members cannot read it.
+  const publishOutcomeUnknown =
+    isOrganizationManager &&
+    isPublishing &&
+    installationPolicy === null &&
+    libraryDefault === undefined;
   const companyOptions = usePolicyOptions({
     levels: companyPolicyLevels(isPublic, installationPolicy),
     inherit: { scope: "skill", policy: defaultPolicy },
@@ -577,6 +592,26 @@ export default function ShareSkillModal(props: ShareSkillModalProps) {
       };
     }
 
+    // General access of a skill that is not published yet.
+    function publishingAccessDescription(): string | undefined {
+      if (!effectiveState?.isPublic) return t("share.privateDescription");
+      if (publishOutcomeUnknown)
+        return libraryDefaultError ? undefined : t("share.loading.message");
+      if (isHidden) return t(`${shareCopy}.hidden.description`);
+      return publishAction === "review"
+        ? t(`${shareCopy}.published.reviewDescription`)
+        : t(`${shareCopy}.published.description`);
+    }
+
+    function publishWarningDescription(): string {
+      if (publishAction === "review")
+        return t(`${shareCopy}.publishWarning.reviewDescription`);
+      if (publishOutcomeUnknown) return t("share.loading.message");
+      return isHidden
+        ? t(`${shareCopy}.publishWarning.hiddenDescription`)
+        : t(`${shareCopy}.publishWarning.description`);
+    }
+
     const userTitle = (user: { id: string; email: string }) =>
       user.id === currentUser?.id
         ? t("share.currentUserLabel", { email: user.email })
@@ -786,15 +821,7 @@ export default function ShareSkillModal(props: ShareSkillModalProps) {
                     ? SvgEyeOff
                     : SvgOrganization
               }
-              description={
-                !effectiveState.isPublic
-                  ? t("share.privateDescription")
-                  : isHidden
-                    ? t(`${shareCopy}.hidden.description`)
-                    : publishAction === "review"
-                      ? t(`${shareCopy}.published.reviewDescription`)
-                      : t(`${shareCopy}.published.description`)
-              }
+              description={publishingAccessDescription()}
               titleSlot={
                 <SharePermissionMenu
                   ariaLabel={t("share.scopeMenu.ariaLabel")}
@@ -845,21 +872,34 @@ export default function ShareSkillModal(props: ShareSkillModalProps) {
               description={t(`${shareCopy}.publishOff.description`)}
             />
           )}
-          {isPublishing && publishAction !== "off" && (
+          {publishOutcomeUnknown && libraryDefaultError && (
             <MessageCard
-              variant="warning"
+              variant="error"
               outerPadding={1}
               innerPadding={1}
-              title={t("share.publishWarning.title")}
-              description={
-                publishAction === "review"
-                  ? t(`${shareCopy}.publishWarning.reviewDescription`)
-                  : isHidden
-                    ? t(`${shareCopy}.publishWarning.hiddenDescription`)
-                    : t(`${shareCopy}.publishWarning.description`)
+              title={defaultAccessCopy("loadFailed")}
+              description={t("share.defaultAccessError.description")}
+              rightChildren={
+                <Button
+                  prominence="secondary"
+                  onClick={() => void refreshLibraryDefault()}
+                >
+                  {defaultAccessCopy("retry")}
+                </Button>
               }
             />
           )}
+          {isPublishing &&
+            publishAction !== "off" &&
+            !(publishOutcomeUnknown && libraryDefaultError) && (
+              <MessageCard
+                variant="warning"
+                outerPadding={1}
+                innerPadding={1}
+                title={t("share.publishWarning.title")}
+                description={publishWarningDescription()}
+              />
+            )}
           {isOrganizationManager && (
             <ContentAction
               font="main-ui-action"
@@ -993,6 +1033,7 @@ export default function ShareSkillModal(props: ShareSkillModalProps) {
                   !isDirty ||
                   saving ||
                   !!loadError ||
+                  publishOutcomeUnknown ||
                   (isPublishing && publishAction === "off")
                 }
                 onClick={handleSave}

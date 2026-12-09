@@ -133,7 +133,11 @@
   publish warning say it is hidden from the organization. A publish resolves
   "Default access" against the Organization library default
   (`GET /plugins/organization-library/default-access`), not the "My uploads"
-  default of the private skill. A group
+  default of the private skill. Until that default loads, a manager's publish
+  with no own setting shows a loading state and cannot save; a failed load
+  shows an error with a retry. The bulk dialog counts the selected skills that
+  stay hidden after its publish; a private skill with no own setting uses the
+  library default (`hiddenAfterBulkPublish`). A group
   setting (`SkillShareRequest.group_settings`, also on a group with no share)
   replaces the Organization setting for that group's members. It also needs
   organization-wide `MANAGE_PLUGINS`; a group manager cannot set one. The

@@ -16066,13 +16066,16 @@
           "reviewDescription": "Tout le monde dans l'organisation peut utiliser cette compétence après l'approbation d'un administrateur."
         },
         "hidden": {
-          "description": "Masquée pour l'organisation : Installation est Non disponible. Seuls les personnes et les groupes ci-dessus peuvent utiliser cette compétence."
+          "description": "Masquée pour l'organisation : Installation est Non disponible. Seuls les personnes et les groupes ayant accès, ainsi que les groupes dont le paramètre d'installation est plus ouvert, peuvent utiliser cette compétence."
+        },
+        "defaultAccessError": {
+          "description": "Une publication suit l'accès par défaut, et Onyx ne peut pas le charger. Choisissez un paramètre d'installation ou réessayez."
         },
         "publishWarning": {
           "title": "La publication est irréversible",
           "description": "Après l'enregistrement, tout le monde dans l'organisation peut utiliser cette compétence. Vous ne pourrez plus la rendre privée. Seul un gestionnaire de skills de toute l'organisation peut la supprimer.",
           "reviewDescription": "La compétence reste privée jusqu'à ce qu'un administrateur approuve la demande. Après l'approbation, vous ne pourrez plus la rendre privée.",
-          "hiddenDescription": "Après l'enregistrement, la compétence est publiée mais masquée, car Installation est Non disponible. Seuls les personnes et les groupes ci-dessus peuvent l'utiliser. Vous ne pourrez plus la rendre privée. Seul un gestionnaire de skills de toute l'organisation peut la supprimer."
+          "hiddenDescription": "Après l'enregistrement, la compétence est publiée mais masquée, car Installation est Non disponible. Seuls les personnes et les groupes ayant accès, ainsi que les groupes dont le paramètre d'installation est plus ouvert, peuvent l'utiliser. Vous ne pourrez plus la rendre privée. Seul un gestionnaire de skills de toute l'organisation peut la supprimer."
         },
         "reviewRequestedToast": {
           "message": "Votre demande de publication a été envoyée à un administrateur pour examen."
@@ -16105,12 +16108,12 @@
             "reviewDescription": "Tout le monde dans l'organisation peut utiliser ce plugin après l'approbation d'un administrateur."
           },
           "hidden": {
-            "description": "Masqué pour l'organisation : Installation est Non disponible. Seuls les personnes et les groupes ci-dessus peuvent utiliser ce plugin."
+            "description": "Masqué pour l'organisation : Installation est Non disponible. Seuls les personnes et les groupes ayant accès, ainsi que les groupes dont le paramètre d'installation est plus ouvert, peuvent utiliser ce plugin."
           },
           "publishWarning": {
             "description": "Après l’enregistrement, tout le monde dans l’organisation peut utiliser ce plugin. Vous ne pouvez plus le rendre privé. Seul un gestionnaire de skills de toute l'organisation peut le supprimer.",
             "reviewDescription": "Le plugin reste privé jusqu’à ce qu’un administrateur approuve la demande. Après l’approbation, vous ne pouvez plus le rendre privé.",
-            "hiddenDescription": "Après l'enregistrement, le plugin est publié mais masqué, car Installation est Non disponible. Seuls les personnes et les groupes ci-dessus peuvent l'utiliser. Vous ne pouvez plus le rendre privé. Seul un gestionnaire de skills de toute l'organisation peut le supprimer."
+            "hiddenDescription": "Après l'enregistrement, le plugin est publié mais masqué, car Installation est Non disponible. Seuls les personnes et les groupes ayant accès, ainsi que les groupes dont le paramètre d'installation est plus ouvert, peuvent l'utiliser. Vous ne pouvez plus le rendre privé. Seul un gestionnaire de skills de toute l'organisation peut le supprimer."
           },
           "publishOff": {
             "description": "Un administrateur a désactivé la publication dans l’organisation. Demandez à un administrateur de publier ce plugin."
@@ -16288,7 +16291,7 @@
       "publishWarning": {
         "title": "La publication est irréversible",
         "description": "Après l'application, tout le monde dans l'organisation peut utiliser les compétences sélectionnées. Les compétences publiées ne peuvent plus redevenir privées. Seul un gestionnaire de skills de toute l'organisation peut les supprimer.",
-        "hiddenDescription": "Après l'application, les compétences sélectionnées sont publiées mais masquées, car Installation est Non disponible. Seuls les personnes et les groupes ayant accès peuvent les utiliser. Les compétences publiées ne peuvent plus redevenir privées. Seul un gestionnaire de skills de toute l'organisation peut les supprimer."
+        "hiddenDescription": "Après l'application, les compétences sélectionnées sont publiées, mais {count, plural, one {# d'entre elles est masquée} other {# d'entre elles sont masquées}}, car Installation est Non disponible. Seuls les personnes et les groupes ayant accès, ainsi que les groupes dont le paramètre d'installation est plus ouvert, peuvent utiliser les compétences masquées. Les compétences publiées ne peuvent plus redevenir privées. Seul un gestionnaire de skills de toute l'organisation peut les supprimer."
       },
       "editSharing": "Modifier le partage"
     },
@@ -16844,7 +16847,7 @@
       "apply": "{count, plural, one {Appliquer à # plugin} other {Appliquer à # plugins}}",
       "publishWarning": {
         "description": "Après l'application, tout le monde dans l'organisation peut utiliser les plugins sélectionnés. Les plugins publiés ne peuvent plus redevenir privés. Seul un gestionnaire de skills de toute l'organisation peut les supprimer.",
-        "hiddenDescription": "Après l'application, les plugins sélectionnés sont publiés mais masqués, car Installation est Non disponible. Seuls les personnes et les groupes ayant accès peuvent les utiliser. Les plugins publiés ne peuvent plus redevenir privés. Seul un gestionnaire de skills de toute l'organisation peut les supprimer."
+        "hiddenDescription": "Après l'application, les plugins sélectionnés sont publiés, mais {count, plural, one {# d'entre eux est masqué} other {# d'entre eux sont masqués}}, car Installation est Non disponible. Seuls les personnes et les groupes ayant accès, ainsi que les groupes dont le paramètre d'installation est plus ouvert, peuvent utiliser les plugins masqués. Les plugins publiés ne peuvent plus redevenir privés. Seul un gestionnaire de skills de toute l'organisation peut les supprimer."
       }
     },
     "hooks": {
