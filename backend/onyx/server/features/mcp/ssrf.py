@@ -21,7 +21,6 @@ from onyx.utils.url import (
 )
 from onyx.utils.url_httpx2 import SSRFGuardAsyncClient, SSRFGuardAsyncTransport
 
-# Mirror the MCP SDK defaults (see mcp.shared._httpx_utils.create_mcp_http_client).
 _MCP_DEFAULT_TIMEOUT = 30.0
 _MCP_DEFAULT_SSE_READ_TIMEOUT = 300.0
 

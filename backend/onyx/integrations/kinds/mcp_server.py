@@ -55,6 +55,7 @@ from onyx.server.features.mcp.client import (
     has_auth_rejection_response,
     has_unauthorized_response,
 )
+from onyx.server.features.mcp.models import OnyxChatMeta
 from onyx.server.features.mcp.oauth import MCPReauthenticationRequired
 from onyx.tools.interface import Tool
 from onyx.tools.tool_implementations.mcp.mcp_tool import MCPTool
@@ -176,7 +177,6 @@ def check_mcp_credential_fields(
             extra_values={"user_email": user_email} if user_email else None,
         )
     except MissingHeaderValueError:
-        # The save refuses the missing fields with its own message.
         return
     try:
         discover_mcp_tools(
@@ -249,6 +249,7 @@ class McpServerKindHandler(IntegrationKindHandler):
             mcp_server_id=server.id,
             server_url=server.server_url,
             transport=server.transport,
+            sends_chat_file_ids=server.sends_chat_file_ids,
         )
 
     def build_chat_tools(
@@ -268,6 +269,11 @@ class McpServerKindHandler(IntegrationKindHandler):
         oauth_server = mcp_oauth_server(
             integration, ctx.credentials, server.transport, db_session
         )
+        chat_meta = (
+            OnyxChatMeta(chat_session_id=ctx.chat_session_id, files=ctx.session_files)
+            if server.sends_chat_file_ids and ctx.chat_session_id is not None
+            else None
+        )
         return [
             MCPTool(
                 integration_id=integration.id,
@@ -286,6 +292,7 @@ class McpServerKindHandler(IntegrationKindHandler):
                 additional_headers=ctx.mcp_headers,
                 approval=ctx.approval_for(action.key),
                 chat_session_id=ctx.chat_session_id,
+                chat_meta=chat_meta,
             )
             for action in actions
         ]

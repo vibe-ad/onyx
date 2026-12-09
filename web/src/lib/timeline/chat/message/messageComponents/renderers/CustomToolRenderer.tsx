@@ -71,8 +71,6 @@ function constructCustomToolState(
   const integrationId = latestDelta?.integration_id ?? null;
   const qualifiedName = toolStart?.tool_name ?? latestDelta?.tool_name;
 
-  // A call that waited for the user to connect its integration: the name
-  // asked for, and how the wait ended (null while it is open).
   let connectName: string | null = null;
   let connected: boolean | null = null;
   for (const entry of readToolQuestions(packets).entries) {
@@ -281,7 +279,6 @@ export const CustomToolRenderer: MessageRenderer<CustomToolPacket, {}> = ({
   const status = markdown(
     t("customTool.runningStatus.text", { toolName: named })
   );
-  // The titles of a call that waited for the user to connect.
   const connectStatus = useMemo(() => {
     if (connectName === null) return null;
     const name = `**${escapeMarkdown(stripBidiControls(connectName))}**`;
@@ -354,7 +351,6 @@ export const CustomToolRenderer: MessageRenderer<CustomToolPacket, {}> = ({
   const hasResult =
     !isEmptyPayload(data) || (data !== null && typeof data === "object");
   const showData = hasResult && !isEcho(dataFields, argFields);
-  // The response shows once it arrives, and as "waiting" while the tool runs.
   const showResponse = !!error || hasFiles || showData || isRunning;
   // Fields show as a list; only JSON shown as lines loads the highlighter.
   const argsLines = useCodeLines(toolArgsJson, argFields ? undefined : "json");
@@ -424,7 +420,6 @@ export const CustomToolRenderer: MessageRenderer<CustomToolPacket, {}> = ({
                     ))}
                 </>
               ) : (
-                // The response is still awaited.
                 <CodePanel.Output loading />
               )}
             </>
@@ -480,7 +475,6 @@ export const CustomToolRenderer: MessageRenderer<CustomToolPacket, {}> = ({
     ]);
   }
 
-  // FULL mode
   if (renderType === RenderType.FULL) {
     return children([
       {
@@ -493,7 +487,6 @@ export const CustomToolRenderer: MessageRenderer<CustomToolPacket, {}> = ({
     ]);
   }
 
-  // COMPACT mode: wrap in fading container
   return children([
     {
       icon,

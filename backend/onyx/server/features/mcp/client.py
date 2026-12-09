@@ -9,7 +9,7 @@ from collections.abc import AsyncIterator, Callable, Coroutine, Iterator
 from contextlib import asynccontextmanager
 from enum import Enum
 from types import TracebackType
-from typing import Any, Dict, Self, TypeVar
+from typing import Any, Dict, Self, TypeVar, cast
 
 import anyio
 from httpx2 import (
@@ -35,9 +35,10 @@ from mcp.types import (
     InitializeResult,
     JSONRPCResponse,
     PaginatedRequestParams,
+    RequestParamsMeta,
 )
 from mcp.types import Tool as MCPLibTool
-from pydantic import BaseModel
+from pydantic import BaseModel, JsonValue
 
 from onyx.configs.app_configs import MCP_TOOL_CALL_TIMEOUT_SECONDS
 from onyx.db.enums import MCPTransport
@@ -377,16 +378,21 @@ async def call_mcp_client_function_async(
 
 
 def _call_mcp_tool(
-    tool_name: str, arguments: dict[str, Any]
+    tool_name: str,
+    arguments: dict[str, Any],
+    meta: dict[str, JsonValue] | None = None,
 ) -> MCPClientFunction[MCPCallResult]:
     async def call_tool(session: ClientSession) -> MCPCallResult:
         await session.initialize()
         # Not `session.call_tool`: its output check fetches tools/list for a
-        # tool that this session did not list (python-sdk#3513), and Onyx
-        # checks the saved output schema itself.
+        # tool that this session did not list (python-sdk#3513).
         return await session.send_request(
             CallToolRequest(
-                params=CallToolRequestParams(name=tool_name, arguments=arguments)
+                params=CallToolRequestParams(
+                    name=tool_name,
+                    arguments=arguments,
+                    meta=None if meta is None else cast(RequestParamsMeta, meta),
+                )
             ),
             MCPCallResult,
         )
@@ -402,10 +408,12 @@ def call_mcp_tool(
     transport: MCPTransport = MCPTransport.STREAMABLE_HTTP,
     auth: OAuthClientProvider | None = None,
     cancellation: CancellationSignal | None = None,
+    meta: dict[str, JsonValue] | None = None,
 ) -> MCPCallResult:
-    """Call a tool until it completes or the caller cancels the request."""
+    """Call a tool until it completes or the caller cancels the request.
+    `meta` is the request's MCP _meta."""
     return _call_mcp_client_function_sync(
-        _call_mcp_tool(tool_name, arguments),
+        _call_mcp_tool(tool_name, arguments, meta),
         server_url,
         connection_headers,
         transport,
