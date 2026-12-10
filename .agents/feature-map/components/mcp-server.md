@@ -195,6 +195,12 @@ process. `/.well-known/oauth-authorization-server` goes to the API server
 11. `ssrf-env-false-lead` **`MCP_SERVER_ALLOW_PRIVATE_NETWORK` and
     `MCP_SERVER_ALLOW_LOOPBACK` are not settings of this server.** They seed
     the SSRF level for the MCP client in [[mcp-and-custom-tools]].
+12. `stateless-transport` **The streamable HTTP transport is stateless.**
+    `create_mcp_fastapi_app` passes `stateless_http=True`, so the server issues
+    no `Mcp-Session-Id` and keeps no session in memory. A deploy or a second
+    replica then does not break connected clients with "Session not found".
+    A feature that needs a session (progress, elicitation, sampling,
+    subscriptions) needs a shared session store first.
 
 ---
 

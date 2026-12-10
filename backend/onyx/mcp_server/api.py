@@ -60,7 +60,7 @@ logger.info("MCP server instance created")
 
 def create_mcp_fastapi_app() -> FastAPI:
     """Create FastAPI app wrapping MCP server with auth and shared client lifecycle."""
-    mcp_asgi_app = mcp_server.http_app(path="/")
+    mcp_asgi_app = mcp_server.http_app(path="/", stateless_http=True)
     mcp_asgi_app.add_middleware(MCPAuthErrorMiddleware)
     for route in list(mcp_asgi_app.routes):
         if isinstance(route, Route) and route.path.startswith(
