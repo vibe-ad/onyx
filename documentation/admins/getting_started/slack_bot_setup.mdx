@@ -44,8 +44,6 @@ and with selected data from your index.
       bot_user:
         display_name: OnyxBot
         always_online: true
-      assistant_view:
-        assistant_description: Ask questions about your company's knowledge.
       slash_commands:
         - command: /onyx
           description: Get back a private answer!
@@ -98,10 +96,10 @@ and with selected data from your index.
 
     Click **Create**.
 
-    The `assistant_view` feature,
-    the `assistant:write` scope and the two `assistant_thread_*` events make the bot a Slack agent:
-    it gets its own pane, suggested prompts and a "thinking" status while it answers.
-    Leave them out if you don't want that, the bot works the same in channels and DMs.
+    The `assistant:write` scope and the two `assistant_thread_*` events let the bot act as a Slack agent. To turn it on,
+    open the app's **Agents** page and switch on **Agent experience**: the bot gets its own pane,
+    suggested prompts and a "thinking" status while it answers. Leave all of this out if you don't want that,
+    the bot works the same in channels and DMs.
   </Step>
 
   <Step title="Generate an App Token">
