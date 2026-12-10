@@ -15,10 +15,15 @@
 
 - **A Slack user** tags the bot, sends it a DM, or posts in a channel that is
   set to answer every message. The bot adds a reaction while it works, then
-  replies in the thread with the answer, its sources and feedback buttons. A
+  replies in the thread with the answer, its sources (unless
+  `ONYX_BOT_SHOW_SOURCES=false`) and feedback buttons. A
   configured channel can also show "Continue Chat in Onyx", which opens the
   conversation as a web chat session. The copy keeps the text, files and
   final reasoning of each message, but no tool calls or sources.
+- **In Slack's agent pane** (the app's Agent experience switch and the
+  `assistant:write` scope), opening a conversation shows suggested prompts
+  (`ONYX_BOT_ASSISTANT_PROMPTS`), and a question shows a "thinking" status until
+  the reply. Pane questions are DM thread replies, so they take the DM path.
 - **In a public channel, the answer uses only indexed documents that an
   anonymous user can see,** even when the asker has wider access. Federated
   Slack results do not follow this rule ([[#public-channel-anonymous-search]]).
@@ -79,6 +84,9 @@ process_slack_event                                  per event
   acknowledge_message                                ack first, or Slack retries
   _check_tenant_gated                                cloud gating, expired license
   action_routing / view_routing                      buttons and modals (handle_buttons.py)
+  process_assistant_thread_event                     agent-pane events (assistant.py): no text,
+                                                     so they skip prefilter_requests and repeat
+                                                     its disabled-bot check
   process_message
     prefilter_requests                               disabled bot, self, greetings,
                                                      subtypes, non-root thread replies,
