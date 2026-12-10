@@ -45,6 +45,12 @@ from onyx.natural_language_processing.search_nlp_models import (
     EmbeddingModel,
     warm_up_bi_encoder,
 )
+from onyx.onyxbot.slack.assistant import (
+    handle_assistant_thread_event,
+    is_assistant_thread_event,
+    is_assistant_thread_message,
+    set_assistant_status,
+)
 from onyx.onyxbot.slack.config import (
     MAX_TENANTS_PER_POD,
     TENANT_ACQUISITION_INTERVAL,
@@ -1216,6 +1222,13 @@ def process_message(
         )
 
         if failed:
+            if details.thread_to_respond and is_assistant_thread_message(details):
+                set_assistant_status(
+                    client=client.web_client,
+                    channel=details.channel_to_respond,
+                    thread_ts=details.thread_to_respond,
+                    status="",
+                )
             if feedback_reminder_id:
                 remove_scheduled_feedback_reminder(
                     client=client.web_client,
@@ -1232,6 +1245,21 @@ def process_message(
         tenant_id,
         req.type,
         req.envelope_id,
+    )
+
+
+def process_assistant_thread_event(
+    req: SocketModeRequest, client: TenantSocketModeClient
+) -> None:
+    # These events carry no text, so prefilter_requests would drop them.
+    with get_session_with_current_tenant() as db_session:
+        slack_bot = fetch_slack_bot_or_none(
+            db_session=db_session, slack_bot_id=client.slack_bot_id
+        )
+        if slack_bot is None or not slack_bot.enabled:
+            return
+    handle_assistant_thread_event(
+        cast(dict[str, Any], req.payload.get("event", {})), client.web_client
     )
 
 
@@ -1364,6 +1392,10 @@ def create_process_slack_event() -> Callable[
                     return action_routing(req, client)
                 elif req.payload.get("type") == "view_submission":
                     return view_routing(req, client)
+            elif req.type == "events_api" and is_assistant_thread_event(
+                req.payload.get("event", {})
+            ):
+                return process_assistant_thread_event(req, client)
             elif req.type == "events_api" or req.type == "slash_commands":
                 return process_message(req, client)
         except Exception:

@@ -44,6 +44,8 @@ and with selected data from your index.
       bot_user:
         display_name: OnyxBot
         always_online: true
+      assistant_view:
+        assistant_description: Ask questions about your company's knowledge.
       slash_commands:
         - command: /onyx
           description: Get back a private answer!
@@ -68,6 +70,7 @@ and with selected data from your index.
           - usergroups:read
           - users:read.email
           - users:read
+          - assistant:write
         user:
           - channels:history
           - channels:read
@@ -84,6 +87,8 @@ and with selected data from your index.
           - message.groups
           - message.im
           - message.mpim
+          - assistant_thread_started
+          - assistant_thread_context_changed
       interactivity:
         is_enabled: true
       org_deploy_enabled: false
@@ -92,6 +97,11 @@ and with selected data from your index.
     ```
 
     Click **Create**.
+
+    The `assistant_view` feature,
+    the `assistant:write` scope and the two `assistant_thread_*` events make the bot a Slack agent:
+    it gets its own pane, suggested prompts and a "thinking" status while it answers.
+    Leave them out if you don't want that, the bot works the same in channels and DMs.
   </Step>
 
   <Step title="Generate an App Token">
@@ -178,9 +188,17 @@ GitHub](https://github.com/onyx-dot-app/onyx/blob/main/backend/onyx/configs/onyx
   </Accordion>
 
   <Accordion title="ONYX_BOT_SHOW_SOURCES">
-    Show the "Sources" list at the end of an answer. Set it to `false` to keep only the citation links inside the answer.
+    Show the "Sources" list at the end of an answer.
+    Set it to `false` to keep only the citation links inside the answer.
 
     Default: `true (bool)`
+  </Accordion>
+
+  <Accordion title="ONYX_BOT_ASSISTANT_PROMPTS">
+    Prompts Slack suggests when someone opens a conversation in the bot's agent pane.
+    A JSON list of objects with `title` and `message`, at most 4. Set it to `[]` to show none.
+
+    Default: two prompts, "Catch me up" and "What can you do?"
   </Accordion>
 
   <Accordion title="ONYX_BOT_DISABLE_DOCS_ONLY_ANSWER">

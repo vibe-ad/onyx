@@ -1,4 +1,9 @@
+import json
 import os
+
+from onyx.utils.logger import setup_logger
+
+logger = setup_logger()
 
 #####
 # Onyx Slack Bot Configs
@@ -8,6 +13,56 @@ ONYX_BOT_NUM_RETRIES = int(os.environ.get("ONYX_BOT_NUM_RETRIES", "5"))
 ONYX_BOT_NUM_DOCS_TO_DISPLAY = int(os.environ.get("ONYX_BOT_NUM_DOCS_TO_DISPLAY", "5"))
 # The "Sources" list at the end of an answer. Off leaves only the inline citation links.
 ONYX_BOT_SHOW_SOURCES = os.environ.get("ONYX_BOT_SHOW_SOURCES", "").lower() != "false"
+# Prompts Slack suggests when someone opens a conversation with the bot in agent mode
+# ("Agents & AI Apps"). A JSON list of {"title": ..., "message": ...}, at most 4; "[]" shows none.
+_DEFAULT_ASSISTANT_PROMPTS = [
+    {
+        "title": "Catch me up",
+        "message": "What were the main updates and decisions this week?",
+    },
+    {
+        "title": "What can you do?",
+        "message": "What can you help me with, and which sources can you search?",
+    },
+]
+_MAX_ASSISTANT_PROMPTS = 4
+
+
+def _load_assistant_prompts(raw: str | None) -> list[dict[str, str]] | None:
+    if raw is None or not raw.strip():
+        return _DEFAULT_ASSISTANT_PROMPTS
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError:
+        logger.warning(
+            "ONYX_BOT_ASSISTANT_PROMPTS is not valid JSON; showing no prompts"
+        )
+        return None
+    if not isinstance(parsed, list) or not all(
+        isinstance(prompt, dict)
+        and isinstance(prompt.get("title"), str)
+        and isinstance(prompt.get("message"), str)
+        for prompt in parsed
+    ):
+        logger.warning(
+            "ONYX_BOT_ASSISTANT_PROMPTS must be a list of {title, message}; showing no prompts"
+        )
+        return None
+    if len(parsed) > _MAX_ASSISTANT_PROMPTS:
+        logger.warning(
+            "ONYX_BOT_ASSISTANT_PROMPTS has %d prompts; Slack shows at most %d",
+            len(parsed),
+            _MAX_ASSISTANT_PROMPTS,
+        )
+    return [
+        {"title": prompt["title"], "message": prompt["message"]}
+        for prompt in parsed[:_MAX_ASSISTANT_PROMPTS]
+    ]
+
+
+ONYX_BOT_ASSISTANT_PROMPTS = _load_assistant_prompts(
+    os.environ.get("ONYX_BOT_ASSISTANT_PROMPTS")
+)
 # If the LLM fails to answer, Onyx can still show the "Reference Documents"
 ONYX_BOT_DISABLE_DOCS_ONLY_ANSWER = os.environ.get(
     "ONYX_BOT_DISABLE_DOCS_ONLY_ANSWER", ""

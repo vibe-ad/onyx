@@ -16,6 +16,11 @@ from onyx.db.user_preferences import activate_user
 from onyx.db.users import add_slack_user_if_not_exists, get_user_by_email
 from onyx.error_handling.error_codes import OnyxErrorCode
 from onyx.error_handling.exceptions import OnyxError
+from onyx.onyxbot.slack.assistant import (
+    THINKING_STATUS,
+    is_assistant_thread_message,
+    set_assistant_status,
+)
 from onyx.onyxbot.slack.blocks import get_feedback_reminder_blocks
 from onyx.onyxbot.slack.handlers.handle_regular_answer import handle_regular_answer
 from onyx.onyxbot.slack.handlers.handle_standard_answers import handle_standard_answers
@@ -59,6 +64,14 @@ def send_msg_ack_to_user(details: SlackMessageInfo, client: WebClient) -> None:
         remove=False,
         client=client,
     )
+
+    if details.thread_to_respond and is_assistant_thread_message(details):
+        set_assistant_status(
+            client=client,
+            channel=details.channel_to_respond,
+            thread_ts=details.thread_to_respond,
+            status=THINKING_STATUS,
+        )
 
 
 def schedule_feedback_reminder(
