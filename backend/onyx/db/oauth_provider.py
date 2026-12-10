@@ -241,8 +241,6 @@ def load_oauth_provider_refresh__no_commit(
         rejection = "grant revoked"
     elif grant.expires_at <= now:
         rejection = "grant expired"
-    elif token.expires_at <= now:
-        rejection = "token expired"
     elif (
         token.consumed_at is not None
         and now - token.consumed_at > OAUTH_PROVIDER_REFRESH_REUSE_GRACE
@@ -253,6 +251,8 @@ def load_oauth_provider_refresh__no_commit(
             f"token reused {(now - token.consumed_at).total_seconds():.1f}s "
             "after it was consumed; grant revoked"
         )
+    elif token.expires_at <= now:
+        rejection = "token expired"
     else:
         user = session.get(User, grant.user_id, populate_existing=True)
         if (

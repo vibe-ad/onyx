@@ -401,6 +401,34 @@ def test_refresh_replay_within_grace_rotates_once_and_keeps_grant(
     assert token.consumed_at == first_consumed_at
 
 
+def test_replayed_refresh_used_after_grace_revokes_grant(
+    db_session: Session, oauth_provider_rows: _OAuthProviderRows
+) -> None:
+    _, _, refresh_token, client_id = oauth_provider_rows.create_grant()
+    assert refresh_token is not None
+    for _ in range(2):
+        assert (
+            rotate_oauth_provider_refresh__no_commit(
+                db_session, refresh_token, client_id=client_id, resource=_RESOURCE
+            )
+            is not None
+        )
+        db_session.commit()
+    _consume_before_grace(db_session, refresh_token)
+
+    late_replay = load_oauth_provider_refresh__no_commit(
+        db_session, refresh_token, client_id=client_id, resource=_RESOURCE
+    )
+    db_session.commit()
+
+    grant = db_session.scalar(
+        select(OAuthProviderGrant).where(OAuthProviderGrant.client_id == client_id)
+    )
+    assert late_replay is None
+    assert grant is not None
+    assert grant.revoked_at is not None
+
+
 def test_wrong_client_refresh_replay_does_not_revoke_grant(
     db_session: Session, oauth_provider_rows: _OAuthProviderRows
 ) -> None:
