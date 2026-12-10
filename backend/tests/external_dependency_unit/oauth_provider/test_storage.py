@@ -364,7 +364,7 @@ def test_consumed_refresh_load_revokes_committed_family(
     assert grant.revoked_at is not None
 
 
-def test_refresh_replay_within_grace_rotates_and_keeps_grant(
+def test_refresh_replay_within_grace_rotates_once_and_keeps_grant(
     db_session: Session, oauth_provider_rows: _OAuthProviderRows
 ) -> None:
     _, _, refresh_token, client_id = oauth_provider_rows.create_grant()
@@ -381,6 +381,10 @@ def test_refresh_replay_within_grace_rotates_and_keeps_grant(
         db_session, refresh_token, client_id=client_id, resource=_RESOURCE
     )
     db_session.commit()
+    second_replay = rotate_oauth_provider_refresh__no_commit(
+        db_session, refresh_token, client_id=client_id, resource=_RESOURCE
+    )
+    db_session.commit()
 
     db_session.expire_all()
     grant = db_session.scalar(
@@ -390,6 +394,7 @@ def test_refresh_replay_within_grace_rotates_and_keeps_grant(
     assert first is not None
     assert replay is not None
     assert replay.refresh_token != first.refresh_token
+    assert second_replay is None
     assert grant is not None
     assert grant.revoked_at is None
     assert token is not None

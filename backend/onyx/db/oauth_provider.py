@@ -289,10 +289,12 @@ def rotate_oauth_provider_refresh__no_commit(
     if token is None or grant is None:
         return None
     now = datetime.now(timezone.utc)
-    # A replay within the grace window keeps the first use time, so the window
-    # does not slide.
     if token.consumed_at is None:
         token.consumed_at = now
+    else:
+        # A replay within the grace window rotates once more. Expiring the token
+        # refuses any further replay, so a stolen token cannot start a chain.
+        token.expires_at = now
     session.execute(
         delete(OAuthProviderToken).where(
             OAuthProviderToken.grant_id == grant.id,
