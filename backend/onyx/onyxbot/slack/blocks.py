@@ -20,7 +20,10 @@ from slack_sdk.models.blocks.block_elements import ImageElement
 from onyx.chat.models import ChatBasicResponse, ChatFullResponse
 from onyx.configs.app_configs import WEB_DOMAIN
 from onyx.configs.constants import DocumentSource, SearchFeedbackType
-from onyx.configs.onyxbot_configs import ONYX_BOT_NUM_DOCS_TO_DISPLAY
+from onyx.configs.onyxbot_configs import (
+    ONYX_BOT_NUM_DOCS_TO_DISPLAY,
+    ONYX_BOT_SHOW_SOURCES,
+)
 from onyx.context.search.models import SearchDoc
 from onyx.db.chat import get_chat_session_by_message_id
 from onyx.db.engine.sql_engine import get_session_with_current_tenant
@@ -514,7 +517,7 @@ def build_slack_response_blocks(
         )
 
     citations_blocks = []
-    if answer.citation_info:
+    if answer.citation_info and ONYX_BOT_SHOW_SOURCES:
         citations_blocks = _build_citations_blocks(answer)
 
     citations_divider = [DividerBlock()] if citations_blocks else []

@@ -6,6 +6,8 @@ import os
 ONYX_BOT_NUM_RETRIES = int(os.environ.get("ONYX_BOT_NUM_RETRIES", "5"))
 # Number of docs to display in "Reference Documents"
 ONYX_BOT_NUM_DOCS_TO_DISPLAY = int(os.environ.get("ONYX_BOT_NUM_DOCS_TO_DISPLAY", "5"))
+# The "Sources" list at the end of an answer. Off leaves only the inline citation links.
+ONYX_BOT_SHOW_SOURCES = os.environ.get("ONYX_BOT_SHOW_SOURCES", "").lower() != "false"
 # If the LLM fails to answer, Onyx can still show the "Reference Documents"
 ONYX_BOT_DISABLE_DOCS_ONLY_ANSWER = os.environ.get(
     "ONYX_BOT_DISABLE_DOCS_ONLY_ANSWER", ""
