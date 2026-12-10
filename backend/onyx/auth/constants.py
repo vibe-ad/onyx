@@ -29,6 +29,10 @@ AUTHORIZATION_CODE_TTL_SECONDS = 60
 OAUTH_PROVIDER_ACCESS_LIFETIME = timedelta(minutes=15)
 OAUTH_PROVIDER_GRANT_LIFETIME = timedelta(days=30)
 OAUTH_PROVIDER_CLIENT_IDLE_LIFETIME = timedelta(days=90)
+# A client that lost the rotation response, or a second client process racing
+# on the same stored token, replays a consumed refresh token within seconds.
+# Revoking the whole grant then signs every session of that client out.
+OAUTH_PROVIDER_REFRESH_REUSE_GRACE = timedelta(seconds=60)
 NO_STORE_HEADERS = {"Cache-Control": "no-store", "Pragma": "no-cache"}
 
 # SCIM constants. Defined here rather than in `ee` so that tenant extraction in

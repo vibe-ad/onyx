@@ -29,6 +29,7 @@ from onyx.auth.users import (
 )
 from onyx.configs import app_configs
 from onyx.configs.constants import FASTAPI_USERS_AUTH_COOKIE_NAME
+from onyx.db import oauth_provider as oauth_provider_db
 from onyx.db.engine.async_sql_engine import reset_sqlalchemy_async_engine
 from onyx.db.engine.sql_engine import get_catalog_session
 from onyx.db.enums import Permission
@@ -555,9 +556,13 @@ async def test_resource_mismatch_preserves_code(
     ).status_code == 200
 
 
-async def test_refresh_replay_revokes_new_tokens(
+async def test_refresh_replay_after_grace_revokes_new_tokens(
     protocol_client: httpx.AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(
+        oauth_provider_db, "OAUTH_PROVIDER_REFRESH_REUSE_GRACE", timedelta(0)
+    )
     client_id = await _register(protocol_client)
     code, verifier = await _authorize(protocol_client, client_id)
     tokens = (await _exchange(protocol_client, client_id, code, verifier)).json()
@@ -579,6 +584,31 @@ async def test_refresh_replay_revokes_new_tokens(
                 headers={"Authorization": f"Bearer {token}"},
             )
         ).status_code == 401
+
+
+async def test_refresh_replay_within_grace_keeps_tokens_valid(
+    protocol_client: httpx.AsyncClient,
+) -> None:
+    client_id = await _register(protocol_client)
+    code, verifier = await _authorize(protocol_client, client_id)
+    tokens = (await _exchange(protocol_client, client_id, code, verifier)).json()
+    request = {
+        "client_id": client_id,
+        "grant_type": "refresh_token",
+        "refresh_token": tokens["refresh_token"],
+        "resource": _RESOURCE,
+    }
+    refreshed = await protocol_client.post("/oauth-provider/token", data=request)
+    assert refreshed.status_code == 200, refreshed.text
+    replayed = await protocol_client.post("/oauth-provider/token", data=request)
+    assert replayed.status_code == 200, replayed.text
+    for token in [refreshed.json()["access_token"], replayed.json()["access_token"]]:
+        assert (
+            await protocol_client.get(
+                "/oauth-provider/introspect",
+                headers={"Authorization": f"Bearer {token}"},
+            )
+        ).status_code == 200
 
 
 async def test_cookie_cannot_override_invalid_oauth_bearer(

@@ -14,6 +14,7 @@ from onyx.auth.constants import (
     OAUTH_PROVIDER_ACCESS_LIFETIME,
     OAUTH_PROVIDER_CLIENT_IDLE_LIFETIME,
     OAUTH_PROVIDER_GRANT_LIFETIME,
+    OAUTH_PROVIDER_REFRESH_REUSE_GRACE,
     OAUTH_PROVIDER_SCOPE,
 )
 from onyx.auth.oauth_provider import (
@@ -242,7 +243,10 @@ def load_oauth_provider_refresh__no_commit(
         rejection = "grant expired"
     elif token.expires_at <= now:
         rejection = "token expired"
-    elif token.consumed_at is not None:
+    elif (
+        token.consumed_at is not None
+        and now - token.consumed_at > OAUTH_PROVIDER_REFRESH_REUSE_GRACE
+    ):
         grant.revoked_at = now
         session.flush()
         rejection = (
@@ -285,7 +289,10 @@ def rotate_oauth_provider_refresh__no_commit(
     if token is None or grant is None:
         return None
     now = datetime.now(timezone.utc)
-    token.consumed_at = now
+    # A replay within the grace window keeps the first use time, so the window
+    # does not slide.
+    if token.consumed_at is None:
+        token.consumed_at = now
     session.execute(
         delete(OAuthProviderToken).where(
             OAuthProviderToken.grant_id == grant.id,

@@ -10,7 +10,10 @@ from mcp.shared.auth import OAuthClientInformationFull
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from onyx.auth.constants import OAUTH_PROVIDER_ACCESS_LIFETIME
+from onyx.auth.constants import (
+    OAUTH_PROVIDER_ACCESS_LIFETIME,
+    OAUTH_PROVIDER_REFRESH_REUSE_GRACE,
+)
 from onyx.auth.pat import hash_pat
 from onyx.db.engine.async_sql_engine import (
     get_async_session_context_manager,
@@ -204,6 +207,17 @@ def _client_information(
     )
 
 
+def _consume_before_grace(db_session: Session, refresh_token: str) -> None:
+    token = db_session.get(OAuthProviderToken, hash_pat(refresh_token))
+    assert token is not None
+    token.consumed_at = (
+        datetime.now(timezone.utc)
+        - OAUTH_PROVIDER_REFRESH_REUSE_GRACE
+        - timedelta(seconds=1)
+    )
+    db_session.commit()
+
+
 def _delete_catalog_client(client_id: str) -> None:
     with get_catalog_session() as catalog_session:
         catalog_session.execute(
@@ -335,6 +349,7 @@ def test_consumed_refresh_load_revokes_committed_family(
         is not None
     )
     db_session.commit()
+    _consume_before_grace(db_session, refresh_token)
 
     replay = load_oauth_provider_refresh__no_commit(
         db_session, refresh_token, client_id=client_id, resource=_RESOURCE
@@ -347,6 +362,38 @@ def test_consumed_refresh_load_revokes_committed_family(
     assert replay is None
     assert grant is not None
     assert grant.revoked_at is not None
+
+
+def test_refresh_replay_within_grace_rotates_and_keeps_grant(
+    db_session: Session, oauth_provider_rows: _OAuthProviderRows
+) -> None:
+    _, _, refresh_token, client_id = oauth_provider_rows.create_grant()
+    assert refresh_token is not None
+    first = rotate_oauth_provider_refresh__no_commit(
+        db_session, refresh_token, client_id=client_id, resource=_RESOURCE
+    )
+    db_session.commit()
+    token = db_session.get(OAuthProviderToken, hash_pat(refresh_token))
+    assert token is not None
+    first_consumed_at = token.consumed_at
+
+    replay = rotate_oauth_provider_refresh__no_commit(
+        db_session, refresh_token, client_id=client_id, resource=_RESOURCE
+    )
+    db_session.commit()
+
+    db_session.expire_all()
+    grant = db_session.scalar(
+        select(OAuthProviderGrant).where(OAuthProviderGrant.client_id == client_id)
+    )
+    token = db_session.get(OAuthProviderToken, hash_pat(refresh_token))
+    assert first is not None
+    assert replay is not None
+    assert replay.refresh_token != first.refresh_token
+    assert grant is not None
+    assert grant.revoked_at is None
+    assert token is not None
+    assert token.consumed_at == first_consumed_at
 
 
 def test_wrong_client_refresh_replay_does_not_revoke_grant(
@@ -610,6 +657,7 @@ async def test_old_access_token_stops_resolving_after_refresh_replay(
         is not None
     )
     db_session.commit()
+    _consume_before_grace(db_session, refresh_token)
 
     replay = load_oauth_provider_refresh__no_commit(
         db_session, refresh_token, client_id=client_id, resource=_RESOURCE
@@ -712,7 +760,7 @@ def test_register_client_rejects_overlong_name() -> None:
         )
 
 
-def test_concurrent_refresh_rotation_revokes_family_after_double_use(
+def test_concurrent_refresh_rotation_keeps_grant_within_grace(
     db_session: Session, oauth_provider_rows: _OAuthProviderRows
 ) -> None:
     _, _, refresh_token, client_id = oauth_provider_rows.create_grant()
@@ -754,6 +802,6 @@ def test_concurrent_refresh_rotation_revokes_family_after_double_use(
     grant = db_session.scalar(
         select(OAuthProviderGrant).where(OAuthProviderGrant.client_id == client_id)
     )
-    assert sorted(raw_results) == [False, True]
+    assert raw_results == [True, True]
     assert grant is not None
-    assert grant.revoked_at is not None
+    assert grant.revoked_at is None
