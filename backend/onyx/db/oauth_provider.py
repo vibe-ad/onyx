@@ -41,8 +41,11 @@ from onyx.oauth_provider.models import (
     OAuthProviderTokenInfo,
     OAuthProviderTokenPair,
 )
+from onyx.utils.logger import setup_logger
 from shared_configs.configs import MULTI_TENANT, POSTGRES_DEFAULT_SCHEMA
 from shared_configs.contextvars import get_current_tenant_id
+
+logger = setup_logger()
 
 OAUTH_PROVIDER_STORAGE_ERRORS = (
     SQLAlchemyError,
@@ -222,22 +225,45 @@ def load_oauth_provider_refresh__no_commit(
         session, raw_token, client_id=client_id, resource=resource
     )
     if locked is None:
+        logger.info(
+            "Rejected OAuth provider refresh for client %s: unknown token, "
+            "or a token of another client or resource",
+            client_id,
+        )
         return None
     grant, token = locked
     now = datetime.now(timezone.utc)
-    if (
-        token.kind != "refresh"
-        or grant.revoked_at is not None
-        or grant.expires_at <= now
-        or token.expires_at <= now
-    ):
-        return None
-    if token.consumed_at is not None:
+    rejection: str | None = None
+    if token.kind != "refresh":
+        rejection = "not a refresh token"
+    elif grant.revoked_at is not None:
+        rejection = "grant revoked"
+    elif grant.expires_at <= now:
+        rejection = "grant expired"
+    elif token.expires_at <= now:
+        rejection = "token expired"
+    elif token.consumed_at is not None:
         grant.revoked_at = now
         session.flush()
-        return None
-    user = session.get(User, grant.user_id, populate_existing=True)
-    if user is None or not user.is_active or user.account_type != AccountType.STANDARD:
+        rejection = (
+            f"token reused {(now - token.consumed_at).total_seconds():.1f}s "
+            "after it was consumed; grant revoked"
+        )
+    else:
+        user = session.get(User, grant.user_id, populate_existing=True)
+        if (
+            user is None
+            or not user.is_active
+            or user.account_type != AccountType.STANDARD
+        ):
+            rejection = "user missing, inactive or not a standard account"
+    if rejection is not None:
+        logger.warning(
+            "Rejected OAuth provider refresh for grant %s (client %s): %s",
+            grant.id,
+            grant.client_id,
+            rejection,
+        )
         return None
     return OAuthProviderTokenInfo(
         grant=OAuthProviderGrantInfo.model_validate(grant),
